@@ -349,7 +349,7 @@ fn check_api_version_header(headers: &HeaderMap) -> Result<(), ApiError> {
 
 /// A refusal in the shape Dioxus clients decode (`{"message","code","data"}`), so the
 /// client receives `ServerFnError::ServerError { code, details: Some("<reason>") }`.
-fn refusal_response(error: ApiError) -> Response {
+pub(crate) fn refusal_response(error: ApiError) -> Response {
     let status = StatusCode::from_u16(error.http_status()).unwrap_or(StatusCode::BAD_REQUEST);
     let body = serde_json::json!({
         "message": error.description(),

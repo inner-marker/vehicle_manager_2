@@ -59,11 +59,14 @@ pub enum ApiError {
     /// A paired device's request had no valid signature (missing, out of time, reused, or not
     /// its key; phase-3.md 2b, #073).
     DeviceSignature,
+    /// Too many requests from this client or account (phase-6.md 4f): try again after the
+    /// response's `Retry-After` seconds.
+    TooManyRequests,
 }
 
 impl ApiError {
     /// Every reason, for exhaustive tests and the UI.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::MissingCredential,
         Self::InvalidCredential,
         Self::AuthNotConfigured,
@@ -72,6 +75,7 @@ impl ApiError {
         Self::ClientTooOld,
         Self::ClientTooNew,
         Self::DeviceSignature,
+        Self::TooManyRequests,
     ];
 
     /// The HTTP status the server responds with.
@@ -82,6 +86,7 @@ impl ApiError {
             Self::MissingApiVersion | Self::MalformedApiVersion | Self::ClientTooNew => 400,
             // 426 Upgrade Required: the client must update to talk to this server.
             Self::ClientTooOld => 426,
+            Self::TooManyRequests => 429,
         }
     }
 
@@ -96,6 +101,7 @@ impl ApiError {
             Self::ClientTooOld => messages::API_ERROR_CLIENT_TOO_OLD,
             Self::ClientTooNew => messages::API_ERROR_CLIENT_TOO_NEW,
             Self::DeviceSignature => messages::API_ERROR_DEVICE_SIGNATURE,
+            Self::TooManyRequests => messages::API_ERROR_TOO_MANY_REQUESTS,
         }
     }
 
@@ -122,6 +128,7 @@ impl ApiError {
             Self::ClientTooOld => "client API version is too old",
             Self::ClientTooNew => "client API version is newer than the server",
             Self::DeviceSignature => "device signature missing or not valid",
+            Self::TooManyRequests => "too many requests",
         }
     }
 }

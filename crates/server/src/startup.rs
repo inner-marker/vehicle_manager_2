@@ -128,6 +128,20 @@ impl ServerPaths {
     }
 }
 
+/// The sign-in limiter kept in the database, once [`start`] has loaded it (phase-6.md 4f).
+static LOGIN_LIMITER: std::sync::OnceLock<crate::login_limiter::LoginLimiter> =
+    std::sync::OnceLock::new();
+
+/// One in memory, for a server whose database didn't open (it refuses sign-ins anyway).
+static MEMORY_LIMITER: std::sync::LazyLock<crate::login_limiter::LoginLimiter> =
+    std::sync::LazyLock::new(crate::login_limiter::LoginLimiter::new);
+
+/// The server's sign-in limiter: kept in the database once [`start`] has opened it.
+#[must_use]
+pub fn login_limiter() -> &'static crate::login_limiter::LoginLimiter {
+    LOGIN_LIMITER.get().unwrap_or(&MEMORY_LIMITER)
+}
+
 /// Opens and checks the database the first time it's called, starts the scheduled jobs,
 /// and returns the database (`None` if it couldn't be opened). `clock` is the real clock,
 /// from the app. Must run inside the tokio runtime (it spawns the scheduler).
@@ -193,6 +207,10 @@ pub async fn start(
             {
                 tracing::error!(target: log_area::APP, %error, "can't give meters their keys; they're read with keys from their names");
             }
+            // Lockouts survive a restart (phase-6.md 4f).
+            let _ = LOGIN_LIMITER.set(
+                crate::login_limiter::LoginLimiter::load(database.clone(), clock.now()).await,
+            );
             // The place data (#059): missing or broken data never stops the server.
             crate::places::load(paths.geodata_file.clone(), clock.now()).await;
             if let Some(server_device) = SERVER_DEVICE.get().copied() {

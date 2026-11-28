@@ -215,6 +215,8 @@ define_messages! {
     API_ERROR_CLIENT_TOO_NEW => "api-error-client-too-new",
     /// A paired device's request wasn't signed properly (phase-3.md 2b).
     API_ERROR_DEVICE_SIGNATURE => "api-error-device-signature",
+    /// Too many requests (429, phase-6.md 4f).
+    API_ERROR_TOO_MANY_REQUESTS => "api-error-too-many-requests",
 
     /// Shown while the app checks who's signed in.
     LOADING => "loading",

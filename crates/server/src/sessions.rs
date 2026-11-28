@@ -229,7 +229,7 @@ pub async fn sign_in_from(
     let Some(user) = find_signable_user(database, username).await? else {
         // Same work as a real check, so timing doesn't reveal that the user doesn't exist.
         let _ = verify_password(password, dummy_hash().await).await?;
-        limiter.record_failure(&keys, now);
+        limiter.record_failure(&keys, now).await;
         tracing::info!(target: log_area::AUTH, client, "sign-in refused: unknown or disabled user");
         return Err(SignInError::InvalidCredentials);
     };
@@ -239,11 +239,11 @@ pub async fn sign_in_from(
         None => false,
     };
     if !matches {
-        limiter.record_failure(&keys, now);
+        limiter.record_failure(&keys, now).await;
         tracing::info!(target: log_area::AUTH, client, user = %user.id, "sign-in refused: wrong password");
         return Err(SignInError::InvalidCredentials);
     }
-    limiter.clear(&user_key);
+    limiter.clear(&user_key).await;
     if stored_hash.as_deref().is_some_and(needs_rehash) {
         upgrade_hash(database, user.id, password, now).await;
     }
@@ -574,10 +574,10 @@ pub async fn switch_mode_limited(
     let result = switch_mode(database, signed_in, mode, password, now).await;
     match result {
         Err(SwitchModeError::WrongPassword | SwitchModeError::WrongPin) => {
-            limiter.record_failure(&keys, now);
+            limiter.record_failure(&keys, now).await;
             tracing::info!(target: log_area::AUTH, client, user = %signed_in.user, "Admin mode refused: wrong password or PIN");
         }
-        Ok(_) => limiter.clear(&user_key),
+        Ok(_) => limiter.clear(&user_key).await,
         Err(_) => {}
     }
     result

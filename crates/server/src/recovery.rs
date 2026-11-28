@@ -66,7 +66,7 @@ pub async fn request_code(
     let key_refs = [keys[0].as_str(), keys[1].as_str()];
     limiter.check(&key_refs, now)?;
     // Every request counts, so nobody can fill the log with codes.
-    limiter.record_failure(&key_refs, now);
+    limiter.record_failure(&key_refs, now).await;
 
     let Some(admin) = recoverable_admin(database, username).await else {
         tracing::debug!(target: log_area::AUTH, "recovery asked for a non-Admin or unknown user; no code made");
@@ -144,11 +144,11 @@ pub async fn complete(
     check_new_password(new_password.expose()).map_err(RecoveryError::InvalidPassword)?;
 
     let Some(user) = recoverable_admin(database, username).await else {
-        limiter.record_failure(&key_refs, now);
+        limiter.record_failure(&key_refs, now).await;
         return Err(RecoveryError::WrongCode);
     };
     if !take_code(user, code.expose(), now) {
-        limiter.record_failure(&key_refs, now);
+        limiter.record_failure(&key_refs, now).await;
         tracing::debug!(target: log_area::AUTH, %user, "recovery refused: wrong or expired code");
         return Err(RecoveryError::WrongCode);
     }

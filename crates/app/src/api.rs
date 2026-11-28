@@ -128,7 +128,7 @@ pub(crate) async fn sign_in(
     let client = server_side::client_key();
     match ::server::sessions::sign_in_from(
         database,
-        &server_side::LOGIN_LIMITER,
+        ::server::startup::login_limiter(),
         &username,
         password,
         &client,
@@ -202,7 +202,7 @@ pub(crate) async fn setup(
     let now = server_side::now();
     // Wrong codes count against the same limit as wrong passwords, by client.
     let client_key = format!("setup:{}", server_side::client_key());
-    if let Err(retry_after_millis) = server_side::LOGIN_LIMITER.check(&[&client_key], now) {
+    if let Err(retry_after_millis) = ::server::startup::login_limiter().check(&[&client_key], now) {
         return Ok(SetupOutcome::TooManyAttempts {
             retry_after_seconds: (retry_after_millis + 999) / 1000,
         });
@@ -224,7 +224,9 @@ pub(crate) async fn setup(
     match created {
         Ok(_) => {}
         Err(SetupError::WrongCode) => {
-            server_side::LOGIN_LIMITER.record_failure(&[&client_key], now);
+            ::server::startup::login_limiter()
+                .record_failure(&[&client_key], now)
+                .await;
             return Ok(SetupOutcome::WrongCode);
         }
         Err(SetupError::AlreadySetUp) => return Ok(SetupOutcome::AlreadySetUp),
@@ -266,7 +268,7 @@ pub(crate) async fn rebuild_begin(
     };
     let now = server_side::now();
     let client_key = format!("setup:{}", server_side::client_key());
-    if let Err(retry_after_millis) = server_side::LOGIN_LIMITER.check(&[&client_key], now) {
+    if let Err(retry_after_millis) = ::server::startup::login_limiter().check(&[&client_key], now) {
         return Ok(RebuildOutcome::TooManyAttempts {
             retry_after_seconds: (retry_after_millis + 999) / 1000,
         });
@@ -280,7 +282,9 @@ pub(crate) async fn rebuild_begin(
     )
     .await;
     if outcome == RebuildOutcome::WrongCode {
-        server_side::LOGIN_LIMITER.record_failure(&[&client_key], now);
+        ::server::startup::login_limiter()
+            .record_failure(&[&client_key], now)
+            .await;
     }
     Ok(outcome)
 }
@@ -356,20 +360,13 @@ pub(crate) async fn rebuild_settle() -> ServerFnResult<domain::sync::RebuildOutc
 ///
 /// Only transport errors.
 #[post("/api/v1/setup/code")]
-#[cfg_attr(
-    feature = "server",
-    expect(
-        clippy::unused_async,
-        reason = "server functions must be async; this one only checks memory"
-    )
-)]
 pub(crate) async fn check_setup_code(code: Secret) -> ServerFnResult<CheckSetupCodeOutcome> {
     if !::server::setup::is_open() {
         return Ok(CheckSetupCodeOutcome::AlreadySetUp);
     }
     let now = server_side::now();
     let client_key = format!("setup:{}", server_side::client_key());
-    if let Err(retry_after_millis) = server_side::LOGIN_LIMITER.check(&[&client_key], now) {
+    if let Err(retry_after_millis) = ::server::startup::login_limiter().check(&[&client_key], now) {
         return Ok(CheckSetupCodeOutcome::TooManyAttempts {
             retry_after_seconds: (retry_after_millis + 999) / 1000,
         });
@@ -377,7 +374,9 @@ pub(crate) async fn check_setup_code(code: Secret) -> ServerFnResult<CheckSetupC
     if ::server::setup::code_is_valid(code.expose()) {
         Ok(CheckSetupCodeOutcome::Valid)
     } else {
-        server_side::LOGIN_LIMITER.record_failure(&[&client_key], now);
+        ::server::startup::login_limiter()
+            .record_failure(&[&client_key], now)
+            .await;
         Ok(CheckSetupCodeOutcome::WrongCode)
     }
 }
@@ -458,7 +457,7 @@ pub(crate) async fn switch_mode(
     Ok(
         match ::server::sessions::switch_mode_limited(
             database,
-            &server_side::LOGIN_LIMITER,
+            ::server::startup::login_limiter(),
             &signed_in,
             mode,
             password,
@@ -539,7 +538,7 @@ pub(crate) async fn request_recovery(username: String) -> ServerFnResult<()> {
         // A rate-limited request gets the same answer: it must reveal nothing.
         let _ = ::server::recovery::request_code(
             database,
-            &server_side::LOGIN_LIMITER,
+            ::server::startup::login_limiter(),
             &username,
             &server_side::client_key(),
             server_side::now(),
@@ -570,7 +569,7 @@ pub(crate) async fn complete_recovery(
     };
     let result = ::server::recovery::complete(
         database,
-        &server_side::LOGIN_LIMITER,
+        ::server::startup::login_limiter(),
         &username,
         &code,
         new_password,
@@ -2365,23 +2364,17 @@ pub(crate) async fn sign_out_user_devices(
 }
 
 /// Server-side helpers for the server functions above: the current request's signed-in
-/// user and client, the session cookie, and the login limiter.
+/// user and client, and the session cookie.
 #[cfg(feature = "server")]
 mod server_side {
-    use std::sync::LazyLock;
-
     use dioxus::prelude::dioxus_fullstack::FullstackContext;
     use dioxus::prelude::dioxus_server::http::HeaderValue;
     use dioxus::prelude::dioxus_server::http::header::SET_COOKIE;
     use domain::api::SessionInfo;
     use domain::time::{Clock, UnixMillis};
-    use server::login_limiter::LoginLimiter;
     use server::sessions::{IDLE_LIFETIME_MILLIS, SignedIn};
 
     use crate::logging::SystemClock;
-
-    /// Failed sign-ins, shared by every request.
-    pub(super) static LOGIN_LIMITER: LazyLock<LoginLimiter> = LazyLock::new(LoginLimiter::new);
 
     pub(super) fn now() -> UnixMillis {
         SystemClock.now()

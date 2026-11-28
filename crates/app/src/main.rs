@@ -74,6 +74,10 @@ fn launch(log_handles: Option<LogHandles>) {
         std::sync::Arc::new(logging::SystemClock),
     ));
     let paths = server_paths();
+    // Kept across hot reloads, so rebuilding the router doesn't refill every bucket.
+    let rate_limiter = std::sync::Arc::new(server::rate_limit::RateLimiter::new(
+        std::sync::Arc::new(logging::SystemClock),
+    ));
     // Before the router: the auth layer names the session cookie after it.
     server::startup::set_instance(server_instance());
     server::client_address::set_proxy_hops(server_proxy_hops());
@@ -82,6 +86,7 @@ fn launch(log_handles: Option<LogHandles>) {
         let log_handles = log_handles.clone();
         let auth = auth.clone();
         let paths = paths.clone();
+        let rate_limiter = std::sync::Arc::clone(&rate_limiter);
         async move {
             // Opens and checks the database and starts the jobs once; later calls (hot
             // reloads) reuse them.
@@ -103,6 +108,9 @@ fn launch(log_handles: Option<LogHandles>) {
                 .serve_dioxus_application(config, app::ui::App);
             // Size and time limits outside the auth layer, so an oversized request is
             // refused before anything else (decision #071).
+            // Rate limits inside the auth layer, which has found who is signed in
+            // (phase-6.md 4f).
+            let app = server::rate_limit::apply(app, std::sync::Arc::clone(&rate_limiter));
             let app = server::auth::protect(app, auth);
             Ok(server::limits::apply(app, server::limits::Limits::SERVER))
         }

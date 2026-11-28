@@ -31,6 +31,7 @@ pub mod origin;
 pub mod passwords;
 pub mod places;
 pub mod preferences;
+pub mod rate_limit;
 pub mod readiness;
 pub mod rebuild;
 pub mod recovery;
