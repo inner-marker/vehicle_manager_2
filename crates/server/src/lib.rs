@@ -16,6 +16,8 @@ pub mod custom_roles;
 pub mod devices;
 pub mod documents;
 pub mod due;
+pub mod email;
+pub mod email_links;
 pub mod events;
 pub mod formulas;
 pub mod fuel;

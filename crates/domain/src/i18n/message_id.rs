@@ -4066,4 +4066,60 @@ define_messages! {
     ADMIN_PIN_CONFIRM_PASSWORD => "admin-pin-confirm-password",
     /// Done.
     ADMIN_PIN_SAVED => "admin-pin-saved",
+    /// Error: not an email address.
+    EMAIL_NOT_AN_ADDRESS => "email-not-an-address",
+    /// Error: an email address is too long.
+    EMAIL_TOO_LONG => "email-too-long",
+    /// Error: someone else has that email address.
+    EMAIL_TAKEN => "email-taken",
+    /// The test email's subject.
+    EMAIL_TEST_SUBJECT => "email-test-subject",
+    /// The test email's text. $name (text): the Admin's display name.
+    EMAIL_TEST_BODY => "email-test-body",
+    /// The reset email's subject.
+    EMAIL_RESET_SUBJECT => "email-reset-subject",
+    /// The reset email's text. $name (text): the person's display name; $username (text): their username; $minutes (number): how long the link works; $link (text): the link.
+    EMAIL_RESET_BODY => "email-reset-body",
+    /// Settings → Household: the email section's heading.
+    SETTINGS_EMAIL => "settings-email",
+    /// Email is set up. $server (text): host:port; $security (text): STARTTLS or TLS; $from (text): the sender.
+    EMAIL_SET_UP => "email-set-up",
+    /// Where email links point. $url (text): `VEHICLEMANAGER_BASE_URL`.
+    EMAIL_LINKS_GO_TO => "email-links-go-to",
+    /// Email is set up but has no base URL.
+    EMAIL_NO_BASE_URL => "email-no-base-url",
+    /// Email isn't set up.
+    EMAIL_OFF => "email-off",
+    /// Email is set up wrongly.
+    EMAIL_BROKEN => "email-broken",
+    /// Button: send a test email to the Admin.
+    EMAIL_SEND_TEST => "email-send-test",
+    /// The test email was sent. $address (text): where.
+    EMAIL_TEST_SENT => "email-test-sent",
+    /// The Admin has no address for the test.
+    EMAIL_TEST_NO_ADDRESS => "email-test-no-address",
+    /// The test email couldn't be sent.
+    EMAIL_TEST_FAILED => "email-test-failed",
+    /// Field label: an email address.
+    FIELD_EMAIL => "field-email",
+    /// Account menu: your email address.
+    ACCOUNT_EMAIL => "account-email",
+    /// Users: a person's email address button.
+    USERS_EMAIL => "users-email",
+    /// Dialog title: an email address.
+    EMAIL_FORM_TITLE => "email-form-title",
+    /// Under the email address field.
+    EMAIL_FORM_NOTE => "email-form-note",
+    /// Forgot your password, when email is set up.
+    RECOVERY_SUBTITLE_EMAIL => "recovery-subtitle-email",
+    /// Field label: a username or an email address.
+    FIELD_USERNAME_OR_EMAIL => "field-username-or-email",
+    /// After asking for a reset, when email is set up. $minutes (number): how long the link works.
+    RECOVERY_EMAIL_SENT => "recovery-email-sent",
+    /// The reset link's page title.
+    RESET_TITLE => "reset-title",
+    /// The reset link's page subtitle.
+    RESET_SUBTITLE => "reset-subtitle",
+    /// Error: the reset link was used or has expired.
+    RESET_LINK_WRONG => "reset-link-wrong",
 }

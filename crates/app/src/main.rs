@@ -81,6 +81,8 @@ fn launch(log_handles: Option<LogHandles>) {
     // Before the router: the auth layer names the session cookie after it.
     server::startup::set_instance(server_instance());
     server::client_address::set_proxy_hops(server_proxy_hops());
+    // Optional email (phase-6.md 4h): from `.env` and the password file, read once.
+    server::startup::set_email(server::email::from_environment());
     // Called again on every hot reload in development, so it rebuilds the router each time.
     dioxus::serve(move || {
         let log_handles = log_handles.clone();

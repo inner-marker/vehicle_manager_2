@@ -2426,3 +2426,43 @@ admin-pin-repeat = The PIN again
 admin-pin-mismatch = The two PINs differ.
 admin-pin-confirm-password = Your password, to confirm
 admin-pin-saved = Saved.
+
+# Email (phase-6.md 4h)
+email-not-an-address = That isn't an email address (like name@example.com).
+email-too-long = An email address is at most 254 characters.
+email-taken = Someone else has that email address.
+email-test-subject = Vehicle Manager: a test email
+email-test-body =
+    Hello { $name },
+
+    This is a test from your Vehicle Manager server. If you can read it, its email works.
+email-reset-subject = Vehicle Manager: choose a new password
+email-reset-body =
+    Hello { $name },
+
+    Someone asked to reset the password for your Vehicle Manager account, { $username }. To choose a new one, open this link. It works once, for { $minutes } minutes:
+
+    { $link }
+
+    If it wasn't you, ignore this email: your password stays as it is.
+settings-email = Email
+email-set-up = ✓ Set up: { $server } ({ $security }), from { $from }
+email-links-go-to = Links go to { $url } (VEHICLEMANAGER_BASE_URL).
+email-no-base-url = Reset links are off: set VEHICLEMANAGER_BASE_URL in .env (the address people open the app at), then restart.
+email-off = Email is off, and the app works without it. To turn it on, set VEHICLEMANAGER_SMTP_* in .env and the password in a file, then restart (docs/deploying-nas.md).
+email-broken = Email is set up wrongly, so none is sent. The server's log says what to fix in .env.
+email-send-test = Send test email
+email-test-sent = Sent to { $address }.
+email-test-no-address = Add your own email address first (the account menu → Your email address…).
+email-test-failed = Couldn't send it. The server's log says why.
+field-email = Email address
+account-email = Your email address…
+users-email = Email address…
+email-form-title = Email address
+email-form-note = Optional, and only for links to reset a password. Leave it empty for none.
+recovery-subtitle-email = Enter your username or email address.
+field-username-or-email = Username or email
+recovery-email-sent = If that account has an email address, a link is on its way. It works once, for { $minutes } minutes.
+reset-title = Choose a new password
+reset-subtitle = Then you're signed in. Your other devices are signed out.
+reset-link-wrong = This link has been used or has expired. Ask for a new one from Forgot your password?

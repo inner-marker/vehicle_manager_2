@@ -142,6 +142,23 @@ pub fn login_limiter() -> &'static crate::login_limiter::LoginLimiter {
     LOGIN_LIMITER.get().unwrap_or(&MEMORY_LIMITER)
 }
 
+/// The server's email, once the app has read its settings (phase-6.md 4h).
+static EMAIL: std::sync::OnceLock<crate::email::Email> = std::sync::OnceLock::new();
+
+/// Email off, before the settings are read.
+static EMAIL_OFF: crate::email::Email = crate::email::Email::off();
+
+/// Sets the server's email (once, at startup; a second call keeps the first).
+pub fn set_email(email: crate::email::Email) {
+    let _ = EMAIL.set(email);
+}
+
+/// The server's email: off until [`set_email`].
+#[must_use]
+pub fn email() -> &'static crate::email::Email {
+    EMAIL.get().unwrap_or(&EMAIL_OFF)
+}
+
 /// Opens and checks the database the first time it's called, starts the scheduled jobs,
 /// and returns the database (`None` if it couldn't be opened). `clock` is the real clock,
 /// from the app. Must run inside the tokio runtime (it spawns the scheduler).

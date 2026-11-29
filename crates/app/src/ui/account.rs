@@ -240,6 +240,8 @@ pub(crate) fn AccountChip() -> Element {
     let mut own_names = use_signal(|| false);
     let mut rename_dialog = use_signal(|| false);
     let mut pin_dialog = use_signal(|| false);
+    // The person's own email address (phase-6.md 4h), read as its dialog opens.
+    let mut email_dialog = use_signal(|| None::<String>);
     // Changes on this computer not yet sent: signing out asks first (phase-3.md 5e, 3B).
     let mut unsent_check = use_signal(|| false);
     let AuthState::SignedIn(session) = state() else {
@@ -306,6 +308,22 @@ pub(crate) fn AccountChip() -> Element {
                             span { {tr(messages::ACCOUNT_RENAME)} }
                         }
                     }
+                    button {
+                        class: "menu-item",
+                        role: "menuitem",
+                        onclick: move |_| {
+                            menu_open.set(false);
+                            spawn(async move {
+                                let address = match crate::api::email_address(None).await {
+                                    Ok(domain::api::EmailAddressOutcome::Current { address }) => address,
+                                    _ => None,
+                                };
+                                email_dialog.set(Some(address.unwrap_or_default()));
+                            });
+                        },
+                        span { class: "menu-check" }
+                        span { {tr(messages::ACCOUNT_EMAIL)} }
+                    }
                     if session.available_modes.contains(&ActiveMode::Admin) {
                         button {
                             class: "menu-item",
@@ -370,6 +388,19 @@ pub(crate) fn AccountChip() -> Element {
             }
             if pin_dialog() {
                 AdminPinDialog { on_close: move |()| pin_dialog.set(false) }
+            }
+            if let Some(address) = email_dialog() {
+                div { class: "dialog-scrim",
+                    // Addresses are the server's: off while offline.
+                    div { class: "dialog needs-server-zone", role: "dialog", "aria-modal": "true",
+                        crate::ui::screens::EmailForm {
+                            user: None,
+                            address,
+                            on_close: move |()| email_dialog.set(None),
+                            on_done: move |()| email_dialog.set(None),
+                        }
+                    }
+                }
             }
             if unsent_check() {
                 crate::ui::outbox::SignOutCheck {

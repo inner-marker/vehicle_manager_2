@@ -15,6 +15,7 @@ pub mod custom_roles;
 pub mod database;
 pub mod devices;
 pub mod documents;
+pub mod emails;
 mod error;
 pub mod events;
 pub mod file_audit;

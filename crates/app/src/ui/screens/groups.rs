@@ -466,6 +466,7 @@ mod tests {
             is_you: false,
             is_last_admin: false,
             devices: 0,
+            email: None,
         }
     }
 

@@ -217,6 +217,10 @@ pub struct SessionState {
     /// from servers before it existed.
     #[serde(default)]
     pub instance: Option<String>,
+    /// The server sends password reset links by email (phase-6.md 4h), so **Forgot your
+    /// password?** asks for a username or email address. Missing from older servers.
+    #[serde(default)]
+    pub email_reset: bool,
 }
 
 /// What a desktop sends with its sign-in to pair (phase-3.md 2c, #073): its public key and a
@@ -324,6 +328,9 @@ pub struct UserSummary {
     /// How many devices they're signed in on (phase-3.md 2e).
     #[serde(default)]
     pub devices: u32,
+    /// Their email address, if they have one (phase-6.md 4h). Missing from older servers.
+    #[serde(default)]
+    pub email: Option<String>,
 }
 
 /// A device someone is signed in on, for Settings → Devices and the Admin's view of a person's
@@ -1941,6 +1948,66 @@ pub enum AdminPinOutcome {
     },
     /// Only someone who can enter Admin mode has a choice.
     NotAllowed,
+    /// Not signed in.
+    NotSignedIn,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
+/// The answer to asking for a password reset or recovery code (phase-6.md 4h): the same
+/// whatever was typed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecoveryAsked {
+    /// The server sends reset links by email, so one may be on its way (only to an address the
+    /// account has).
+    pub email: bool,
+}
+
+/// The answer about the server's email (Settings → Household, phase-6.md 4h).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum EmailOutcome {
+    /// How it's set up.
+    Status {
+        /// The setup (never the password).
+        setup: crate::email::EmailSetup,
+        /// The signed-in Admin's own address, where a test goes.
+        your_address: Option<String>,
+    },
+    /// The test email was sent.
+    Sent,
+    /// The Admin has no email address to send the test to.
+    NoAddress,
+    /// Email isn't set up.
+    Off,
+    /// The mail server refused it or couldn't be reached (the server's log says why).
+    Failed,
+    /// Only the household's Admin, in Admin mode.
+    NotAllowed,
+    /// Not signed in.
+    NotSignedIn,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
+/// The answer about a person's email address (phase-6.md 4h).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum EmailAddressOutcome {
+    /// Their address now.
+    Current {
+        /// The address, if any.
+        address: Option<String>,
+    },
+    /// Refused.
+    Invalid {
+        /// Why.
+        reason: crate::email::EmailError,
+    },
+    /// Only the household's Admin (in Admin mode) changes another person's.
+    NotAllowed,
+    /// No such person.
+    NotFound,
     /// Not signed in.
     NotSignedIn,
     /// The server couldn't do it right now.

@@ -289,3 +289,35 @@ fn the_image_names_its_exact_build() {
         );
     }
 }
+
+#[test]
+fn compose_passes_the_optional_email_settings_and_never_a_password() {
+    // server::email's names; its own test pins them.
+    for name in [
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_SECURITY",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD_FILE",
+        "SMTP_FROM",
+        "BASE_URL",
+    ] {
+        let variable = env_var_name(name);
+        assert!(
+            COMPOSE.contains(&format!("{variable}: ${{{variable}:-}}")),
+            "compose.yaml must pass {variable}, empty by default"
+        );
+        assert!(
+            ENV_EXAMPLE
+                .lines()
+                .any(|line| line == format!("{variable}=")),
+            ".env.example must list {variable}, empty"
+        );
+    }
+    let password = env_var_name("SMTP_PASSWORD");
+    assert!(
+        !COMPOSE.contains(&format!("{password}:"))
+            && !ENV_EXAMPLE.contains(&format!("{password}=")),
+        "the password is only ever in a file"
+    );
+}

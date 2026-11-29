@@ -409,6 +409,38 @@ When the server's database is lost and no snapshot or backup will do, the househ
 - **The copy keeps main's database ID.** That's fine now. Once sync arrives (Phase 3), don't connect a desktop app to the test server's copy.
 - **To go back** to the test server's own data, stop it, move `data/replaced/vehiclemanager.sqlite*` back into `data/`, and start it. Its own files are still in `data/files/` (main's were only added).
 
+## Email (optional)
+
+*Phase 6 milestone 4 (sub-plan 03, decision #091).* With email set up, **Forgot your password?** on the sign-in card also sends a reset link to the person's email address, and Settings → Household shows the setup and can send a test. Without it, the app works as before (the Admin's temporary passwords, and an Admin's own recovery code in the log).
+
+Everything is set in `.env` and read at startup; **the password is only ever in a file**, never in `.env` or the database. Gmail is the reference setup:
+
+1. **A Gmail app password:** turn on 2-step verification for the Google account, then make an app password (Google Account → Security → App passwords). Personal Gmail sends about 500 emails a day.
+2. **The password file**, over SSH in the Project folder:
+   ```
+   cd /volume1/docker/vehicle_manager
+   sudo sh -c 'cat > smtp_password'
+   ```
+   Paste the app password, press Enter, then Ctrl-D. Then `sudo chown vehiclemanager smtp_password` and `sudo chmod 600 smtp_password`.
+3. **In `compose.yaml`,** uncomment the line `- ./smtp_password:/run/secrets/smtp_password:ro` under `volumes:`.
+4. **In `.env`:**
+   ```
+   VEHICLEMANAGER_SMTP_HOST=smtp.gmail.com
+   VEHICLEMANAGER_SMTP_SECURITY=starttls
+   VEHICLEMANAGER_SMTP_USERNAME=<the Gmail address>
+   VEHICLEMANAGER_SMTP_PASSWORD_FILE=/run/secrets/smtp_password
+   VEHICLEMANAGER_SMTP_FROM=Vehicle Manager <the Gmail address>
+   VEHICLEMANAGER_BASE_URL=https://<nas-name>.<tailnet>.ts.net
+   ```
+   The test server's base URL ends in `:8443`.
+5. `sudo docker compose up -d`. The log says `email is set up` (or, if a setting is wrong, which one).
+6. **Check it:** give yourself an email address (the account menu → **Your email address…**), then in Admin mode, Settings → Household → Email → **Send test email**.
+
+- **People's addresses** are optional and their own: each person sets theirs from the account menu, and the Admin can set anyone's on Users (Admin mode). Two people can't share one.
+- **A reset link** works once, for 30 minutes, and at most one is sent a minute. Using it signs the person out everywhere else. The answer on the sign-in card is the same whoever was typed, so it never says who has an account. The token is after `#` in the link, so it never reaches Tailscale's or a proxy's logs.
+- **No links without a base URL:** with `VEHICLEMANAGER_BASE_URL` empty, the test email still works but no reset links are sent (Settings → Household says so).
+- **To turn email off,** empty `VEHICLEMANAGER_SMTP_HOST` and `sudo docker compose up -d`.
+
 ## Logs and troubleshooting
 
 | What | Where |
@@ -429,6 +461,8 @@ When the server's database is lost and no snapshot or backup will do, the househ
 - **`job skipped` for the nightly snapshot:** the snapshot folder set in `VEHICLEMANAGER_SNAPSHOT_DIR` isn't there (e.g. the USB disk isn't mounted). The household's Admin also sees it in **Messages** (in Admin mode), as does a failed snapshot or hourly check; the message goes away once the cause is fixed.
 - **Failed sign-ins:** each one logs `sign-in refused` with the visitor's address (`client="100.x.y.z"`, a tailnet address), and one fixed line, `auth-failure client=<address> user=<username tried>`, never the password: `sudo docker logs --since 1h vehiclemanager 2>&1 | grep 'auth-failure'`. `client=direct` means the request didn't come through `tailscale serve` (or `VEHICLEMANAGER_PROXY_HOPS` is too high). Five in 15 minutes lock the username and the address for 15 minutes, doubling with each lockout up to a day; a restart doesn't clear them, and a good sign-in clears the username's.
 - **`request refused: rate limit` (429):** over 300 API requests a minute for one person (or one address before signing in), or over 10 a minute from one address for signing in and the other secrets. The app says to wait a minute.
+- **`email is set up wrongly, so it's off`:** the line says which setting (e.g. `can't read the password from VEHICLEMANAGER_SMTP_PASSWORD_FILE: entity not found` means the file isn't mounted: see "Email" step 3). Settings → Household shows "set up wrongly" until it's fixed.
+- **`email not sent` / "Couldn't send it":** the mail server refused or couldn't be reached; the line says why (for Gmail, usually a wrong app password, or 2-step verification off).
 - **Running on the internet instead of Tailscale:** see `docs/deploying-internet.md`.
 - **`request refused: body too large` (413) or `request timed out` (408):** a request over the size limit (2 MB; uploads 51 MB) or not answered in time (1 minute; uploads and downloads 10 minutes). The app never sends one that large; a timeout means the server was stuck, so look at the lines before it.
 - **Pulls fail with "denied":** the GHCR package is still private (setup step 2).

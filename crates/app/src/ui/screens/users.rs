@@ -7,7 +7,9 @@
 
 use dioxus::prelude::*;
 use domain::access::{ActiveMode, Role};
-use domain::api::{AccountStatus, RoleSummary, RolesOutcome, UserAdminOutcome, UserSummary};
+use domain::api::{
+    AccountStatus, EmailAddressOutcome, RoleSummary, RolesOutcome, UserAdminOutcome, UserSummary,
+};
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::log_area;
 use domain::user::UserId;
@@ -80,6 +82,8 @@ enum Dialog {
     Devices(UserSummary),
     /// A person's name and username (#44).
     Rename(UserSummary),
+    /// A person's email address (phase-6.md 4h).
+    Email(UserSummary),
     TemporaryPassword {
         name: String,
         password: domain::secret::Secret,
@@ -263,11 +267,15 @@ fn UserDetail(
     let for_reset = user.clone();
     let for_devices = user.clone();
     let for_rename = user.clone();
+    let for_email = user.clone();
 
     rsx! {
         button { class: "link-button users-back", onclick: move |_| on_back.call(()), {tr(messages::USERS_BACK)} }
         h2 { class: "user-name", {user.display_name.clone()} }
         p { class: "user-username", {user.username.as_str().to_owned()} }
+        if let Some(address) = user.email.clone() {
+            p { class: "user-username", {address} }
+        }
 
         RolesSection { user: user.clone(), custom, on_changed, on_error }
 
@@ -275,6 +283,9 @@ fn UserDetail(
         div { class: "account-actions",
             button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::Rename(for_rename.clone())),
                 {tr(messages::USERS_RENAME)}
+            }
+            button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::Email(for_email.clone())),
+                {tr(messages::USERS_EMAIL)}
             }
             button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::ConfirmReset(for_reset.clone())),
                 {tr(messages::USERS_RESET_PASSWORD)}
@@ -322,6 +333,17 @@ fn UsersDialog(
                             user: Some(user.id),
                             username: user.username.as_str().to_owned(),
                             display_name: user.display_name.clone(),
+                            on_close,
+                            on_done: move |()| {
+                                on_changed.call(());
+                                on_close.call(());
+                            },
+                        }
+                    },
+                    Dialog::Email(user) => rsx! {
+                        EmailForm {
+                            user: Some(user.id),
+                            address: user.email.unwrap_or_default(),
                             on_close,
                             on_done: move |()| {
                                 on_changed.call(());
@@ -475,6 +497,69 @@ pub(crate) fn RenameForm(
                 button { class: "primary-button", r#type: "submit", disabled: busy(), {tr(messages::ACTION_SAVE)} }
             }
         }
+    }
+}
+
+/// An email address to set or clear: someone's (`user`, by the Admin) or the person's own
+/// (`None`; phase-6.md 4h).
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
+#[component]
+pub(crate) fn EmailForm(
+    user: Option<UserId>,
+    address: String,
+    on_close: EventHandler<()>,
+    on_done: EventHandler<()>,
+) -> Element {
+    let mut address = use_signal(|| address);
+    let mut error = use_signal(|| None::<String>);
+    let mut busy = use_signal(|| false);
+    let submit = move |event: FormEvent| {
+        event.prevent_default();
+        if busy() {
+            return;
+        }
+        busy.set(true);
+        spawn(async move {
+            let result = api::set_email_address(user, address()).await;
+            busy.set(false);
+            match result {
+                Ok(EmailAddressOutcome::Current { .. }) => on_done.call(()),
+                Ok(other) => error.set(Some(email_address_message(&other))),
+                Err(failure) => error.set(Some(failure_message(&failure))),
+            }
+        });
+    };
+    rsx! {
+        form { class: "auth-form", onsubmit: submit,
+            h2 { class: "dialog-title", {tr(messages::EMAIL_FORM_TITLE)} }
+            label { class: "field",
+                span { class: "field-label", {tr(messages::FIELD_EMAIL)} }
+                input { class: "field-input", r#type: "email", autocomplete: "email", spellcheck: "false", autofocus: true, value: address(), oninput: move |event| address.set(event.value()) }
+            }
+            p { class: "dialog-text", {tr(messages::EMAIL_FORM_NOTE)} }
+            if let Some(message) = error() {
+                p { class: "form-error", role: "alert", {message} }
+            }
+            div { class: "form-buttons",
+                button { class: "secondary-button", r#type: "button", onclick: move |_| on_close.call(()), {tr(messages::ACTION_CANCEL)} }
+                button { class: "primary-button", r#type: "submit", disabled: busy(), {tr(messages::ACTION_SAVE)} }
+            }
+        }
+    }
+}
+
+/// What a refused email address change says.
+pub(crate) fn email_address_message(outcome: &EmailAddressOutcome) -> String {
+    match outcome {
+        EmailAddressOutcome::Invalid { reason } => tr(reason.message()),
+        EmailAddressOutcome::NotAllowed => tr(messages::USERS_NOT_ALLOWED),
+        EmailAddressOutcome::Current { .. }
+        | EmailAddressOutcome::NotFound
+        | EmailAddressOutcome::NotSignedIn
+        | EmailAddressOutcome::Unavailable => tr(messages::SOMETHING_WENT_WRONG),
     }
 }
 

@@ -57,6 +57,7 @@ pub const STRICT_PATHS: &[&str] = &[
     "/api/v1/rebuild/begin",
     "/api/v1/recovery/request",
     "/api/v1/recovery/complete",
+    "/api/v1/recovery/reset",
     "/api/v1/mode",
     "/api/v1/me/admin-pin/set",
 ];

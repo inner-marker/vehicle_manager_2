@@ -76,6 +76,7 @@ vehicles.example.com {
 In `.env`:
 - `VEHICLEMANAGER_IMAGE_TAG`: a release, e.g. `0.2.0` (never `dev` or a milestone image on a public server).
 - `VEHICLEMANAGER_PROXY_HOPS`: **empty** (1 proxy: Caddy). Caddy replaces any `X-Forwarded-For` the visitor sends with the address it really heard from, so the server's limits see real addresses. Set **2** only with Cloudflare in front (section 4).
+- Email (optional): as on the NAS (`docs/deploying-nas.md`, "Email"), with `VEHICLEMANAGER_BASE_URL=https://vehicles.example.com`: copy the `VEHICLEMANAGER_SMTP_*` and `VEHICLEMANAGER_BASE_URL` lines and the password file's mount from `deploy/compose.yaml` into the `vehiclemanager` service above.
 - `VEHICLEMANAGER_PROJECT_NAME`, `VEHICLEMANAGER_INSTANCE`, `VEHICLEMANAGER_HOST_PORT`, and `VEHICLEMANAGER_TEST_MINUTES` aren't used here.
 
 Then `sudo docker compose up -d`, and **create the first Admin at once** (`docs/deploying-nas.md`, step 6: the setup code is in the server's log). Check the log shows real addresses: a failed sign-in's `auth-failure client=…` should be your own public address, not `172.…` or `direct`.

@@ -108,9 +108,16 @@ pub async fn list_users(context: &AdminContext<'_>) -> UserAdminOutcome {
         (Err(error), _) | (_, Err(error)) => return unavailable("list", &error),
     };
     let now = context.clock.now();
+    // Email addresses (phase-6.md 4h), the server's own.
+    let emails: std::collections::HashMap<UserId, String> =
+        match context.database.user_emails().await {
+            Ok(emails) => emails.into_iter().collect(),
+            Err(error) => return unavailable("list", &error),
+        };
     let mut summaries = Vec::with_capacity(users.len());
     for stored in &users {
         let mut one = summary(stored, &users, &grants, context.admin.user);
+        one.email = emails.get(&stored.id).cloned();
         // How many devices they're signed in on (phase-3.md 2e).
         one.devices = match context.database.signed_in_devices_of(stored.id, now).await {
             Ok(devices) => u32::try_from(devices.len()).unwrap_or(u32::MAX),
@@ -172,6 +179,7 @@ fn summary(
         is_you: stored.id == you,
         is_last_admin,
         devices: 0,
+        email: None,
     }
 }
 

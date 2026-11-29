@@ -174,6 +174,7 @@ pub(crate) async fn session() -> ServerFnResult<SessionState> {
         signed_in: server_side::signed_in().map(|signed_in| server_side::session_info(&signed_in)),
         setup_needed: ::server::setup::is_open(),
         instance: ::server::startup::instance().map(|instance| instance.as_str().to_owned()),
+        email_reset: ::server::startup::email().base_url().is_some(),
     })
 }
 
@@ -532,21 +533,130 @@ pub(crate) async fn set_admin_pin(
 /// # Errors
 ///
 /// Only transport errors.
+///
+/// When the server sends links by email (phase-6.md 4h), `username` may also be an email
+/// address, and a reset link goes to the person's address if they have one.
 #[post("/api/v1/recovery/request")]
-pub(crate) async fn request_recovery(username: String) -> ServerFnResult<()> {
+pub(crate) async fn request_recovery(
+    username: String,
+) -> ServerFnResult<domain::api::RecoveryAsked> {
+    let email = ::server::startup::email();
     if let Some(database) = ::server::startup::database() {
+        let now = server_side::now();
         // A rate-limited request gets the same answer: it must reveal nothing.
-        let _ = ::server::recovery::request_code(
+        let allowed = ::server::recovery::request_code(
             database,
             ::server::startup::login_limiter(),
             &username,
             &server_side::client_key(),
-            server_side::now(),
+            now,
             ::server::startup::timers(),
         )
-        .await;
+        .await
+        .is_ok();
+        if allowed {
+            ::server::email_links::send_reset_link(database, email, &username, now).await;
+        }
     }
-    Ok(())
+    Ok(domain::api::RecoveryAsked {
+        email: email.base_url().is_some(),
+    })
+}
+
+/// Completes a password reset from its emailed link (phase-6.md 4h): sets the new password,
+/// signs the person out everywhere, and signs them in here. A public path.
+///
+/// # Errors
+///
+/// Only transport errors; refusals are [`RecoveryOutcome`] values (`WrongCode` for a wrong,
+/// used, or expired link).
+#[post("/api/v1/recovery/reset")]
+pub(crate) async fn complete_reset(
+    token: Secret,
+    new_password: Secret,
+    want_token: bool,
+) -> ServerFnResult<RecoveryOutcome> {
+    let Some(database) = ::server::startup::database() else {
+        return Ok(RecoveryOutcome::Unavailable);
+    };
+    let result = ::server::email_links::complete_reset(
+        database,
+        ::server::startup::login_limiter(),
+        &token,
+        new_password,
+        &server_side::client_key(),
+        server_side::now(),
+    )
+    .await;
+    Ok(server_side::recovery_outcome(result, want_token))
+}
+
+/// How the server's email is set up (Settings → Household; the household's Admin, in Admin
+/// mode; phase-6.md 4h). Never the password.
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[get("/api/v1/email")]
+pub(crate) async fn email_status() -> ServerFnResult<domain::api::EmailOutcome> {
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(domain::api::EmailOutcome::NotSignedIn);
+    };
+    Ok(::server::email_links::status(database, ::server::startup::email(), &signed_in).await)
+}
+
+/// Sends the signed-in Admin a test email at their own address (phase-6.md 4h).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[post("/api/v1/email/test")]
+pub(crate) async fn send_test_email() -> ServerFnResult<domain::api::EmailOutcome> {
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(domain::api::EmailOutcome::NotSignedIn);
+    };
+    Ok(::server::email_links::send_test(database, ::server::startup::email(), &signed_in).await)
+}
+
+/// A person's email address: the signed-in person's own (`user` `None`), or anyone's for the
+/// household's Admin in Admin mode (phase-6.md 4h).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[post("/api/v1/email/address")]
+pub(crate) async fn email_address(
+    user: Option<domain::user::UserId>,
+) -> ServerFnResult<domain::api::EmailAddressOutcome> {
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(domain::api::EmailAddressOutcome::NotSignedIn);
+    };
+    Ok(::server::email_links::address(database, &signed_in, user).await)
+}
+
+/// Sets or clears (empty) a person's email address: the signed-in person's own (`user`
+/// `None`), or anyone's for the household's Admin in Admin mode (phase-6.md 4h).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[post("/api/v1/email/address/set")]
+pub(crate) async fn set_email_address(
+    user: Option<domain::user::UserId>,
+    address: String,
+) -> ServerFnResult<domain::api::EmailAddressOutcome> {
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(domain::api::EmailAddressOutcome::NotSignedIn);
+    };
+    Ok(::server::email_links::set_address(database, &signed_in, user, &address).await)
 }
 
 /// Completes a password recovery with the code from the server log and a new password, and
@@ -562,8 +672,6 @@ pub(crate) async fn complete_recovery(
     new_password: Secret,
     want_token: bool,
 ) -> ServerFnResult<RecoveryOutcome> {
-    use ::server::recovery::RecoveryError;
-
     let Some(database) = ::server::startup::database() else {
         return Ok(RecoveryOutcome::Unavailable);
     };
@@ -577,21 +685,7 @@ pub(crate) async fn complete_recovery(
         &crate::logging::SystemClock,
     )
     .await;
-    Ok(match result {
-        Ok((token, signed_in)) => {
-            server_side::set_session_cookie(Some(token.as_str()));
-            RecoveryOutcome::SignedIn {
-                session: server_side::session_info(&signed_in),
-                token: want_token.then(|| Secret::new(token.as_str())),
-            }
-        }
-        Err(RecoveryError::WrongCode) => RecoveryOutcome::WrongCode,
-        Err(RecoveryError::RateLimited(millis)) => RecoveryOutcome::TooManyAttempts {
-            retry_after_seconds: (millis + 999) / 1000,
-        },
-        Err(RecoveryError::InvalidPassword(reason)) => RecoveryOutcome::InvalidPassword { reason },
-        Err(RecoveryError::Unavailable) => RecoveryOutcome::Unavailable,
-    })
+    Ok(server_side::recovery_outcome(result, want_token))
 }
 
 /// The signed-in user's display preferences: theirs, the household's, and the ones in effect.
@@ -2383,6 +2477,32 @@ mod server_side {
     /// The signed-in user the auth layer attached to this request.
     pub(super) fn signed_in() -> Option<SignedIn> {
         FullstackContext::current()?.extension::<SignedIn>()
+    }
+
+    /// A recovery's or reset's answer; signed in, it sets the session cookie.
+    pub(super) fn recovery_outcome(
+        result: Result<(server::sessions::SessionToken, SignedIn), server::recovery::RecoveryError>,
+        want_token: bool,
+    ) -> domain::api::RecoveryOutcome {
+        use domain::api::RecoveryOutcome;
+        use server::recovery::RecoveryError;
+        match result {
+            Ok((token, signed_in)) => {
+                set_session_cookie(Some(token.as_str()));
+                RecoveryOutcome::SignedIn {
+                    session: session_info(&signed_in),
+                    token: want_token.then(|| domain::secret::Secret::new(token.as_str())),
+                }
+            }
+            Err(RecoveryError::WrongCode) => RecoveryOutcome::WrongCode,
+            Err(RecoveryError::RateLimited(millis)) => RecoveryOutcome::TooManyAttempts {
+                retry_after_seconds: (millis + 999) / 1000,
+            },
+            Err(RecoveryError::InvalidPassword(reason)) => {
+                RecoveryOutcome::InvalidPassword { reason }
+            }
+            Err(RecoveryError::Unavailable) => RecoveryOutcome::Unavailable,
+        }
     }
 
     /// Where the request came from, for the login limit: the address the trusted proxies
