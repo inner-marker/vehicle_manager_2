@@ -4122,4 +4122,24 @@ define_messages! {
     RESET_SUBTITLE => "reset-subtitle",
     /// Error: the reset link was used or has expired.
     RESET_LINK_WRONG => "reset-link-wrong",
+    /// The new-user email's subject.
+    EMAIL_NEW_USER_SUBJECT => "email-new-user-subject",
+    /// The new-user email's text. $name (text): the new person's display name; $admin (text): the Admin's; $username (text): the new username; $minutes (number): how long the link works; $link (text): the link.
+    EMAIL_NEW_USER_BODY => "email-new-user-body",
+    /// Add user: under the optional email address. $minutes (number): how long the link works.
+    USERS_ADD_EMAIL_NOTE => "users-add-email-note",
+    /// Dialog title: the new-user link was sent.
+    USERS_LINK_SENT_TITLE => "users-link-sent-title",
+    /// The new-user link was sent. $address (text): where; $minutes (number): how long it works.
+    USERS_LINK_SENT => "users-link-sent",
+    /// Users: send the new-user link again.
+    USERS_SEND_LINK => "users-send-link",
+    /// Error: the new-user link couldn't be sent.
+    USERS_LINK_NOT_SENT => "users-link-not-sent",
+    /// The new-user link's page title.
+    NEW_USER_TITLE => "new-user-title",
+    /// The new-user link's page subtitle.
+    NEW_USER_SUBTITLE => "new-user-subtitle",
+    /// Error: the new-user link was used or has expired.
+    NEW_USER_LINK_WRONG => "new-user-link-wrong",
 }

@@ -652,7 +652,7 @@ pub async fn change_password(
     Ok(())
 }
 
-async fn clear_must_change(
+pub(crate) async fn clear_must_change(
     database: &Database,
     signed_in: &SignedIn,
     health: crate::health::Health,

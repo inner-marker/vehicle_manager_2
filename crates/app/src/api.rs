@@ -570,24 +570,33 @@ pub(crate) async fn request_recovery(
 ///
 /// Only transport errors; refusals are [`RecoveryOutcome`] values (`WrongCode` for a wrong,
 /// used, or expired link).
+///
+/// `new_user`: a new person's "Create your password" link (4i, #072) rather than a reset.
 #[post("/api/v1/recovery/reset")]
 pub(crate) async fn complete_reset(
     token: Secret,
     new_password: Secret,
     want_token: bool,
+    new_user: bool,
 ) -> ServerFnResult<RecoveryOutcome> {
+    use ::server::email_links::{LinkContext, complete_link};
+    use ::storage::emails::LinkPurpose;
     let Some(database) = ::server::startup::database() else {
         return Ok(RecoveryOutcome::Unavailable);
     };
-    let result = ::server::email_links::complete_reset(
-        database,
-        ::server::startup::login_limiter(),
-        &token,
-        new_password,
-        &server_side::client_key(),
-        server_side::now(),
-    )
-    .await;
+    let client = server_side::client_key();
+    let context = LinkContext {
+        limiter: ::server::startup::login_limiter(),
+        client: &client,
+        health: ::server::health::current(),
+        clock: &crate::logging::SystemClock,
+    };
+    let purpose = if new_user {
+        LinkPurpose::NewUser
+    } else {
+        LinkPurpose::Reset
+    };
+    let result = complete_link(database, &context, purpose, &token, new_password).await;
     Ok(server_side::recovery_outcome(result, want_token))
 }
 
@@ -2142,6 +2151,50 @@ pub(crate) async fn add_user(
 ) -> ServerFnResult<UserAdminOutcome> {
     Ok(server_side::with_admin(async |context| {
         ::server::user_admin::add_user(&context, &username, &display_name, role).await
+    })
+    .await)
+}
+
+/// Adds a user with an email address (phase-6.md 4i, #072): they're emailed a "Create your
+/// password" link instead of a temporary password (which is the answer if the link can't be
+/// sent).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are [`UserAdminOutcome`] values.
+#[post("/api/v1/users/add-by-email")]
+pub(crate) async fn add_user_by_email(
+    username: String,
+    display_name: String,
+    role: domain::access::Role,
+    address: String,
+) -> ServerFnResult<UserAdminOutcome> {
+    Ok(server_side::with_admin(async |context| {
+        ::server::email_links::add_user_by_email(
+            &context,
+            ::server::startup::email(),
+            &username,
+            &display_name,
+            role,
+            &address,
+        )
+        .await
+    })
+    .await)
+}
+
+/// Sends a new person another "Create your password" link (phase-6.md 4i).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are [`UserAdminOutcome`] values.
+#[post("/api/v1/users/send-link")]
+pub(crate) async fn send_new_user_link(
+    user: domain::user::UserId,
+) -> ServerFnResult<UserAdminOutcome> {
+    Ok(server_side::with_admin(async |context| {
+        ::server::email_links::resend_new_user_link(&context, ::server::startup::email(), user)
+            .await
     })
     .await)
 }

@@ -56,7 +56,10 @@ pub(super) fn outcome_message(outcome: &UserAdminOutcome) -> Option<String> {
     match outcome {
         UserAdminOutcome::Users { .. }
         | UserAdminOutcome::Done
-        | UserAdminOutcome::TemporaryPassword { .. } => None,
+        | UserAdminOutcome::TemporaryPassword { .. }
+        | UserAdminOutcome::LinkSent { .. } => None,
+        UserAdminOutcome::InvalidEmail { reason } => Some(tr(reason.message())),
+        UserAdminOutcome::LinkNotSent => Some(tr(messages::USERS_LINK_NOT_SENT)),
         UserAdminOutcome::NotAllowed => Some(tr(messages::USERS_NOT_ALLOWED)),
         UserAdminOutcome::LastAdmin => Some(tr(messages::USERS_LAST_ADMIN)),
         UserAdminOutcome::UsernameTaken => Some(tr(messages::USERS_USERNAME_TAKEN)),
@@ -87,6 +90,10 @@ enum Dialog {
     TemporaryPassword {
         name: String,
         password: domain::secret::Secret,
+    },
+    /// A "Create your password" link went to a new person (phase-6.md 4i).
+    LinkSent {
+        address: String,
     },
 }
 
@@ -268,6 +275,21 @@ fn UserDetail(
     let for_devices = user.clone();
     let for_rename = user.clone();
     let for_email = user.clone();
+    // A new person who hasn't chosen a password yet, with an address: another link (4i).
+    let may_resend = crate::ui::auth::EMAIL_RESET()
+        && user.status == AccountStatus::TemporaryPassword
+        && user.email.is_some();
+    let resend = move |_| {
+        spawn(async move {
+            match api::send_new_user_link(id).await {
+                Ok(UserAdminOutcome::LinkSent { address }) => {
+                    on_dialog.call(Dialog::LinkSent { address });
+                }
+                Ok(other) => on_error.call(outcome_message(&other).unwrap_or_default()),
+                Err(failure) => on_error.call(failure_message(&failure)),
+            }
+        });
+    };
 
     rsx! {
         button { class: "link-button users-back", onclick: move |_| on_back.call(()), {tr(messages::USERS_BACK)} }
@@ -289,6 +311,9 @@ fn UserDetail(
             }
             button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::ConfirmReset(for_reset.clone())),
                 {tr(messages::USERS_RESET_PASSWORD)}
+            }
+            if may_resend {
+                button { class: "secondary-button", onclick: resend, {tr(messages::USERS_SEND_LINK)} }
             }
             button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::Devices(for_devices.clone())),
                 {tr_with(messages::USERS_DEVICES, &[("count", MessageArg::from(i64::from(user.devices)))])}
@@ -313,6 +338,10 @@ fn UserDetail(
 }
 
 /// The add-user, confirm, and temporary-password dialogs.
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
 #[component]
 fn UsersDialog(
     dialog: Dialog,
@@ -351,6 +380,18 @@ fn UsersDialog(
                             },
                         }
                     },
+                    Dialog::LinkSent { address } => rsx! {
+                        h2 { class: "dialog-title", {tr(messages::USERS_LINK_SENT_TITLE)} }
+                        p { class: "dialog-text",
+                            {tr_with(messages::USERS_LINK_SENT, &[
+                                ("address", MessageArg::from(address.as_str())),
+                                ("minutes", MessageArg::from(domain::email::NEW_USER_LINK_MINUTES)),
+                            ])}
+                        }
+                        div { class: "form-buttons",
+                            button { class: "primary-button", onclick: move |_| on_close.call(()), {tr(messages::USERS_TEMP_DONE)} }
+                        }
+                    },
                     Dialog::TemporaryPassword { name, password } => rsx! { TemporaryPassword { name, password: password.into_exposed(), on_close } },
                 }
             }
@@ -372,6 +413,9 @@ fn AddUserForm(
     let mut username = use_signal(String::new);
     let mut name = use_signal(String::new);
     let mut role = use_signal(|| Role::Driver);
+    // Only when the server sends links (4i): a link instead of a temporary password.
+    let by_email = crate::ui::auth::EMAIL_RESET();
+    let mut address = use_signal(String::new);
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
 
@@ -382,7 +426,12 @@ fn AddUserForm(
         }
         busy.set(true);
         spawn(async move {
-            let result = api::add_user(username(), name(), role()).await;
+            let typed = address().trim().to_owned();
+            let result = if by_email && !typed.is_empty() {
+                api::add_user_by_email(username(), name(), role(), typed).await
+            } else {
+                api::add_user(username(), name(), role()).await
+            };
             busy.set(false);
             match result {
                 Ok(UserAdminOutcome::TemporaryPassword { password }) => {
@@ -391,6 +440,10 @@ fn AddUserForm(
                         name: name().trim().to_owned(),
                         password,
                     });
+                }
+                Ok(UserAdminOutcome::LinkSent { address }) => {
+                    changed.call(());
+                    next.call(Dialog::LinkSent { address });
                 }
                 Ok(other) => error.set(outcome_message(&other)),
                 Err(failure) => error.set(Some(failure_message(&failure))),
@@ -426,6 +479,15 @@ fn AddUserForm(
                             {tr(role_label(each))}
                         }
                     }
+                }
+            }
+            if by_email {
+                label { class: "field",
+                    span { class: "field-label", {tr(messages::FIELD_EMAIL)} }
+                    input { class: "field-input", r#type: "email", autocomplete: "off", spellcheck: "false", value: address(), oninput: move |event| address.set(event.value()) }
+                }
+                p { class: "muted-note",
+                    {tr_with(messages::USERS_ADD_EMAIL_NOTE, &[("minutes", MessageArg::from(domain::email::NEW_USER_LINK_MINUTES))])}
                 }
             }
             p { class: "dialog-text", {tr(messages::USERS_ADD_NOTE)} }

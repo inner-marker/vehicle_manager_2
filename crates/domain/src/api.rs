@@ -416,6 +416,19 @@ pub enum UserAdminOutcome {
     NotFound,
     /// The server couldn't do it right now.
     Unavailable,
+    /// A "Create your password" link was emailed to the new person (phase-6.md 4i, #072).
+    LinkSent {
+        /// Where.
+        address: String,
+    },
+    /// The email address breaks a rule, or someone else has it.
+    InvalidEmail {
+        /// Why.
+        reason: crate::email::EmailError,
+    },
+    /// The link couldn't be sent: email is off, or the mail server refused (the server's log
+    /// says).
+    LinkNotSent,
 }
 
 /// The answer to completing a password recovery (decision #047).

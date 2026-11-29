@@ -9,11 +9,18 @@
 //! replaces the old, and at most one is sent a minute. Following it ([`complete_reset`]) sets
 //! the new password, ends every session of the person's, and signs them in on that browser.
 //! Wrong links count toward the sign-in limit for the client.
+//!
+//! **A new person by email** (4i, #072): the Admin adding someone with an address
+//! ([`add_user_by_email`]) sends a "Create your password" link, `<base URL>/#welcome=<token>`,
+//! instead of showing a temporary password; it works **once**, for **10 minutes**, and the
+//! Admin can send another ([`send_new_user_link`]) until the person has chosen a password.
+//! Following it ([`complete_link`]) works as a reset does. Either link clears "must choose a
+//! new password": the person just chose one.
 
 use std::fmt::Write as _;
 
 use domain::access::{AdminAction, permits_admin};
-use domain::api::{EmailAddressOutcome, EmailOutcome};
+use domain::api::{EmailAddressOutcome, EmailOutcome, UserAdminOutcome};
 use domain::email::{EmailAddress, EmailError};
 use domain::i18n::{MessageArg, Translator, messages};
 use domain::log_area;
@@ -31,9 +38,9 @@ use crate::passwords::hash_password;
 use crate::recovery::RecoveryError;
 use crate::sessions::{SessionToken, SignedIn, sign_in};
 
-pub use domain::email::RESET_LINK_MINUTES;
+pub use domain::email::{NEW_USER_LINK_MINUTES, RESET_LINK_MINUTES};
 
-/// At most one reset email a minute per person.
+/// At most one email of each kind a minute per person.
 const RESEND_GAP_MILLIS: i64 = 60_000;
 
 /// Characters in a link's token: 32 from a 32-character alphabet, 160 random bits.
@@ -87,7 +94,7 @@ pub async fn send_reset_link(database: &Database, email: &Email, typed: &str, no
         tracing::debug!(target: log_area::AUTH, "reset asked for no one with an email address; nothing sent");
         return;
     };
-    let Some(token) = new_reset_link(database, user, now).await else {
+    let Some(token) = new_link(database, user, LinkPurpose::Reset, now).await else {
         return;
     };
     let english = Translator::english();
@@ -109,68 +116,88 @@ pub async fn send_reset_link(database: &Database, email: &Email, typed: &str, no
     tracing::info!(target: log_area::AUTH, %user, sent = sent.is_ok(), "reset link emailed");
 }
 
-/// Makes and keeps a new reset link for `user`, replacing their old one, and returns its token;
-/// `None` if one was made less than a minute ago, or it couldn't be made (the log says).
-async fn new_reset_link(database: &Database, user: UserId, now: UnixMillis) -> Option<String> {
-    if let Ok(Some(made)) = database.email_link_made(user, LinkPurpose::Reset).await
+/// How long a link of this kind works, in minutes.
+const fn lifetime_minutes(purpose: LinkPurpose) -> i64 {
+    match purpose {
+        LinkPurpose::Reset => RESET_LINK_MINUTES,
+        LinkPurpose::NewUser => NEW_USER_LINK_MINUTES,
+    }
+}
+
+/// Makes and keeps a new link of this kind for `user`, replacing their old one, and returns its
+/// token; `None` if one was made less than a minute ago, or it couldn't be made (the log says).
+async fn new_link(
+    database: &Database,
+    user: UserId,
+    purpose: LinkPurpose,
+    now: UnixMillis,
+) -> Option<String> {
+    if let Ok(Some(made)) = database.email_link_made(user, purpose).await
         && now.as_millis() - made < RESEND_GAP_MILLIS
     {
-        tracing::info!(target: log_area::AUTH, %user, "reset link not sent: one was sent less than a minute ago");
+        tracing::info!(target: log_area::AUTH, %user, ?purpose, "link not sent: one was sent less than a minute ago");
         return None;
     }
     let token = random_code(TOKEN_CHARS)
-        .map_err(|error| tracing::error!(target: log_area::AUTH, %error, "can't make a reset link"))
+        .map_err(
+            |error| tracing::error!(target: log_area::AUTH, %error, "can't make an email link"),
+        )
         .ok()?;
     let link = StoredEmailLink {
         token_hash: token_hash(&token),
         user,
-        purpose: LinkPurpose::Reset,
+        purpose,
         created_ms: now.as_millis(),
-        expires_ms: now.as_millis() + RESET_LINK_MINUTES * 60_000,
+        expires_ms: now.as_millis() + lifetime_minutes(purpose) * 60_000,
     };
     database
         .replace_email_link(&link)
         .await
-        .map_err(|error| tracing::error!(target: log_area::AUTH, %error, "can't keep a reset link"))
+        .map_err(
+            |error| tracing::error!(target: log_area::AUTH, %error, "can't keep an email link"),
+        )
         .ok()?;
     let _ = database.delete_expired_email_links(now.as_millis()).await;
     Some(token)
 }
 
-/// Completes a reset from its link: sets `new_password`, ends every session of the person's,
-/// and signs them in. The link is used up once it matches, even if signing in then fails.
+/// Where a link's request came from and when: for the sign-in limit, the command stamps, and
+/// the link's expiry.
+pub struct LinkContext<'a> {
+    /// The sign-in limiter.
+    pub limiter: &'a LoginLimiter,
+    /// The client (`server::client_address`).
+    pub client: &'a str,
+    /// The server's health.
+    pub health: crate::health::Health,
+    /// The real clock.
+    pub clock: &'a (dyn domain::time::Clock + Sync),
+}
+
+/// Completes a reset or new-user link (`purpose`): sets `new_password`, ends every session of
+/// the person's, signs them in, and clears "must choose a new password". The link is used up
+/// once it matches, even if signing in then fails.
 ///
 /// # Errors
 ///
 /// [`RecoveryError`]: `WrongCode` for a wrong, used, or expired link.
-pub async fn complete_reset(
+pub async fn complete_link(
     database: &Database,
-    limiter: &LoginLimiter,
+    context: &LinkContext<'_>,
+    purpose: LinkPurpose,
     token: &Secret,
     new_password: Secret,
-    client: &str,
-    now: UnixMillis,
 ) -> Result<(SessionToken, SignedIn), RecoveryError> {
-    let client_key = format!("client:{client}");
+    let now = context.clock.now();
+    let client_key = format!("client:{}", context.client);
     let keys = [client_key.as_str()];
-    limiter
+    context
+        .limiter
         .check(&keys, now)
         .map_err(RecoveryError::RateLimited)?;
     // Before the link is used up, so a password that breaks a rule can be fixed and tried again.
     check_new_password(new_password.expose()).map_err(RecoveryError::InvalidPassword)?;
-    let found = database
-        .take_email_link(&token_hash(token.expose()), LinkPurpose::Reset)
-        .await
-        .map_err(|_| RecoveryError::Unavailable)?;
-    let Some((user, expires_ms)) = found else {
-        limiter.record_failure(&keys, now).await;
-        tracing::info!(target: log_area::AUTH, client, "reset refused: wrong or used link");
-        return Err(RecoveryError::WrongCode);
-    };
-    if now.as_millis() >= expires_ms {
-        tracing::info!(target: log_area::AUTH, %user, "reset refused: the link has expired");
-        return Err(RecoveryError::WrongCode);
-    }
+    let user = take_link(database, context, purpose, token, now).await?;
     let Some(stored) = database
         .user(user)
         .await
@@ -190,17 +217,218 @@ pub async fn complete_reset(
         .delete_sessions_of(user)
         .await
         .map_err(|_| RecoveryError::Unavailable)?;
-    tracing::info!(target: log_area::AUTH, %user, sessions_ended = ended, "password reset by email link");
-    sign_in(
+    tracing::info!(target: log_area::AUTH, %user, ?purpose, sessions_ended = ended, "password set from an email link");
+    let (token, mut signed_in) = sign_in(
         database,
-        limiter,
+        context.limiter,
         stored.user.username.as_str(),
         new_password,
-        client,
+        context.client,
         now,
     )
     .await
-    .map_err(|_| RecoveryError::Unavailable)
+    .map_err(|_| RecoveryError::Unavailable)?;
+    if signed_in.must_change_password {
+        crate::sessions::clear_must_change(database, &signed_in, context.health, context.clock)
+            .await
+            .map_err(|_| RecoveryError::Unavailable)?;
+        signed_in.must_change_password = false;
+    }
+    Ok((token, signed_in))
+}
+
+/// Uses up the link with `token`, if it's one of this kind and hasn't expired; whose it was.
+async fn take_link(
+    database: &Database,
+    context: &LinkContext<'_>,
+    purpose: LinkPurpose,
+    token: &Secret,
+    now: UnixMillis,
+) -> Result<UserId, RecoveryError> {
+    let client_key = format!("client:{}", context.client);
+    let found = database
+        .take_email_link(&token_hash(token.expose()), purpose)
+        .await
+        .map_err(|_| RecoveryError::Unavailable)?;
+    let Some((user, expires_ms)) = found else {
+        context
+            .limiter
+            .record_failure(&[client_key.as_str()], now)
+            .await;
+        tracing::info!(target: log_area::AUTH, client = context.client, ?purpose, "link refused: wrong or used");
+        return Err(RecoveryError::WrongCode);
+    };
+    if now.as_millis() >= expires_ms {
+        tracing::info!(target: log_area::AUTH, %user, ?purpose, "link refused: it has expired");
+        return Err(RecoveryError::WrongCode);
+    }
+    Ok(user)
+}
+
+/// Why a new-user link wasn't sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NewUserLinkError {
+    /// The server doesn't send links (email off, or no base URL).
+    NoLinks,
+    /// The person has no address.
+    NoAddress,
+    /// They've already chosen a password.
+    NotNew,
+    /// Not sent: one less than a minute ago, or the mail server refused (the log says).
+    NotSent,
+    /// No such person.
+    NotFound,
+    /// The database failed.
+    Unavailable,
+}
+
+/// Emails `user` a "Create your password" link from `admin` (their display name), if they
+/// haven't chosen a password yet; the address it went to.
+///
+/// # Errors
+///
+/// [`NewUserLinkError`].
+pub async fn send_new_user_link(
+    database: &Database,
+    email: &Email,
+    user: UserId,
+    admin: &str,
+    now: UnixMillis,
+) -> Result<String, NewUserLinkError> {
+    let base_url = email.base_url().ok_or(NewUserLinkError::NoLinks)?;
+    let stored = database
+        .user(user)
+        .await
+        .map_err(|_| NewUserLinkError::Unavailable)?
+        .ok_or(NewUserLinkError::NotFound)?;
+    if !stored.user.must_change_password || stored.user.disabled {
+        return Err(NewUserLinkError::NotNew);
+    }
+    let address = database
+        .user_email(user)
+        .await
+        .map_err(|_| NewUserLinkError::Unavailable)?
+        .ok_or(NewUserLinkError::NoAddress)?;
+    let token = new_link(database, user, LinkPurpose::NewUser, now)
+        .await
+        .ok_or(NewUserLinkError::NotSent)?;
+    let english = Translator::english();
+    let body = english.tr_with(
+        messages::EMAIL_NEW_USER_BODY,
+        &[
+            ("name", MessageArg::from(stored.user.display_name.as_str())),
+            ("admin", MessageArg::from(admin)),
+            ("username", MessageArg::from(stored.user.username.as_str())),
+            ("minutes", MessageArg::from(NEW_USER_LINK_MINUTES)),
+            (
+                "link",
+                MessageArg::from(format!("{base_url}/#welcome={token}")),
+            ),
+        ],
+    );
+    let sent = email
+        .send(
+            &address,
+            &english.tr(messages::EMAIL_NEW_USER_SUBJECT),
+            &body,
+        )
+        .await;
+    tracing::info!(target: log_area::AUTH, %user, sent = sent.is_ok(), "new-user link emailed");
+    sent.map(|()| address)
+        .map_err(|_| NewUserLinkError::NotSent)
+}
+
+/// The Admin (in Admin mode) sends `user` another "Create your password" link.
+pub async fn resend_new_user_link(
+    context: &crate::user_admin::AdminContext<'_>,
+    email: &Email,
+    user: UserId,
+) -> UserAdminOutcome {
+    if !context.allowed() {
+        return UserAdminOutcome::NotAllowed;
+    }
+    match send_new_user_link(
+        context.database,
+        email,
+        user,
+        &context.admin.display_name,
+        context.clock.now(),
+    )
+    .await
+    {
+        Ok(address) => UserAdminOutcome::LinkSent { address },
+        Err(NewUserLinkError::NotFound) => UserAdminOutcome::NotFound,
+        Err(NewUserLinkError::Unavailable) => UserAdminOutcome::Unavailable,
+        Err(
+            NewUserLinkError::NoLinks
+            | NewUserLinkError::NoAddress
+            | NewUserLinkError::NotNew
+            | NewUserLinkError::NotSent,
+        ) => UserAdminOutcome::LinkNotSent,
+    }
+}
+
+/// Adds a person (as `user_admin::add_user`) with an email address, and emails them a "Create
+/// your password" link instead of showing a temporary password. If the link can't be sent, the
+/// answer is the temporary password after all, so the Admin can still hand it over.
+pub async fn add_user_by_email(
+    context: &crate::user_admin::AdminContext<'_>,
+    email: &Email,
+    username: &str,
+    display_name: &str,
+    role: domain::access::Role,
+    typed_address: &str,
+) -> UserAdminOutcome {
+    if !context.allowed() {
+        return UserAdminOutcome::NotAllowed;
+    }
+    let address = match EmailAddress::parse(typed_address) {
+        Ok(address) => address,
+        Err(reason) => return UserAdminOutcome::InvalidEmail { reason },
+    };
+    match context.database.user_with_email(&address).await {
+        Ok(None) => {}
+        Ok(Some(_)) => {
+            return UserAdminOutcome::InvalidEmail {
+                reason: EmailError::Taken,
+            };
+        }
+        Err(_) => return UserAdminOutcome::Unavailable,
+    }
+    let added = crate::user_admin::add_user(context, username, display_name, role).await;
+    let UserAdminOutcome::TemporaryPassword { password } = added else {
+        return added;
+    };
+    let user = match Username::parse(username) {
+        Ok(username) => context.database.user_by_username(&username).await,
+        Err(_) => return UserAdminOutcome::Unavailable,
+    };
+    let Ok(Some(user)) = user else {
+        return UserAdminOutcome::Unavailable;
+    };
+    if context
+        .database
+        .set_user_email(user.id, Some(&address))
+        .await
+        .is_err()
+    {
+        return UserAdminOutcome::TemporaryPassword { password };
+    }
+    match send_new_user_link(
+        context.database,
+        email,
+        user.id,
+        &context.admin.display_name,
+        context.clock.now(),
+    )
+    .await
+    {
+        Ok(address) => UserAdminOutcome::LinkSent { address },
+        Err(error) => {
+            tracing::warn!(target: log_area::AUTH, user = %user.id, ?error, "new-user link not sent; showing the temporary password instead");
+            UserAdminOutcome::TemporaryPassword { password }
+        }
+    }
 }
 
 /// Whether `signed_in` is the household's Admin, in Admin mode.

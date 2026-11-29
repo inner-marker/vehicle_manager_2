@@ -153,29 +153,34 @@ enum SignInStage {
         username: String,
         email: bool,
     },
-    /// From an emailed link (phase-6.md 4h).
+    /// From an emailed link: a reset (phase-6.md 4h), or a new person's (`new_user`, 4i).
     Reset {
         token: String,
+        new_user: bool,
     },
 }
 
-/// Takes a reset link's token from the address (`…/#reset=<token>`) and removes it from the
+/// Takes an emailed link's kind and token from the address (`…/#reset=<token>` or
+/// `…/#welcome=<token>`) as `reset:<token>` or `welcome:<token>`, and removes it from the
 /// address bar and history, so it isn't left behind. The token is after `#`, so it never
 /// reached the server or a proxy's log.
-const TAKE_RESET_TOKEN: &str = r"
+const TAKE_LINK_TOKEN: &str = r"
 const hash = window.location.hash || '';
-if (!hash.startsWith('#reset=')) { return ''; }
+const found = hash.match(/^#(reset|welcome)=([A-Za-z0-9]+)$/);
+if (!found) { return ''; }
 history.replaceState(null, '', window.location.pathname + window.location.search);
-return hash.slice('#reset='.length);
+return found[1] + ':' + found[2];
 ";
 
-/// The token from a reset link in the address, if the page was opened from one.
-async fn reset_token() -> Option<String> {
-    document::eval(TAKE_RESET_TOKEN)
+/// The token from an emailed link in the address, and whether it's a new person's, if the
+/// page was opened from one.
+async fn link_token() -> Option<(String, bool)> {
+    let answer = document::eval(TAKE_LINK_TOKEN)
         .join::<String>()
         .await
-        .ok()
-        .filter(|token| !token.is_empty())
+        .ok()?;
+    let (kind, token) = answer.split_once(':')?;
+    Some((token.to_owned(), kind == "welcome"))
 }
 
 /// The sign-in screen, and password recovery (`docs/ui-sketches/p2m2-recovery.svg`, #047).
@@ -185,8 +190,8 @@ pub(crate) fn SignIn() -> Element {
     // Opened from an emailed reset link: straight to choosing the new password.
     use_effect(move || {
         spawn(async move {
-            if let Some(token) = reset_token().await {
-                stage.set(SignInStage::Reset { token });
+            if let Some((token, new_user)) = link_token().await {
+                stage.set(SignInStage::Reset { token, new_user });
             }
         });
     });
@@ -202,8 +207,8 @@ pub(crate) fn SignIn() -> Element {
             SignInStage::Recover { username, email } => rsx! {
                 RecoverWithCode { username, email, on_back: move |()| stage.set(SignInStage::SignIn) }
             },
-            SignInStage::Reset { token } => rsx! {
-                ResetWithLink { token, on_back: move |()| stage.set(SignInStage::SignIn) }
+            SignInStage::Reset { token, new_user } => rsx! {
+                ResetWithLink { token, new_user, on_back: move |()| stage.set(SignInStage::SignIn) }
             },
         }
     }
@@ -338,14 +343,14 @@ fn RecoverWithCode(username: String, email: bool, on_back: EventHandler<()>) -> 
     }
 }
 
-/// Choosing a new password from an emailed reset link (phase-6.md 4h): then signed in here,
-/// and signed out everywhere else.
+/// Choosing a new password from an emailed reset link (phase-6.md 4h), or a new person's first
+/// one (`new_user`, 4i): then signed in here, and signed out everywhere else.
 #[expect(
     unused_qualifications,
     reason = "false positive in rsx! event-handler expansion"
 )]
 #[component]
-fn ResetWithLink(token: String, on_back: EventHandler<()>) -> Element {
+fn ResetWithLink(token: String, new_user: bool, on_back: EventHandler<()>) -> Element {
     let mut state = use_auth();
     let password = use_signal(String::new);
     let again = use_signal(String::new);
@@ -367,18 +372,23 @@ fn ResetWithLink(token: String, on_back: EventHandler<()>) -> Element {
                 Secret::new(token),
                 Secret::new(password()),
                 client::USES_SESSION_TOKEN,
+                new_user,
             )
             .await;
             busy.set(false);
             match result {
                 Ok(RecoveryOutcome::SignedIn { session, token }) => {
-                    tracing::info!(target: log_area::AUTH, "password reset by email link; signed in");
+                    tracing::info!(target: log_area::AUTH, new_user, "password set from an email link; signed in");
                     if token.is_some() {
                         client::set_session_token(token);
                     }
                     state.set(AuthState::SignedIn(session));
                 }
-                Ok(RecoveryOutcome::WrongCode) => error.set(Some(tr(messages::RESET_LINK_WRONG))),
+                Ok(RecoveryOutcome::WrongCode) => error.set(Some(tr(if new_user {
+                    messages::NEW_USER_LINK_WRONG
+                } else {
+                    messages::RESET_LINK_WRONG
+                }))),
                 Ok(RecoveryOutcome::TooManyAttempts {
                     retry_after_seconds,
                 }) => error.set(Some(too_many_attempts(retry_after_seconds))),
@@ -395,8 +405,13 @@ fn ResetWithLink(token: String, on_back: EventHandler<()>) -> Element {
     rsx! {
         AuthCard {
             form { class: "auth-form", onsubmit: submit,
-                h1 { class: "auth-title", {tr(messages::RESET_TITLE)} }
-                p { class: "auth-subtitle", {tr(messages::RESET_SUBTITLE)} }
+                if new_user {
+                    h1 { class: "auth-title", {tr(messages::NEW_USER_TITLE)} }
+                    p { class: "auth-subtitle", {tr(messages::NEW_USER_SUBTITLE)} }
+                } else {
+                    h1 { class: "auth-title", {tr(messages::RESET_TITLE)} }
+                    p { class: "auth-subtitle", {tr(messages::RESET_SUBTITLE)} }
+                }
                 Field { label: messages::FIELD_NEW_PASSWORD_LONG, value: password, kind: "password", autocomplete: "new-password", autofocus: true }
                 Field { label: messages::FIELD_NEW_PASSWORD_AGAIN, value: again, kind: "password", autocomplete: "new-password" }
                 FormError { message: error() }

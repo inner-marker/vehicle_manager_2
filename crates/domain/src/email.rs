@@ -12,6 +12,9 @@ use crate::i18n::{MessageId, messages};
 /// How long an emailed password reset link works, in minutes (sub-plan 03).
 pub const RESET_LINK_MINUTES: i64 = 30;
 
+/// How long an emailed "Create your password" link for a new person works, in minutes (#072).
+pub const NEW_USER_LINK_MINUTES: i64 = 10;
+
 /// The longest address (RFC 5321's limit on a path).
 pub const EMAIL_MAX_CHARS: usize = 254;
 

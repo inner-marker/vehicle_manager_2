@@ -2466,3 +2466,22 @@ recovery-email-sent = If that account has an email address, a link is on its way
 reset-title = Choose a new password
 reset-subtitle = Then you're signed in. Your other devices are signed out.
 reset-link-wrong = This link has been used or has expired. Ask for a new one from Forgot your password?
+
+# A new person by email (phase-6.md 4i)
+email-new-user-subject = Vehicle Manager: create your password
+email-new-user-body =
+    Hello { $name },
+
+    { $admin } added you to Vehicle Manager. Your username is { $username }. To create your password, open this link. It works once, for { $minutes } minutes:
+
+    { $link }
+
+    If it has stopped working, ask { $admin } to send another.
+users-add-email-note = Optional. With an address, they get a link to create their own password (it works once, for { $minutes } minutes) instead of a temporary password.
+users-link-sent-title = Link sent
+users-link-sent = A link to create a password went to { $address }. It works once, for { $minutes } minutes; if it stops working, send another from Users.
+users-send-link = Send password link again
+users-link-not-sent = The link couldn't be sent: email is off, one was sent less than a minute ago, or the mail server refused (the server's log says).
+new-user-title = Create your password
+new-user-subtitle = Choose a password for your account. Then you're signed in.
+new-user-link-wrong = This link has been used or has expired. Ask your Admin to send another.

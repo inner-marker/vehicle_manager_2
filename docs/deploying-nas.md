@@ -438,6 +438,7 @@ Everything is set in `.env` and read at startup; **the password is only ever in 
 
 - **People's addresses** are optional and their own: each person sets theirs from the account menu, and the Admin can set anyone's on Users (Admin mode). Two people can't share one.
 - **A reset link** works once, for 30 minutes, and at most one is sent a minute. Using it signs the person out everywhere else. The answer on the sign-in card is the same whoever was typed, so it never says who has an account. The token is after `#` in the link, so it never reaches Tailscale's or a proxy's logs.
+- **A new person by email:** with email set up, **Add user** has an optional email address. With one, the person gets a "Create your password" link (once, for 10 minutes) instead of a temporary password; Users → the person → **Send password link again** sends another until they've chosen one. If the link can't be sent, the temporary password is shown as before.
 - **No links without a base URL:** with `VEHICLEMANAGER_BASE_URL` empty, the test email still works but no reset links are sent (Settings → Household says so).
 - **To turn email off,** empty `VEHICLEMANAGER_SMTP_HOST` and `sudo docker compose up -d`.
 
