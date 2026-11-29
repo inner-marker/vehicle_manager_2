@@ -22,12 +22,14 @@ use crate::i18n::{MessageId, messages};
 
 /// The API version this build speaks. 2 (phase-3.md 2c, #073): a desktop pairs at sign-in
 /// and signs its requests. 3 (phase-6.md 3b, #090): a desktop sends pinned vehicles
-/// (`SetGaragePins`) with its offline changes.
-pub const API_VERSION: u32 = 3;
+/// (`SetGaragePins`) with its offline changes. 4 (phase-6.md 4c, #091): grants may name a
+/// household's custom role, whose permissions a desktop checks offline.
+pub const API_VERSION: u32 = 4;
 
 /// The oldest client API version this build's server still accepts: the one before (#072).
-/// Version-2 desktop apps never send pins, so their Garage works as before.
-pub const MIN_SUPPORTED_API_VERSION: u32 = 2;
+/// A version-3 desktop sends nothing new; it's stopped by the schema check (migration 0034)
+/// before it could misread a custom role's grant.
+pub const MIN_SUPPORTED_API_VERSION: u32 = 3;
 
 /// Header carrying the client's API version (a plain integer, e.g. `1`).
 pub const API_VERSION_HEADER: &str = "x-api-version";
@@ -57,11 +59,14 @@ pub enum ApiError {
     /// A paired device's request had no valid signature (missing, out of time, reused, or not
     /// its key; phase-3.md 2b, #073).
     DeviceSignature,
+    /// Too many requests from this client or account (phase-6.md 4f): try again after the
+    /// response's `Retry-After` seconds.
+    TooManyRequests,
 }
 
 impl ApiError {
     /// Every reason, for exhaustive tests and the UI.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::MissingCredential,
         Self::InvalidCredential,
         Self::AuthNotConfigured,
@@ -70,6 +75,7 @@ impl ApiError {
         Self::ClientTooOld,
         Self::ClientTooNew,
         Self::DeviceSignature,
+        Self::TooManyRequests,
     ];
 
     /// The HTTP status the server responds with.
@@ -80,6 +86,7 @@ impl ApiError {
             Self::MissingApiVersion | Self::MalformedApiVersion | Self::ClientTooNew => 400,
             // 426 Upgrade Required: the client must update to talk to this server.
             Self::ClientTooOld => 426,
+            Self::TooManyRequests => 429,
         }
     }
 
@@ -94,6 +101,7 @@ impl ApiError {
             Self::ClientTooOld => messages::API_ERROR_CLIENT_TOO_OLD,
             Self::ClientTooNew => messages::API_ERROR_CLIENT_TOO_NEW,
             Self::DeviceSignature => messages::API_ERROR_DEVICE_SIGNATURE,
+            Self::TooManyRequests => messages::API_ERROR_TOO_MANY_REQUESTS,
         }
     }
 
@@ -120,6 +128,7 @@ impl ApiError {
             Self::ClientTooOld => "client API version is too old",
             Self::ClientTooNew => "client API version is newer than the server",
             Self::DeviceSignature => "device signature missing or not valid",
+            Self::TooManyRequests => "too many requests",
         }
     }
 }
@@ -208,6 +217,10 @@ pub struct SessionState {
     /// from servers before it existed.
     #[serde(default)]
     pub instance: Option<String>,
+    /// The server sends password reset links by email (phase-6.md 4h), so **Forgot your
+    /// password?** asks for a username or email address. Missing from older servers.
+    #[serde(default)]
+    pub email_reset: bool,
 }
 
 /// What a desktop sends with its sign-in to pair (phase-3.md 2c, #073): its public key and a
@@ -304,6 +317,10 @@ pub struct UserSummary {
     /// Every role they have: on all vehicles, a group, or one vehicle (#058), the highest
     /// for each, in that order.
     pub roles: Vec<(crate::access::GrantTarget, crate::access::Role)>,
+    /// Where they hold one of the household's custom roles (#091), and which; there `roles`
+    /// says Viewer.
+    #[serde(default)]
+    pub custom_roles: Vec<(crate::access::GrantTarget, crate::custom_role::CustomRoleId)>,
     /// This is the signed-in Admin.
     pub is_you: bool,
     /// They're the last enabled Admin: they can't be disabled or lose the Admin role.
@@ -311,6 +328,9 @@ pub struct UserSummary {
     /// How many devices they're signed in on (phase-3.md 2e).
     #[serde(default)]
     pub devices: u32,
+    /// Their email address, if they have one (phase-6.md 4h). Missing from older servers.
+    #[serde(default)]
+    pub email: Option<String>,
 }
 
 /// A device someone is signed in on, for Settings → Devices and the Admin's view of a person's
@@ -396,6 +416,19 @@ pub enum UserAdminOutcome {
     NotFound,
     /// The server couldn't do it right now.
     Unavailable,
+    /// A "Create your password" link was emailed to the new person (phase-6.md 4i, #072).
+    LinkSent {
+        /// Where.
+        address: String,
+    },
+    /// The email address breaks a rule, or someone else has it.
+    InvalidEmail {
+        /// Why.
+        reason: crate::email::EmailError,
+    },
+    /// The link couldn't be sent: email is off, or the mail server refused (the server's log
+    /// says).
+    LinkNotSent,
 }
 
 /// The answer to completing a password recovery (decision #047).
@@ -492,6 +525,10 @@ pub struct AssetSummary {
     /// (#090).
     #[serde(default)]
     pub vehicle_type: Option<crate::vehicle_type::TypeLabel>,
+    /// What the person's grants allow on it, whatever the mode (built-in and custom roles,
+    /// #091); screens show what the mode allows of it.
+    #[serde(default)]
+    pub permissions: crate::access::Permissions,
 }
 
 /// The Garage: the groups and vehicles the person can see, and what they may do.
@@ -516,6 +553,48 @@ pub struct GarageView {
     /// The fleet strip's counts, over the vehicles the Garage shows (#083).
     #[serde(default)]
     pub fleet: crate::due::FleetCounts,
+}
+
+/// What a person may do on a vehicle, from what the server sent: its `permissions`, or, from a
+/// server older than custom roles (which sends none), everything their built-in `role` allows.
+#[must_use]
+pub fn vehicle_permissions(
+    permissions: crate::access::Permissions,
+    role: crate::access::Role,
+) -> crate::access::Permissions {
+    if permissions == crate::access::Permissions::NONE {
+        crate::access::Permissions::of_role(role)
+    } else {
+        permissions
+    }
+}
+
+impl AssetSummary {
+    /// What the person may do on it, whatever the mode.
+    #[must_use]
+    pub fn allowed(&self) -> crate::access::Permissions {
+        vehicle_permissions(self.permissions, self.role)
+    }
+
+    /// Whether the person may do `action` on it in `mode` (#069, #091).
+    #[must_use]
+    pub fn may(&self, mode: crate::access::ActiveMode, action: crate::access::AssetAction) -> bool {
+        self.allowed().allows(mode, action)
+    }
+}
+
+impl AssetView {
+    /// What the person may do on it, whatever the mode.
+    #[must_use]
+    pub fn allowed(&self) -> crate::access::Permissions {
+        vehicle_permissions(self.permissions, self.role)
+    }
+
+    /// Whether the person may do `action` on it in `mode` (#069, #091).
+    #[must_use]
+    pub fn may(&self, mode: crate::access::ActiveMode, action: crate::access::AssetAction) -> bool {
+        self.allowed().allows(mode, action)
+    }
 }
 
 /// One vehicle's page.
@@ -550,6 +629,9 @@ pub struct AssetView {
     /// Its household vehicle type's name and icon (#090), as on [`AssetSummary`].
     #[serde(default)]
     pub vehicle_type: Option<crate::vehicle_type::TypeLabel>,
+    /// What the person's grants allow on it, as on [`AssetSummary`] (#091).
+    #[serde(default)]
+    pub permissions: crate::access::Permissions,
 }
 
 /// How one person's access changes in a move, for the preview.
@@ -1596,6 +1678,55 @@ pub enum ShopsOutcome {
     Unavailable,
 }
 
+/// One custom role as listed (#091): the role, and how many people hold it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RoleSummary {
+    /// Its ID.
+    pub id: crate::custom_role::CustomRoleId,
+    /// The role.
+    pub role: crate::custom_role::CustomRole,
+    /// How many people hold it, anywhere.
+    pub holders: usize,
+}
+
+/// Manage → Roles (phase-6.md 4d, #091): the household's custom roles.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RolesView {
+    /// The custom roles, by name.
+    pub roles: Vec<RoleSummary>,
+    /// The person may change them (the household's Admin, in Admin mode).
+    pub may_manage: bool,
+}
+
+/// The answer to a custom roles request (phase-6.md 4c).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum RolesOutcome {
+    /// The roles.
+    Roles {
+        /// They.
+        view: RolesView,
+    },
+    /// A role was added or changed.
+    Saved {
+        /// Its ID.
+        id: crate::custom_role::CustomRoleId,
+    },
+    /// Done (a role removed, with its grants).
+    Done,
+    /// There's no such role.
+    NotFound,
+    /// The person's roles or mode don't allow it.
+    NotAllowed,
+    /// Refused.
+    Invalid {
+        /// Why.
+        problem: crate::custom_role::RoleProblem,
+    },
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
 /// Manage → Vehicle types (phase-6.md 3e, #090): the household's types, and what the editor
 /// offers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1795,9 +1926,104 @@ pub enum SwitchModeOutcome {
     NotAllowed,
     /// Admin mode needs the password, and it was wrong.
     WrongPassword,
+    /// Admin mode needs the person's PIN (they chose one; phase-6.md 4e), and it was wrong.
+    WrongPin,
+    /// Too many wrong passwords or PINs (they count toward the sign-in limit); try again
+    /// after this many seconds.
+    TooManyAttempts {
+        /// How long to wait.
+        retry_after_seconds: i64,
+    },
     /// Not signed in.
     NotSignedIn,
     /// The server couldn't switch right now.
+    Unavailable,
+}
+
+/// The answer about an Admin's way into Admin mode: their password, or a PIN (sub-plan 04
+/// §4.2; phase-6.md 4e).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum AdminPinOutcome {
+    /// Whether they enter Admin mode with a PIN.
+    Status {
+        /// They chose a PIN (otherwise their password).
+        has_pin: bool,
+    },
+    /// The PIN was set or cleared.
+    Done,
+    /// Their password, asked to confirm, was wrong.
+    WrongPassword,
+    /// The PIN isn't 6 to 12 digits.
+    Invalid {
+        /// Why.
+        reason: crate::user::PinError,
+    },
+    /// Only someone who can enter Admin mode has a choice.
+    NotAllowed,
+    /// Not signed in.
+    NotSignedIn,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
+/// The answer to asking for a password reset or recovery code (phase-6.md 4h): the same
+/// whatever was typed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecoveryAsked {
+    /// The server sends reset links by email, so one may be on its way (only to an address the
+    /// account has).
+    pub email: bool,
+}
+
+/// The answer about the server's email (Settings → Household, phase-6.md 4h).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum EmailOutcome {
+    /// How it's set up.
+    Status {
+        /// The setup (never the password).
+        setup: crate::email::EmailSetup,
+        /// The signed-in Admin's own address, where a test goes.
+        your_address: Option<String>,
+    },
+    /// The test email was sent.
+    Sent,
+    /// The Admin has no email address to send the test to.
+    NoAddress,
+    /// Email isn't set up.
+    Off,
+    /// The mail server refused it or couldn't be reached (the server's log says why).
+    Failed,
+    /// Only the household's Admin, in Admin mode.
+    NotAllowed,
+    /// Not signed in.
+    NotSignedIn,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
+/// The answer about a person's email address (phase-6.md 4h).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum EmailAddressOutcome {
+    /// Their address now.
+    Current {
+        /// The address, if any.
+        address: Option<String>,
+    },
+    /// Refused.
+    Invalid {
+        /// Why.
+        reason: crate::email::EmailError,
+    },
+    /// Only the household's Admin (in Admin mode) changes another person's.
+    NotAllowed,
+    /// No such person.
+    NotFound,
+    /// Not signed in.
+    NotSignedIn,
+    /// The server couldn't do it right now.
     Unavailable,
 }
 

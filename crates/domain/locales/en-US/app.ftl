@@ -133,6 +133,7 @@ api-error-malformed-api-version = The server couldn't read the app's API version
 api-error-client-too-old = This app is too old for the server. Update the app.
 api-error-client-too-new = This app is newer than the server. Update the server first.
 api-error-device-signature = This device's sign-in couldn't be confirmed. If the computer's clock is far off, fix it; otherwise sign in again.
+api-error-too-many-requests = Too many requests from this device. Wait a minute and try again.
 
 ## Signing in, first-Admin setup, modes, and the account menu
 
@@ -215,6 +216,8 @@ role-viewer = Viewer
 role-driver = Driver
 role-maintainer = Maintainer
 role-admin = Admin
+role-name-taken = Another role has that name.
+role-no-permissions = Tick at least one permission.
 role-none = No role
 users-add = + Add user
 users-you = You
@@ -1153,7 +1156,7 @@ roles-vehicles = Vehicles
 roles-removed = (removed)
 roles-remove = Remove this role
 roles-none = No roles: they can't see any vehicles yet.
-roles-note = Roles add up: on each vehicle, the highest one applies. Adding a role where they already have one replaces it.
+roles-note = Roles add up: on each vehicle, everything they allow applies. Adding a role where they already have one replaces it.
 groups-add = + Add group
 groups-add-title = Add a group
 groups-icon = Icon
@@ -1938,6 +1941,14 @@ add-vehicle-left-out = Added. Its template's meter rules without a matching mete
 setup-type = Type
 setup-type-none = None: shows as its kind
 setup-type-note = Changes only its label and icon, never its records or fields.
+users-rename = Change name…
+rename-title = Name and username
+rename-note = A new username works from the next sign-in; devices already signed in stay signed in.
+account-rename = Your name and username…
+setting-own-names = Names
+setting-own-names-on = Each person
+setting-own-names-off = Only the Admin
+setting-own-names-note = Whether each person may change their own display name and username (from their account menu). The Admin can always change anyone's on Users.
 setup-add-derived = + Derived meter
 # $key (string): the key typed.
 formula-not-an-input = "{ $key }" can't be used here: a derived meter is worked out from typed meters that aren't reset.
@@ -2359,3 +2370,118 @@ schedule-hidden = { $count ->
    *[other] { $count } more are done, not applicable, or turned off: All shows them.
 }
 work-from-recall = + From a recall or bulletin…
+role-custom = Custom role
+nav-roles = Roles
+household-roles-intro = A role says what a person may do on the vehicles it's given on. The built-in roles stay as they are; your household can add its own.
+household-roles-built-in = Built in
+household-roles-everything = Built in · everything
+household-roles-holders = { $count ->
+    [one] 1 person
+   *[other] { $count } people
+}
+household-roles-add = + Add role
+household-roles-new = New role
+household-roles-note = The built-in roles stay as they are; Admin always has everything.
+household-roles-select-hint = Choose a role to see what it allows, or add one.
+household-roles-back = ‹ Roles
+household-roles-driver-level = Driver level (in Driver mode and up)
+household-roles-maintainer-level = Maintainer level (in Maintainer mode)
+household-roles-admin-all = The Admin may do everything: besides every permission here, the vehicles' own details, archiving and deleting them, their purchase and sale, and the household's people, groups, types, templates, and settings.
+household-roles-fixed = Built-in roles can't be changed.
+household-roles-read-only = Only the household's Admin, in Admin mode, changes roles.
+household-roles-modes = Its holders pick { $modes } mode.
+household-roles-held-by = Held by { $people }.
+household-roles-saved = Saved. Everyone holding it has the change now.
+household-roles-delete = Delete role
+household-roles-delete-title = Delete the role { $name }?
+household-roles-delete-note = Everyone holding it loses what it gave them, on every vehicle; Users shows who has no role left.
+household-roles-not-found = That role has been removed.
+household-roles-admin-only = A role can't hold the Admin's permissions.
+permission-view = See the vehicle and its history (always)
+permission-log-fuel = Log fuel-ups
+permission-log-reading = Log readings
+permission-open-squawk = Open { $squawks }
+permission-log-maintenance = Log maintenance and repairs
+permission-disposition-squawk = Sign off or defer { $squawks }
+permission-configure = Change the schedule and setup (also shops and rates)
+permission-manage-events = Change others' records
+permission-keep-originals = Keep a photo's original
+permission-manage-documents = Documents and plates
+permission-send-out = Send out for service
+admin-pin-invalid = A PIN is 6 to 12 digits.
+wrong-pin = That PIN isn't right.
+field-pin = PIN
+admin-dialog-text-pin =
+    { $minutes ->
+        [one] Type your PIN to confirm. Admin mode ends after { $minutes } minute without activity.
+       *[other] Type your PIN to confirm. Admin mode ends after { $minutes } minutes without activity.
+    }
+account-admin-pin = Admin mode: password or PIN…
+admin-pin-title = How you enter Admin mode
+admin-pin-note = Your password, or a PIN of 6 to 12 digits for this account only. Wrong PINs count toward the sign-in limit, like wrong passwords.
+admin-pin-use-password = My password (the default)
+admin-pin-use-pin = A PIN
+admin-pin-new = New PIN
+admin-pin-repeat = The PIN again
+admin-pin-mismatch = The two PINs differ.
+admin-pin-confirm-password = Your password, to confirm
+admin-pin-saved = Saved.
+
+# Email (phase-6.md 4h)
+email-not-an-address = That isn't an email address (like name@example.com).
+email-too-long = An email address is at most 254 characters.
+email-taken = Someone else has that email address.
+email-test-subject = Vehicle Manager: a test email
+email-test-body =
+    Hello { $name },
+
+    This is a test from your Vehicle Manager server. If you can read it, its email works.
+email-reset-subject = Vehicle Manager: choose a new password
+email-reset-body =
+    Hello { $name },
+
+    Someone asked to reset the password for your Vehicle Manager account, { $username }. To choose a new one, open this link. It works once, for { $minutes } minutes:
+
+    { $link }
+
+    If it wasn't you, ignore this email: your password stays as it is.
+settings-email = Email
+email-set-up = ✓ Set up: { $server } ({ $security }), from { $from }
+email-links-go-to = Links go to { $url } (VEHICLEMANAGER_BASE_URL).
+email-no-base-url = Reset links are off: set VEHICLEMANAGER_BASE_URL in .env (the address people open the app at), then restart.
+email-off = Email is off, and the app works without it. To turn it on, set VEHICLEMANAGER_SMTP_* in .env and the password in a file, then restart (docs/deploying-nas.md).
+email-broken = Email is set up wrongly, so none is sent. The server's log says what to fix in .env.
+email-send-test = Send test email
+email-test-sent = Sent to { $address }.
+email-test-no-address = Add your own email address first (the account menu → Your email address…).
+email-test-failed = Couldn't send it. The server's log says why.
+field-email = Email address
+account-email = Your email address…
+users-email = Email address…
+email-form-title = Email address
+email-form-note = Optional, and only for links to reset a password. Leave it empty for none.
+recovery-subtitle-email = Enter your username or email address.
+field-username-or-email = Username or email
+recovery-email-sent = If that account has an email address, a link is on its way. It works once, for { $minutes } minutes.
+reset-title = Choose a new password
+reset-subtitle = Then you're signed in. Your other devices are signed out.
+reset-link-wrong = This link has been used or has expired. Ask for a new one from Forgot your password?
+
+# A new person by email (phase-6.md 4i)
+email-new-user-subject = Vehicle Manager: create your password
+email-new-user-body =
+    Hello { $name },
+
+    { $admin } added you to Vehicle Manager. Your username is { $username }. To create your password, open this link. It works once, for { $minutes } minutes:
+
+    { $link }
+
+    If it has stopped working, ask { $admin } to send another.
+users-add-email-note = Optional. With an address, they get a link to create their own password (it works once, for { $minutes } minutes) instead of a temporary password.
+users-link-sent-title = Link sent
+users-link-sent = A link to create a password went to { $address }. It works once, for { $minutes } minutes; if it stops working, send another from Users.
+users-send-link = Send password link again
+users-link-not-sent = The link couldn't be sent: email is off, one was sent less than a minute ago, or the mail server refused (the server's log says).
+new-user-title = Create your password
+new-user-subtitle = Choose a password for your account. Then you're signed in.
+new-user-link-wrong = This link has been used or has expired. Ask your Admin to send another.

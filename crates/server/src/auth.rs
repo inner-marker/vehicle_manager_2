@@ -56,6 +56,7 @@ pub const PUBLIC_API_PATHS: &[&str] = &[
     "/api/v1/setup/code",
     "/api/v1/recovery/request",
     "/api/v1/recovery/complete",
+    "/api/v1/recovery/reset",
     // Rebuilding a fresh server (7b, #078): proved by its setup code, as setup is.
     "/api/v1/rebuild/begin",
     "/api/v1/rebuild/page",
@@ -349,7 +350,7 @@ fn check_api_version_header(headers: &HeaderMap) -> Result<(), ApiError> {
 
 /// A refusal in the shape Dioxus clients decode (`{"message","code","data"}`), so the
 /// client receives `ServerFnError::ServerError { code, details: Some("<reason>") }`.
-fn refusal_response(error: ApiError) -> Response {
+pub(crate) fn refusal_response(error: ApiError) -> Response {
     let status = StatusCode::from_u16(error.http_status()).unwrap_or(StatusCode::BAD_REQUEST);
     let body = serde_json::json!({
         "message": error.description(),
@@ -398,7 +399,7 @@ mod tests {
     }
 
     /// The current API version header value.
-    const CURRENT: Option<&str> = Some("3");
+    const CURRENT: Option<&str> = Some("4");
 
     #[test]
     fn current_is_this_builds_version() {

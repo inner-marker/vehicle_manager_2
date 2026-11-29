@@ -215,6 +215,8 @@ define_messages! {
     API_ERROR_CLIENT_TOO_NEW => "api-error-client-too-new",
     /// A paired device's request wasn't signed properly (phase-3.md 2b).
     API_ERROR_DEVICE_SIGNATURE => "api-error-device-signature",
+    /// Too many requests (429, phase-6.md 4f).
+    API_ERROR_TOO_MANY_REQUESTS => "api-error-too-many-requests",
 
     /// Shown while the app checks who's signed in.
     LOADING => "loading",
@@ -335,6 +337,10 @@ define_messages! {
     ROLE_MAINTAINER => "role-maintainer",
     /// Role: Admin.
     ROLE_ADMIN => "role-admin",
+    /// Error: a custom role's name is taken.
+    ROLE_NAME_TAKEN => "role-name-taken",
+    /// Error: a custom role allows nothing.
+    ROLE_NO_PERMISSIONS => "role-no-permissions",
     /// No role on all vehicles.
     ROLE_NONE => "role-none",
     /// Users: button to add a user.
@@ -2247,6 +2253,22 @@ define_messages! {
     SETUP_TYPE_NONE => "setup-type-none",
     /// Note under Type.
     SETUP_TYPE_NOTE => "setup-type-note",
+    /// Users: change a person's name and username.
+    USERS_RENAME => "users-rename",
+    /// Dialog title: change a name and username.
+    RENAME_TITLE => "rename-title",
+    /// Rename dialog note.
+    RENAME_NOTE => "rename-note",
+    /// Account menu: change your own name and username.
+    ACCOUNT_RENAME => "account-rename",
+    /// Household setting: who changes names.
+    SETTING_OWN_NAMES => "setting-own-names",
+    /// Choice: each person changes their own name.
+    SETTING_OWN_NAMES_ON => "setting-own-names-on",
+    /// Choice: only the Admin changes names.
+    SETTING_OWN_NAMES_OFF => "setting-own-names-off",
+    /// Household setting note.
+    SETTING_OWN_NAMES_NOTE => "setting-own-names-note",
     /// Setup: add a derived meter.
     SETUP_ADD_DERIVED => "setup-add-derived",
     /// Formulas refused: not a derived meter's input (`$key`).
@@ -3946,4 +3968,178 @@ define_messages! {
     MAIN_PHOTO_CLEAR => "main-photo-clear",
     /// The gold star on the main photo, for someone who can't change it.
     MAIN_PHOTO_IS => "main-photo-is",
+    /// A household role whose name isn't known yet.
+    ROLE_CUSTOM => "role-custom",
+    /// Nav and title: Manage → Roles (#091).
+    NAV_ROLES => "nav-roles",
+    /// Roles: what they are.
+    HOUSEHOLD_ROLES_INTRO => "household-roles-intro",
+    /// Roles: a built-in role's line in the list.
+    HOUSEHOLD_ROLES_BUILT_IN => "household-roles-built-in",
+    /// Roles: the Admin's line in the list.
+    HOUSEHOLD_ROLES_EVERYTHING => "household-roles-everything",
+    /// Roles: how many people hold a role. $count (number).
+    HOUSEHOLD_ROLES_HOLDERS => "household-roles-holders",
+    /// Roles: the add button.
+    HOUSEHOLD_ROLES_ADD => "household-roles-add",
+    /// Roles: a new role's starting name.
+    HOUSEHOLD_ROLES_NEW => "household-roles-new",
+    /// Roles: under the list.
+    HOUSEHOLD_ROLES_NOTE => "household-roles-note",
+    /// Roles: nothing chosen.
+    HOUSEHOLD_ROLES_SELECT_HINT => "household-roles-select-hint",
+    /// Roles: back to the list on a phone.
+    HOUSEHOLD_ROLES_BACK => "household-roles-back",
+    /// Roles: the Driver-level permissions' heading.
+    HOUSEHOLD_ROLES_DRIVER_LEVEL => "household-roles-driver-level",
+    /// Roles: the Maintainer-level permissions' heading.
+    HOUSEHOLD_ROLES_MAINTAINER_LEVEL => "household-roles-maintainer-level",
+    /// Roles: the Admin role's detail.
+    HOUSEHOLD_ROLES_ADMIN_ALL => "household-roles-admin-all",
+    /// Roles: under a built-in role.
+    HOUSEHOLD_ROLES_FIXED => "household-roles-fixed",
+    /// Roles: under a household role, for someone who can't change it.
+    HOUSEHOLD_ROLES_READ_ONLY => "household-roles-read-only",
+    /// Roles: the modes a role's holders can pick. $modes (text): e.g. "Driver and Maintainer".
+    HOUSEHOLD_ROLES_MODES => "household-roles-modes",
+    /// Roles: who holds it. $people (text): e.g. "2 people".
+    HOUSEHOLD_ROLES_HELD_BY => "household-roles-held-by",
+    /// Roles: saved.
+    HOUSEHOLD_ROLES_SAVED => "household-roles-saved",
+    /// Roles: the delete button.
+    HOUSEHOLD_ROLES_DELETE => "household-roles-delete",
+    /// Roles: confirming a delete. $name (text).
+    HOUSEHOLD_ROLES_DELETE_TITLE => "household-roles-delete-title",
+    /// Roles: what deleting does.
+    HOUSEHOLD_ROLES_DELETE_NOTE => "household-roles-delete-note",
+    /// Roles: the role is gone.
+    HOUSEHOLD_ROLES_NOT_FOUND => "household-roles-not-found",
+    /// Roles: a role was refused for holding an Admin permission.
+    HOUSEHOLD_ROLES_ADMIN_ONLY => "household-roles-admin-only",
+    /// A permission: viewing.
+    PERMISSION_VIEW => "permission-view",
+    /// A permission.
+    PERMISSION_LOG_FUEL => "permission-log-fuel",
+    /// A permission.
+    PERMISSION_LOG_READING => "permission-log-reading",
+    /// A permission.
+    PERMISSION_OPEN_SQUAWK => "permission-open-squawk",
+    /// A permission.
+    PERMISSION_LOG_MAINTENANCE => "permission-log-maintenance",
+    /// A permission.
+    PERMISSION_DISPOSITION_SQUAWK => "permission-disposition-squawk",
+    /// A permission.
+    PERMISSION_CONFIGURE => "permission-configure",
+    /// A permission.
+    PERMISSION_MANAGE_EVENTS => "permission-manage-events",
+    /// A permission.
+    PERMISSION_KEEP_ORIGINALS => "permission-keep-originals",
+    /// A permission.
+    PERMISSION_MANAGE_DOCUMENTS => "permission-manage-documents",
+    /// A permission.
+    PERMISSION_SEND_OUT => "permission-send-out",
+    /// Error: an Admin-mode PIN isn't 6 to 12 digits.
+    ADMIN_PIN_INVALID => "admin-pin-invalid",
+    /// Error: the Admin-mode PIN was wrong.
+    WRONG_PIN => "wrong-pin",
+    /// Field label: the Admin-mode PIN.
+    FIELD_PIN => "field-pin",
+    /// Admin mode dialog, for someone with a PIN. $minutes (number): Admin mode's idle limit.
+    ADMIN_DIALOG_TEXT_PIN => "admin-dialog-text-pin",
+    /// Account menu: choosing how to enter Admin mode.
+    ACCOUNT_ADMIN_PIN => "account-admin-pin",
+    /// Dialog title: how to enter Admin mode.
+    ADMIN_PIN_TITLE => "admin-pin-title",
+    /// Under the choice.
+    ADMIN_PIN_NOTE => "admin-pin-note",
+    /// Choice: enter Admin mode with the password.
+    ADMIN_PIN_USE_PASSWORD => "admin-pin-use-password",
+    /// Choice: enter Admin mode with a PIN.
+    ADMIN_PIN_USE_PIN => "admin-pin-use-pin",
+    /// Field: the new PIN.
+    ADMIN_PIN_NEW => "admin-pin-new",
+    /// Field: the new PIN again.
+    ADMIN_PIN_REPEAT => "admin-pin-repeat",
+    /// Error: the two PINs differ.
+    ADMIN_PIN_MISMATCH => "admin-pin-mismatch",
+    /// Field: the password, to confirm the change.
+    ADMIN_PIN_CONFIRM_PASSWORD => "admin-pin-confirm-password",
+    /// Done.
+    ADMIN_PIN_SAVED => "admin-pin-saved",
+    /// Error: not an email address.
+    EMAIL_NOT_AN_ADDRESS => "email-not-an-address",
+    /// Error: an email address is too long.
+    EMAIL_TOO_LONG => "email-too-long",
+    /// Error: someone else has that email address.
+    EMAIL_TAKEN => "email-taken",
+    /// The test email's subject.
+    EMAIL_TEST_SUBJECT => "email-test-subject",
+    /// The test email's text. $name (text): the Admin's display name.
+    EMAIL_TEST_BODY => "email-test-body",
+    /// The reset email's subject.
+    EMAIL_RESET_SUBJECT => "email-reset-subject",
+    /// The reset email's text. $name (text): the person's display name; $username (text): their username; $minutes (number): how long the link works; $link (text): the link.
+    EMAIL_RESET_BODY => "email-reset-body",
+    /// Settings → Household: the email section's heading.
+    SETTINGS_EMAIL => "settings-email",
+    /// Email is set up. $server (text): host:port; $security (text): STARTTLS or TLS; $from (text): the sender.
+    EMAIL_SET_UP => "email-set-up",
+    /// Where email links point. $url (text): `VEHICLEMANAGER_BASE_URL`.
+    EMAIL_LINKS_GO_TO => "email-links-go-to",
+    /// Email is set up but has no base URL.
+    EMAIL_NO_BASE_URL => "email-no-base-url",
+    /// Email isn't set up.
+    EMAIL_OFF => "email-off",
+    /// Email is set up wrongly.
+    EMAIL_BROKEN => "email-broken",
+    /// Button: send a test email to the Admin.
+    EMAIL_SEND_TEST => "email-send-test",
+    /// The test email was sent. $address (text): where.
+    EMAIL_TEST_SENT => "email-test-sent",
+    /// The Admin has no address for the test.
+    EMAIL_TEST_NO_ADDRESS => "email-test-no-address",
+    /// The test email couldn't be sent.
+    EMAIL_TEST_FAILED => "email-test-failed",
+    /// Field label: an email address.
+    FIELD_EMAIL => "field-email",
+    /// Account menu: your email address.
+    ACCOUNT_EMAIL => "account-email",
+    /// Users: a person's email address button.
+    USERS_EMAIL => "users-email",
+    /// Dialog title: an email address.
+    EMAIL_FORM_TITLE => "email-form-title",
+    /// Under the email address field.
+    EMAIL_FORM_NOTE => "email-form-note",
+    /// Forgot your password, when email is set up.
+    RECOVERY_SUBTITLE_EMAIL => "recovery-subtitle-email",
+    /// Field label: a username or an email address.
+    FIELD_USERNAME_OR_EMAIL => "field-username-or-email",
+    /// After asking for a reset, when email is set up. $minutes (number): how long the link works.
+    RECOVERY_EMAIL_SENT => "recovery-email-sent",
+    /// The reset link's page title.
+    RESET_TITLE => "reset-title",
+    /// The reset link's page subtitle.
+    RESET_SUBTITLE => "reset-subtitle",
+    /// Error: the reset link was used or has expired.
+    RESET_LINK_WRONG => "reset-link-wrong",
+    /// The new-user email's subject.
+    EMAIL_NEW_USER_SUBJECT => "email-new-user-subject",
+    /// The new-user email's text. $name (text): the new person's display name; $admin (text): the Admin's; $username (text): the new username; $minutes (number): how long the link works; $link (text): the link.
+    EMAIL_NEW_USER_BODY => "email-new-user-body",
+    /// Add user: under the optional email address. $minutes (number): how long the link works.
+    USERS_ADD_EMAIL_NOTE => "users-add-email-note",
+    /// Dialog title: the new-user link was sent.
+    USERS_LINK_SENT_TITLE => "users-link-sent-title",
+    /// The new-user link was sent. $address (text): where; $minutes (number): how long it works.
+    USERS_LINK_SENT => "users-link-sent",
+    /// Users: send the new-user link again.
+    USERS_SEND_LINK => "users-send-link",
+    /// Error: the new-user link couldn't be sent.
+    USERS_LINK_NOT_SENT => "users-link-not-sent",
+    /// The new-user link's page title.
+    NEW_USER_TITLE => "new-user-title",
+    /// The new-user link's page subtitle.
+    NEW_USER_SUBTITLE => "new-user-subtitle",
+    /// Error: the new-user link was used or has expired.
+    NEW_USER_LINK_WRONG => "new-user-link-wrong",
 }

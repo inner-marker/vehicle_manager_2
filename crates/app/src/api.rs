@@ -128,7 +128,7 @@ pub(crate) async fn sign_in(
     let client = server_side::client_key();
     match ::server::sessions::sign_in_from(
         database,
-        &server_side::LOGIN_LIMITER,
+        ::server::startup::login_limiter(),
         &username,
         password,
         &client,
@@ -174,6 +174,7 @@ pub(crate) async fn session() -> ServerFnResult<SessionState> {
         signed_in: server_side::signed_in().map(|signed_in| server_side::session_info(&signed_in)),
         setup_needed: ::server::setup::is_open(),
         instance: ::server::startup::instance().map(|instance| instance.as_str().to_owned()),
+        email_reset: ::server::startup::email().base_url().is_some(),
     })
 }
 
@@ -202,7 +203,7 @@ pub(crate) async fn setup(
     let now = server_side::now();
     // Wrong codes count against the same limit as wrong passwords, by client.
     let client_key = format!("setup:{}", server_side::client_key());
-    if let Err(retry_after_millis) = server_side::LOGIN_LIMITER.check(&[&client_key], now) {
+    if let Err(retry_after_millis) = ::server::startup::login_limiter().check(&[&client_key], now) {
         return Ok(SetupOutcome::TooManyAttempts {
             retry_after_seconds: (retry_after_millis + 999) / 1000,
         });
@@ -224,7 +225,9 @@ pub(crate) async fn setup(
     match created {
         Ok(_) => {}
         Err(SetupError::WrongCode) => {
-            server_side::LOGIN_LIMITER.record_failure(&[&client_key], now);
+            ::server::startup::login_limiter()
+                .record_failure(&[&client_key], now)
+                .await;
             return Ok(SetupOutcome::WrongCode);
         }
         Err(SetupError::AlreadySetUp) => return Ok(SetupOutcome::AlreadySetUp),
@@ -266,7 +269,7 @@ pub(crate) async fn rebuild_begin(
     };
     let now = server_side::now();
     let client_key = format!("setup:{}", server_side::client_key());
-    if let Err(retry_after_millis) = server_side::LOGIN_LIMITER.check(&[&client_key], now) {
+    if let Err(retry_after_millis) = ::server::startup::login_limiter().check(&[&client_key], now) {
         return Ok(RebuildOutcome::TooManyAttempts {
             retry_after_seconds: (retry_after_millis + 999) / 1000,
         });
@@ -280,7 +283,9 @@ pub(crate) async fn rebuild_begin(
     )
     .await;
     if outcome == RebuildOutcome::WrongCode {
-        server_side::LOGIN_LIMITER.record_failure(&[&client_key], now);
+        ::server::startup::login_limiter()
+            .record_failure(&[&client_key], now)
+            .await;
     }
     Ok(outcome)
 }
@@ -356,20 +361,13 @@ pub(crate) async fn rebuild_settle() -> ServerFnResult<domain::sync::RebuildOutc
 ///
 /// Only transport errors.
 #[post("/api/v1/setup/code")]
-#[cfg_attr(
-    feature = "server",
-    expect(
-        clippy::unused_async,
-        reason = "server functions must be async; this one only checks memory"
-    )
-)]
 pub(crate) async fn check_setup_code(code: Secret) -> ServerFnResult<CheckSetupCodeOutcome> {
     if !::server::setup::is_open() {
         return Ok(CheckSetupCodeOutcome::AlreadySetUp);
     }
     let now = server_side::now();
     let client_key = format!("setup:{}", server_side::client_key());
-    if let Err(retry_after_millis) = server_side::LOGIN_LIMITER.check(&[&client_key], now) {
+    if let Err(retry_after_millis) = ::server::startup::login_limiter().check(&[&client_key], now) {
         return Ok(CheckSetupCodeOutcome::TooManyAttempts {
             retry_after_seconds: (retry_after_millis + 999) / 1000,
         });
@@ -377,7 +375,9 @@ pub(crate) async fn check_setup_code(code: Secret) -> ServerFnResult<CheckSetupC
     if ::server::setup::code_is_valid(code.expose()) {
         Ok(CheckSetupCodeOutcome::Valid)
     } else {
-        server_side::LOGIN_LIMITER.record_failure(&[&client_key], now);
+        ::server::startup::login_limiter()
+            .record_failure(&[&client_key], now)
+            .await;
         Ok(CheckSetupCodeOutcome::WrongCode)
     }
 }
@@ -437,7 +437,8 @@ pub(crate) async fn sign_out() -> ServerFnResult<()> {
     Ok(())
 }
 
-/// Switches this session's mode. Admin mode needs `password`.
+/// Switches this session's mode. Admin mode needs `password`, or the person's PIN if they
+/// chose one (phase-6.md 4e); wrong ones count toward the sign-in limit.
 ///
 /// # Errors
 ///
@@ -455,11 +456,13 @@ pub(crate) async fn switch_mode(
         return Ok(SwitchModeOutcome::NotSignedIn);
     };
     Ok(
-        match ::server::sessions::switch_mode(
+        match ::server::sessions::switch_mode_limited(
             database,
+            ::server::startup::login_limiter(),
             &signed_in,
             mode,
             password,
+            &server_side::client_key(),
             server_side::now(),
         )
         .await
@@ -467,7 +470,59 @@ pub(crate) async fn switch_mode(
             Ok(mode) => SwitchModeOutcome::Switched { mode },
             Err(SwitchModeError::NotAllowed) => SwitchModeOutcome::NotAllowed,
             Err(SwitchModeError::WrongPassword) => SwitchModeOutcome::WrongPassword,
+            Err(SwitchModeError::WrongPin) => SwitchModeOutcome::WrongPin,
+            Err(SwitchModeError::RateLimited { retry_after_millis }) => {
+                SwitchModeOutcome::TooManyAttempts {
+                    retry_after_seconds: (retry_after_millis + 999) / 1000,
+                }
+            }
             Err(SwitchModeError::Unavailable) => SwitchModeOutcome::Unavailable,
+        },
+    )
+}
+
+/// Whether the signed-in person enters Admin mode with a PIN (phase-6.md 4e).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[get("/api/v1/me/admin-pin")]
+pub(crate) async fn admin_pin_status() -> ServerFnResult<domain::api::AdminPinOutcome> {
+    use domain::api::AdminPinOutcome;
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(AdminPinOutcome::NotSignedIn);
+    };
+    Ok(
+        match ::server::admin_pin::has_admin_pin(database, &signed_in).await {
+            Ok(has_pin) => AdminPinOutcome::Status { has_pin },
+            Err(error) => server_side::admin_pin_outcome(error),
+        },
+    )
+}
+
+/// Sets the signed-in Admin's PIN for Admin mode, or with `None` goes back to the password,
+/// after checking `password` (phase-6.md 4e).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `AdminPinOutcome` values.
+#[post("/api/v1/me/admin-pin/set")]
+pub(crate) async fn set_admin_pin(
+    password: Secret,
+    pin: Option<Secret>,
+) -> ServerFnResult<domain::api::AdminPinOutcome> {
+    use domain::api::AdminPinOutcome;
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(AdminPinOutcome::NotSignedIn);
+    };
+    Ok(
+        match ::server::admin_pin::set_admin_pin(database, &signed_in, password, pin).await {
+            Ok(()) => AdminPinOutcome::Done,
+            Err(error) => server_side::admin_pin_outcome(error),
         },
     )
 }
@@ -478,21 +533,139 @@ pub(crate) async fn switch_mode(
 /// # Errors
 ///
 /// Only transport errors.
+///
+/// When the server sends links by email (phase-6.md 4h), `username` may also be an email
+/// address, and a reset link goes to the person's address if they have one.
 #[post("/api/v1/recovery/request")]
-pub(crate) async fn request_recovery(username: String) -> ServerFnResult<()> {
+pub(crate) async fn request_recovery(
+    username: String,
+) -> ServerFnResult<domain::api::RecoveryAsked> {
+    let email = ::server::startup::email();
     if let Some(database) = ::server::startup::database() {
+        let now = server_side::now();
         // A rate-limited request gets the same answer: it must reveal nothing.
-        let _ = ::server::recovery::request_code(
+        let allowed = ::server::recovery::request_code(
             database,
-            &server_side::LOGIN_LIMITER,
+            ::server::startup::login_limiter(),
             &username,
             &server_side::client_key(),
-            server_side::now(),
+            now,
             ::server::startup::timers(),
         )
-        .await;
+        .await
+        .is_ok();
+        if allowed {
+            ::server::email_links::send_reset_link(database, email, &username, now).await;
+        }
     }
-    Ok(())
+    Ok(domain::api::RecoveryAsked {
+        email: email.base_url().is_some(),
+    })
+}
+
+/// Completes a password reset from its emailed link (phase-6.md 4h): sets the new password,
+/// signs the person out everywhere, and signs them in here. A public path.
+///
+/// # Errors
+///
+/// Only transport errors; refusals are [`RecoveryOutcome`] values (`WrongCode` for a wrong,
+/// used, or expired link).
+///
+/// `new_user`: a new person's "Create your password" link (4i, #072) rather than a reset.
+#[post("/api/v1/recovery/reset")]
+pub(crate) async fn complete_reset(
+    token: Secret,
+    new_password: Secret,
+    want_token: bool,
+    new_user: bool,
+) -> ServerFnResult<RecoveryOutcome> {
+    use ::server::email_links::{LinkContext, complete_link};
+    use ::storage::emails::LinkPurpose;
+    let Some(database) = ::server::startup::database() else {
+        return Ok(RecoveryOutcome::Unavailable);
+    };
+    let client = server_side::client_key();
+    let context = LinkContext {
+        limiter: ::server::startup::login_limiter(),
+        client: &client,
+        health: ::server::health::current(),
+        clock: &crate::logging::SystemClock,
+    };
+    let purpose = if new_user {
+        LinkPurpose::NewUser
+    } else {
+        LinkPurpose::Reset
+    };
+    let result = complete_link(database, &context, purpose, &token, new_password).await;
+    Ok(server_side::recovery_outcome(result, want_token))
+}
+
+/// How the server's email is set up (Settings → Household; the household's Admin, in Admin
+/// mode; phase-6.md 4h). Never the password.
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[get("/api/v1/email")]
+pub(crate) async fn email_status() -> ServerFnResult<domain::api::EmailOutcome> {
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(domain::api::EmailOutcome::NotSignedIn);
+    };
+    Ok(::server::email_links::status(database, ::server::startup::email(), &signed_in).await)
+}
+
+/// Sends the signed-in Admin a test email at their own address (phase-6.md 4h).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[post("/api/v1/email/test")]
+pub(crate) async fn send_test_email() -> ServerFnResult<domain::api::EmailOutcome> {
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(domain::api::EmailOutcome::NotSignedIn);
+    };
+    Ok(::server::email_links::send_test(database, ::server::startup::email(), &signed_in).await)
+}
+
+/// A person's email address: the signed-in person's own (`user` `None`), or anyone's for the
+/// household's Admin in Admin mode (phase-6.md 4h).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[post("/api/v1/email/address")]
+pub(crate) async fn email_address(
+    user: Option<domain::user::UserId>,
+) -> ServerFnResult<domain::api::EmailAddressOutcome> {
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(domain::api::EmailAddressOutcome::NotSignedIn);
+    };
+    Ok(::server::email_links::address(database, &signed_in, user).await)
+}
+
+/// Sets or clears (empty) a person's email address: the signed-in person's own (`user`
+/// `None`), or anyone's for the household's Admin in Admin mode (phase-6.md 4h).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[post("/api/v1/email/address/set")]
+pub(crate) async fn set_email_address(
+    user: Option<domain::user::UserId>,
+    address: String,
+) -> ServerFnResult<domain::api::EmailAddressOutcome> {
+    let (Some(signed_in), Some(database)) =
+        (server_side::signed_in(), ::server::startup::database())
+    else {
+        return Ok(domain::api::EmailAddressOutcome::NotSignedIn);
+    };
+    Ok(::server::email_links::set_address(database, &signed_in, user, &address).await)
 }
 
 /// Completes a password recovery with the code from the server log and a new password, and
@@ -508,14 +681,12 @@ pub(crate) async fn complete_recovery(
     new_password: Secret,
     want_token: bool,
 ) -> ServerFnResult<RecoveryOutcome> {
-    use ::server::recovery::RecoveryError;
-
     let Some(database) = ::server::startup::database() else {
         return Ok(RecoveryOutcome::Unavailable);
     };
     let result = ::server::recovery::complete(
         database,
-        &server_side::LOGIN_LIMITER,
+        ::server::startup::login_limiter(),
         &username,
         &code,
         new_password,
@@ -523,21 +694,7 @@ pub(crate) async fn complete_recovery(
         &crate::logging::SystemClock,
     )
     .await;
-    Ok(match result {
-        Ok((token, signed_in)) => {
-            server_side::set_session_cookie(Some(token.as_str()));
-            RecoveryOutcome::SignedIn {
-                session: server_side::session_info(&signed_in),
-                token: want_token.then(|| Secret::new(token.as_str())),
-            }
-        }
-        Err(RecoveryError::WrongCode) => RecoveryOutcome::WrongCode,
-        Err(RecoveryError::RateLimited(millis)) => RecoveryOutcome::TooManyAttempts {
-            retry_after_seconds: (millis + 999) / 1000,
-        },
-        Err(RecoveryError::InvalidPassword(reason)) => RecoveryOutcome::InvalidPassword { reason },
-        Err(RecoveryError::Unavailable) => RecoveryOutcome::Unavailable,
-    })
+    Ok(server_side::recovery_outcome(result, want_token))
 }
 
 /// The signed-in user's display preferences: theirs, the household's, and the ones in effect.
@@ -1998,6 +2155,50 @@ pub(crate) async fn add_user(
     .await)
 }
 
+/// Adds a user with an email address (phase-6.md 4i, #072): they're emailed a "Create your
+/// password" link instead of a temporary password (which is the answer if the link can't be
+/// sent).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are [`UserAdminOutcome`] values.
+#[post("/api/v1/users/add-by-email")]
+pub(crate) async fn add_user_by_email(
+    username: String,
+    display_name: String,
+    role: domain::access::Role,
+    address: String,
+) -> ServerFnResult<UserAdminOutcome> {
+    Ok(server_side::with_admin(async |context| {
+        ::server::email_links::add_user_by_email(
+            &context,
+            ::server::startup::email(),
+            &username,
+            &display_name,
+            role,
+            &address,
+        )
+        .await
+    })
+    .await)
+}
+
+/// Sends a new person another "Create your password" link (phase-6.md 4i).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are [`UserAdminOutcome`] values.
+#[post("/api/v1/users/send-link")]
+pub(crate) async fn send_new_user_link(
+    user: domain::user::UserId,
+) -> ServerFnResult<UserAdminOutcome> {
+    Ok(server_side::with_admin(async |context| {
+        ::server::email_links::resend_new_user_link(&context, ::server::startup::email(), user)
+            .await
+    })
+    .await)
+}
+
 /// Sets a user's role on all vehicles (`None` removes it).
 ///
 /// # Errors
@@ -2044,6 +2245,118 @@ pub(crate) async fn reset_user_password(
         ::server::user_admin::reset_password(&context, user).await
     })
     .await)
+}
+
+/// Changes a person's username and display name (the household's Admin, in Admin mode; #44).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are [`UserAdminOutcome`] values.
+#[post("/api/v1/users/rename")]
+pub(crate) async fn rename_user(
+    user: domain::user::UserId,
+    username: String,
+    display_name: String,
+) -> ServerFnResult<UserAdminOutcome> {
+    Ok(server_side::with_admin(async |context| {
+        ::server::user_admin::rename(&context, user, &username, &display_name).await
+    })
+    .await)
+}
+
+/// Changes the signed-in person's own username and display name, when the household lets
+/// people change their own (#091).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are [`UserAdminOutcome`] values.
+#[post("/api/v1/me/rename")]
+pub(crate) async fn rename_me(
+    username: String,
+    display_name: String,
+) -> ServerFnResult<UserAdminOutcome> {
+    let Some(database_id) = ::server::startup::database_id() else {
+        return Ok(UserAdminOutcome::Unavailable);
+    };
+    Ok(server_side::with_admin(async |context| {
+        ::server::user_admin::rename_me(&context, database_id.cast(), &username, &display_name)
+            .await
+    })
+    .await)
+}
+
+/// Gives a person the household's custom role on all vehicles, a group, or one vehicle, in
+/// place of what they had there (#091).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are [`UserAdminOutcome`] values.
+#[post("/api/v1/users/custom-role")]
+pub(crate) async fn set_user_custom_role(
+    user: domain::user::UserId,
+    target: domain::access::GrantTarget,
+    custom: domain::custom_role::CustomRoleId,
+) -> ServerFnResult<UserAdminOutcome> {
+    Ok(server_side::with_admin(async |context| {
+        ::server::user_admin::set_custom_role(&context, user, target, custom).await
+    })
+    .await)
+}
+
+/// Manage → Roles: the household's custom roles (phase-6.md 4c, #091).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; otherwise only transport errors.
+#[get("/api/v1/roles")]
+pub(crate) async fn list_custom_roles() -> ServerFnResult<domain::api::RolesOutcome> {
+    Ok(server_side::with_roles(async |context| ::server::custom_roles::list(&context).await).await)
+}
+
+/// Adds a custom role (the household's Admin, in Admin mode).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `RolesOutcome` values.
+#[post("/api/v1/roles/add")]
+pub(crate) async fn add_custom_role(
+    role: domain::custom_role::CustomRole,
+) -> ServerFnResult<domain::api::RolesOutcome> {
+    Ok(
+        server_side::with_roles(async |context| ::server::custom_roles::add(&context, role).await)
+            .await,
+    )
+}
+
+/// Changes a custom role (the household's Admin, in Admin mode).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `RolesOutcome` values.
+#[post("/api/v1/roles/edit")]
+pub(crate) async fn edit_custom_role(
+    id: domain::custom_role::CustomRoleId,
+    role: domain::custom_role::CustomRole,
+) -> ServerFnResult<domain::api::RolesOutcome> {
+    Ok(server_side::with_roles(async |context| {
+        ::server::custom_roles::edit(&context, id, role).await
+    })
+    .await)
+}
+
+/// Removes a custom role and its grants (the household's Admin, in Admin mode).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `RolesOutcome` values.
+#[post("/api/v1/roles/delete")]
+pub(crate) async fn delete_custom_role(
+    id: domain::custom_role::CustomRoleId,
+) -> ServerFnResult<domain::api::RolesOutcome> {
+    Ok(
+        server_side::with_roles(async |context| ::server::custom_roles::delete(&context, id).await)
+            .await,
+    )
 }
 
 // --- Devices (phase-3.md 2e, #073) ------------------------------------------------------
@@ -2198,23 +2511,17 @@ pub(crate) async fn sign_out_user_devices(
 }
 
 /// Server-side helpers for the server functions above: the current request's signed-in
-/// user and client, the session cookie, and the login limiter.
+/// user and client, and the session cookie.
 #[cfg(feature = "server")]
 mod server_side {
-    use std::sync::LazyLock;
-
     use dioxus::prelude::dioxus_fullstack::FullstackContext;
     use dioxus::prelude::dioxus_server::http::HeaderValue;
     use dioxus::prelude::dioxus_server::http::header::SET_COOKIE;
     use domain::api::SessionInfo;
     use domain::time::{Clock, UnixMillis};
-    use server::login_limiter::LoginLimiter;
     use server::sessions::{IDLE_LIFETIME_MILLIS, SignedIn};
 
     use crate::logging::SystemClock;
-
-    /// Failed sign-ins, shared by every request.
-    pub(super) static LOGIN_LIMITER: LazyLock<LoginLimiter> = LazyLock::new(LoginLimiter::new);
 
     pub(super) fn now() -> UnixMillis {
         SystemClock.now()
@@ -2223,6 +2530,32 @@ mod server_side {
     /// The signed-in user the auth layer attached to this request.
     pub(super) fn signed_in() -> Option<SignedIn> {
         FullstackContext::current()?.extension::<SignedIn>()
+    }
+
+    /// A recovery's or reset's answer; signed in, it sets the session cookie.
+    pub(super) fn recovery_outcome(
+        result: Result<(server::sessions::SessionToken, SignedIn), server::recovery::RecoveryError>,
+        want_token: bool,
+    ) -> domain::api::RecoveryOutcome {
+        use domain::api::RecoveryOutcome;
+        use server::recovery::RecoveryError;
+        match result {
+            Ok((token, signed_in)) => {
+                set_session_cookie(Some(token.as_str()));
+                RecoveryOutcome::SignedIn {
+                    session: session_info(&signed_in),
+                    token: want_token.then(|| domain::secret::Secret::new(token.as_str())),
+                }
+            }
+            Err(RecoveryError::WrongCode) => RecoveryOutcome::WrongCode,
+            Err(RecoveryError::RateLimited(millis)) => RecoveryOutcome::TooManyAttempts {
+                retry_after_seconds: (millis + 999) / 1000,
+            },
+            Err(RecoveryError::InvalidPassword(reason)) => {
+                RecoveryOutcome::InvalidPassword { reason }
+            }
+            Err(RecoveryError::Unavailable) => RecoveryOutcome::Unavailable,
+        }
     }
 
     /// Where the request came from, for the login limit: the address the trusted proxies
@@ -2290,6 +2623,23 @@ mod server_side {
         let context = server::user_admin::AdminContext {
             database,
             admin: &admin,
+            health: server::health::current(),
+            clock: &SystemClock,
+        };
+        action(context).await
+    }
+
+    /// Runs `action` as the signed-in user for a custom roles request, or answers that it's
+    /// unavailable (no database, or nobody signed in).
+    pub(super) async fn with_roles(
+        action: impl AsyncFnOnce(server::user_admin::AdminContext<'_>) -> domain::api::RolesOutcome,
+    ) -> domain::api::RolesOutcome {
+        let (Some(database), Some(person)) = (server::startup::database(), signed_in()) else {
+            return domain::api::RolesOutcome::Unavailable;
+        };
+        let context = server::user_admin::AdminContext {
+            database,
+            admin: &person,
             health: server::health::current(),
             clock: &SystemClock,
         };
@@ -2697,6 +3047,20 @@ mod server_side {
             geocoder: server::places::geocoder(),
         };
         action(context).await
+    }
+
+    /// An Admin-mode PIN refusal as the app sees it.
+    pub(super) const fn admin_pin_outcome(
+        error: server::admin_pin::AdminPinError,
+    ) -> domain::api::AdminPinOutcome {
+        use domain::api::AdminPinOutcome;
+        use server::admin_pin::AdminPinError;
+        match error {
+            AdminPinError::NotAllowed => AdminPinOutcome::NotAllowed,
+            AdminPinError::WrongPassword => AdminPinOutcome::WrongPassword,
+            AdminPinError::Invalid(reason) => AdminPinOutcome::Invalid { reason },
+            AdminPinError::Unavailable => AdminPinOutcome::Unavailable,
+        }
     }
 
     pub(super) fn session_info(signed_in: &SignedIn) -> SessionInfo {

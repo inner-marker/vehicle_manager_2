@@ -11,8 +11,9 @@
 
 use dioxus::prelude::*;
 use domain::access::ActiveMode;
-use domain::api::{PreferencesOutcome, PreferencesView};
+use domain::api::{EmailOutcome, PreferencesOutcome, PreferencesView};
 use domain::due::DueStep;
+use domain::email::EmailSetup;
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::log_area;
 use domain::preferences::{
@@ -503,6 +504,11 @@ fn SectionBody(
                 if household_tab || section == Section::SignIn {
                     IdleSignOutRow { view: current, household_tab, timers, on_save }
                 }
+                if household_tab {
+                    OwnNamesRow { view: current, on_save }
+                    h3 { class: "section-heading", {tr(messages::SETTINGS_EMAIL)} }
+                    EmailRow {}
+                }
             }
         },
     }
@@ -938,6 +944,143 @@ fn OriginalsRow(
                 span { class: "setting-value", {name(current)} }
                 p { class: "muted-note", {tr(messages::SETTING_SQUAWK_WORD_HOUSEHOLD)} }
             }
+        }
+    }
+}
+
+/// Household: whether each person may change their own name and username (#091).
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
+#[component]
+fn OwnNamesRow(view: PreferencesView, on_save: EventHandler<PreferencesPatch>) -> Element {
+    let current = view.effective.own_names;
+    rsx! {
+        div { class: "setting-row",
+            span { class: "setting-label", {tr(messages::SETTING_OWN_NAMES)} }
+            div { class: "choice-buttons",
+                for (choice, label) in [(false, messages::SETTING_OWN_NAMES_OFF), (true, messages::SETTING_OWN_NAMES_ON)] {
+                    button {
+                        key: "{choice}",
+                        class: if choice == current { "choice on" } else { "choice" },
+                        "aria-pressed": choice == current,
+                        onclick: move |_| on_save.call(PreferencesPatch {
+                            own_names: Some(Choice::Set(choice)),
+                            ..PreferencesPatch::default()
+                        }),
+                        {tr(label)}
+                    }
+                }
+            }
+            p { class: "muted-note", {tr(messages::SETTING_OWN_NAMES_NOTE)} }
+        }
+    }
+}
+
+/// Household: how the server's email is set up (never the password), and a test email to the
+/// Admin's own address (phase-6.md 4h; sketch part 4). Set only in `.env`.
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
+#[component]
+fn EmailRow() -> Element {
+    let mut setup = use_signal(|| None::<(EmailSetup, Option<String>)>);
+    let mut result = use_signal(|| None::<String>);
+    let mut busy = use_signal(|| false);
+    use_effect(move || {
+        spawn(async move {
+            match api::email_status().await {
+                Ok(EmailOutcome::Status {
+                    setup: now,
+                    your_address,
+                }) => setup.set(Some((now, your_address))),
+                Ok(other) => result.set(Some(email_message(&other, None))),
+                Err(failure) => result.set(Some(tr(problem_from_error(&failure).message()))),
+            }
+        });
+    });
+    let send = move |_| {
+        busy.set(true);
+        spawn(async move {
+            let address = setup().and_then(|(_, address)| address);
+            let message = match api::send_test_email().await {
+                Ok(outcome) => email_message(&outcome, address.as_deref()),
+                Err(failure) => tr(problem_from_error(&failure).message()),
+            };
+            busy.set(false);
+            result.set(Some(message));
+        });
+    };
+    let Some((now, _)) = setup() else {
+        return rsx! {
+            if let Some(message) = result() {
+                p { class: "muted-note", role: "status", {message} }
+            }
+        };
+    };
+    rsx! {
+        div { class: "setting-row",
+            for line in email_setup_lines(&now) {
+                p { class: "muted-note", {line} }
+            }
+            if matches!(now, EmailSetup::On { .. }) {
+                button { class: "secondary-button", disabled: busy(), onclick: send, {tr(messages::EMAIL_SEND_TEST)} }
+            }
+            if let Some(message) = result() {
+                p { class: "muted-note", role: "status", {message} }
+            }
+        }
+    }
+}
+
+/// What Settings → Household says about the server's email.
+fn email_setup_lines(setup: &EmailSetup) -> Vec<String> {
+    match setup {
+        EmailSetup::Off => vec![tr(messages::EMAIL_OFF)],
+        EmailSetup::Broken => vec![tr(messages::EMAIL_BROKEN)],
+        EmailSetup::On {
+            host,
+            port,
+            security,
+            from,
+            base_url,
+        } => vec![
+            tr_with(
+                messages::EMAIL_SET_UP,
+                &[
+                    ("server", MessageArg::from(format!("{host}:{port}"))),
+                    ("security", MessageArg::from(security.label())),
+                    ("from", MessageArg::from(from.as_str())),
+                ],
+            ),
+            base_url.as_ref().map_or_else(
+                || tr(messages::EMAIL_NO_BASE_URL),
+                |url| {
+                    tr_with(
+                        messages::EMAIL_LINKS_GO_TO,
+                        &[("url", MessageArg::from(url.as_str()))],
+                    )
+                },
+            ),
+        ],
+    }
+}
+
+/// What the answer about email says; `address` is where a test went.
+fn email_message(outcome: &EmailOutcome, address: Option<&str>) -> String {
+    match outcome {
+        EmailOutcome::Sent => tr_with(
+            messages::EMAIL_TEST_SENT,
+            &[("address", MessageArg::from(address.unwrap_or_default()))],
+        ),
+        EmailOutcome::NoAddress => tr(messages::EMAIL_TEST_NO_ADDRESS),
+        EmailOutcome::Off => tr(messages::EMAIL_OFF),
+        EmailOutcome::Failed => tr(messages::EMAIL_TEST_FAILED),
+        EmailOutcome::NotAllowed => tr(messages::SETTINGS_HOUSEHOLD_ADMIN_ONLY),
+        EmailOutcome::Status { .. } | EmailOutcome::NotSignedIn | EmailOutcome::Unavailable => {
+            tr(messages::SOMETHING_WENT_WRONG)
         }
     }
 }

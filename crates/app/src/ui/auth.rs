@@ -50,6 +50,10 @@ pub(crate) fn use_auth() -> Signal<AuthState> {
 /// last session check. Shown as the **TEST SERVER** tag.
 pub(crate) static SERVER_INSTANCE: GlobalSignal<Option<String>> = Signal::global(|| None);
 
+/// Whether the server sends password reset links by email (phase-6.md 4h), from the last
+/// session check.
+pub(crate) static EMAIL_RESET: GlobalSignal<bool> = Signal::global(|| false);
+
 /// Measures the server's clock (the public, unsigned handshake), so a paired desktop's
 /// signatures use the server's time (#073).
 async fn measure_server_time() {
@@ -106,6 +110,11 @@ pub(crate) async fn refresh(mut state: Signal<AuthState>) {
         && *SERVER_INSTANCE.peek() != session.instance
     {
         SERVER_INSTANCE.write().clone_from(&session.instance);
+    }
+    if let Ok(session) = &answer
+        && *EMAIL_RESET.peek() != session.email_reset
+    {
+        *EMAIL_RESET.write() = session.email_reset;
     }
     #[cfg_attr(
         not(all(feature = "desktop", not(target_arch = "wasm32"))),

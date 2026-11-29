@@ -278,16 +278,18 @@ async fn phase_five_starts_empty(database: &Database, fixture: &Path) {
     );
 }
 
-/// Migrations 0028 to 0032 read as empty in every fixture (all made before Phase 6): no shops,
+/// Migrations 0028 to 0037 read as empty in every fixture (all made before Phase 6): no shops,
 /// no household labor rate, no main photos, no pinned vehicles (each Garage order kept), no
-/// In service since dates, and no vehicle types.
+/// In service since dates, no vehicle types, no choice about changing one's own name, no
+/// custom roles (every grant a built-in role, as before), no Admin-mode PINs, no sign-in
+/// lockouts, and no email addresses or links.
 #[cfg(test)]
 async fn phase_six_starts_empty(database: &Database, fixture: &Path) {
     let count = |sql: &'static str| sqlx::query_scalar::<_, i64>(sql).fetch_one(database.pool());
     assert_eq!(
         (
             count("SELECT count(*) FROM shops").await.unwrap(),
-            count("SELECT count(*) FROM preferences WHERE labor_rate IS NOT NULL")
+            count("SELECT count(*) FROM preferences WHERE labor_rate IS NOT NULL OR own_names IS NOT NULL")
                 .await
                 .unwrap()
         ),
@@ -297,6 +299,30 @@ async fn phase_six_starts_empty(database: &Database, fixture: &Path) {
     );
     assert!(database.shops().await.unwrap().is_empty());
     assert!(database.vehicle_types().await.unwrap().is_empty());
+    assert!(database.custom_roles().await.unwrap().is_empty());
+    assert_eq!(
+        count("SELECT count(*) FROM user_passwords WHERE admin_pin_hash IS NOT NULL")
+            .await
+            .unwrap()
+            + count("SELECT count(*) FROM sign_in_lockouts")
+                .await
+                .unwrap()
+            + count("SELECT count(*) FROM user_emails").await.unwrap()
+            + count("SELECT count(*) FROM email_links").await.unwrap(),
+        0,
+        "{}",
+        fixture.display()
+    );
+    assert!(
+        database
+            .all_grants()
+            .await
+            .unwrap()
+            .iter()
+            .all(|(_, grant)| grant.custom.is_none()),
+        "{}",
+        fixture.display()
+    );
     // No vehicle has a main photo yet (2h).
     assert!(
         database.assets().await.unwrap().iter().all(|(_, asset)| {

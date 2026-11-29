@@ -45,6 +45,17 @@ services:
       # Optional: a place data file other than the one in the image (decisions.md #059), e.g.
       # a newer one copied to /data. Empty means the image's own.
       VEHICLEMANAGER_GEODATA_FILE: ${VEHICLEMANAGER_GEODATA_FILE:-}
+      # Optional email (phase-6.md 4h; docs/deploying-nas.md, "Email"): an empty host means
+      # email is off and the app works without it. The password is never set here: it's read
+      # from the file named by VEHICLEMANAGER_SMTP_PASSWORD_FILE (mounted below).
+      VEHICLEMANAGER_SMTP_HOST: ${VEHICLEMANAGER_SMTP_HOST:-}
+      VEHICLEMANAGER_SMTP_PORT: ${VEHICLEMANAGER_SMTP_PORT:-}
+      VEHICLEMANAGER_SMTP_SECURITY: ${VEHICLEMANAGER_SMTP_SECURITY:-}
+      VEHICLEMANAGER_SMTP_USERNAME: ${VEHICLEMANAGER_SMTP_USERNAME:-}
+      VEHICLEMANAGER_SMTP_PASSWORD_FILE: ${VEHICLEMANAGER_SMTP_PASSWORD_FILE:-}
+      VEHICLEMANAGER_SMTP_FROM: ${VEHICLEMANAGER_SMTP_FROM:-}
+      # Where email links point: the address people open the app at.
+      VEHICLEMANAGER_BASE_URL: ${VEHICLEMANAGER_BASE_URL:-}
 
     # The data folder: database, backups, snapshots, and logs. Must be a local NAS
     # volume, never a network share (decisions.md #002).
@@ -53,6 +64,10 @@ services:
       # For snapshots on a USB disk (later; not set up yet), mount it here and set
       # VEHICLEMANAGER_SNAPSHOT_DIR=/snapshots in .env, e.g.:
       # - /volumeUSB1/usbshare/vehicle_manager_snapshots:/snapshots
+      # For email, the mail server's password in a file beside .env (readable by the
+      # `vehiclemanager` user only), with VEHICLEMANAGER_SMTP_PASSWORD_FILE=/run/secrets/smtp_password
+      # in .env. Uncomment once the file exists (a missing file stops the container starting):
+      # - ./smtp_password:/run/secrets/smtp_password:ro
 
     # Hardening: nothing in the container is writable except /data and a small /tmp;
     # no Linux capabilities; no privilege escalation.

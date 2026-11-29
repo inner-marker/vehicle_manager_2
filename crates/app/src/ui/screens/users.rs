@@ -7,7 +7,9 @@
 
 use dioxus::prelude::*;
 use domain::access::{ActiveMode, Role};
-use domain::api::{AccountStatus, UserAdminOutcome, UserSummary};
+use domain::api::{
+    AccountStatus, EmailAddressOutcome, RoleSummary, RolesOutcome, UserAdminOutcome, UserSummary,
+};
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::log_area;
 use domain::user::UserId;
@@ -54,7 +56,10 @@ pub(super) fn outcome_message(outcome: &UserAdminOutcome) -> Option<String> {
     match outcome {
         UserAdminOutcome::Users { .. }
         | UserAdminOutcome::Done
-        | UserAdminOutcome::TemporaryPassword { .. } => None,
+        | UserAdminOutcome::TemporaryPassword { .. }
+        | UserAdminOutcome::LinkSent { .. } => None,
+        UserAdminOutcome::InvalidEmail { reason } => Some(tr(reason.message())),
+        UserAdminOutcome::LinkNotSent => Some(tr(messages::USERS_LINK_NOT_SENT)),
         UserAdminOutcome::NotAllowed => Some(tr(messages::USERS_NOT_ALLOWED)),
         UserAdminOutcome::LastAdmin => Some(tr(messages::USERS_LAST_ADMIN)),
         UserAdminOutcome::UsernameTaken => Some(tr(messages::USERS_USERNAME_TAKEN)),
@@ -78,9 +83,17 @@ enum Dialog {
     ConfirmReset(UserSummary),
     /// A person's devices (phase-3.md 2e; sketch option 3A).
     Devices(UserSummary),
+    /// A person's name and username (#44).
+    Rename(UserSummary),
+    /// A person's email address (phase-6.md 4h).
+    Email(UserSummary),
     TemporaryPassword {
         name: String,
         password: domain::secret::Secret,
+    },
+    /// A "Create your password" link went to a new person (phase-6.md 4i).
+    LinkSent {
+        address: String,
     },
 }
 
@@ -98,6 +111,7 @@ pub(crate) fn Users() -> Element {
     let in_admin_mode =
         matches!(auth(), AuthState::SignedIn(session) if session.mode == ActiveMode::Admin);
     let mut users = use_signal(Vec::<UserSummary>::new);
+    let mut custom = use_signal(Vec::<RoleSummary>::new);
     let mut selected = use_signal(|| None::<UserId>);
     let mut error = use_signal(|| None::<String>);
     let mut dialog = use_signal(|| None::<Dialog>);
@@ -120,6 +134,10 @@ pub(crate) fn Users() -> Element {
                 }
                 Ok(other) => error.set(outcome_message(&other)),
                 Err(failure) => error.set(Some(failure_message(&failure))),
+            }
+            // The household's own roles, for the role menus (#091).
+            if let Ok(RolesOutcome::Roles { view }) = api::list_custom_roles().await {
+                custom.set(view.roles);
             }
         });
     });
@@ -148,6 +166,7 @@ pub(crate) fn Users() -> Element {
                         selected: selected() == Some(user.id),
                         on_select: move |id| selected.set(Some(id)),
                         user,
+                        custom: custom(),
                     }
                 }
             }
@@ -158,6 +177,7 @@ pub(crate) fn Users() -> Element {
                 if let Some(user) = chosen {
                     UserDetail {
                         user,
+                        custom: custom(),
                         on_back: move |()| selected.set(None),
                         on_changed: move |()| reloads += 1,
                         on_error: move |message| error.set(Some(message)),
@@ -185,9 +205,14 @@ pub(crate) fn Users() -> Element {
     reason = "false positive in rsx! event-handler expansion"
 )]
 #[component]
-fn UserRow(user: UserSummary, selected: bool, on_select: EventHandler<UserId>) -> Element {
+fn UserRow(
+    user: UserSummary,
+    custom: Vec<RoleSummary>,
+    selected: bool,
+    on_select: EventHandler<UserId>,
+) -> Element {
     let context = use_vehicles();
-    let role = roles_summary(&user, context.garage.read().as_ref());
+    let role = roles_summary(&user, context.garage.read().as_ref(), &custom);
     let class = match (selected, user.status == AccountStatus::Disabled) {
         (true, _) => "user-row selected",
         (false, true) => "user-row disabled",
@@ -228,6 +253,7 @@ fn StatusBadge(user: UserSummary) -> Element {
 #[component]
 fn UserDetail(
     user: UserSummary,
+    custom: Vec<RoleSummary>,
     on_back: EventHandler<()>,
     on_changed: EventHandler<()>,
     on_error: EventHandler<String>,
@@ -247,18 +273,47 @@ fn UserDetail(
     let for_disable = user.clone();
     let for_reset = user.clone();
     let for_devices = user.clone();
+    let for_rename = user.clone();
+    let for_email = user.clone();
+    // A new person who hasn't chosen a password yet, with an address: another link (4i).
+    let may_resend = crate::ui::auth::EMAIL_RESET()
+        && user.status == AccountStatus::TemporaryPassword
+        && user.email.is_some();
+    let resend = move |_| {
+        spawn(async move {
+            match api::send_new_user_link(id).await {
+                Ok(UserAdminOutcome::LinkSent { address }) => {
+                    on_dialog.call(Dialog::LinkSent { address });
+                }
+                Ok(other) => on_error.call(outcome_message(&other).unwrap_or_default()),
+                Err(failure) => on_error.call(failure_message(&failure)),
+            }
+        });
+    };
 
     rsx! {
         button { class: "link-button users-back", onclick: move |_| on_back.call(()), {tr(messages::USERS_BACK)} }
         h2 { class: "user-name", {user.display_name.clone()} }
         p { class: "user-username", {user.username.as_str().to_owned()} }
+        if let Some(address) = user.email.clone() {
+            p { class: "user-username", {address} }
+        }
 
-        RolesSection { user: user.clone(), on_changed, on_error }
+        RolesSection { user: user.clone(), custom, on_changed, on_error }
 
         h3 { class: "section-heading", {tr(messages::USERS_ACCOUNT_HEADING)} }
         div { class: "account-actions",
+            button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::Rename(for_rename.clone())),
+                {tr(messages::USERS_RENAME)}
+            }
+            button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::Email(for_email.clone())),
+                {tr(messages::USERS_EMAIL)}
+            }
             button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::ConfirmReset(for_reset.clone())),
                 {tr(messages::USERS_RESET_PASSWORD)}
+            }
+            if may_resend {
+                button { class: "secondary-button", onclick: resend, {tr(messages::USERS_SEND_LINK)} }
             }
             button { class: "secondary-button", onclick: move |_| on_dialog.call(Dialog::Devices(for_devices.clone())),
                 {tr_with(messages::USERS_DEVICES, &[("count", MessageArg::from(i64::from(user.devices)))])}
@@ -283,6 +338,10 @@ fn UserDetail(
 }
 
 /// The add-user, confirm, and temporary-password dialogs.
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
 #[component]
 fn UsersDialog(
     dialog: Dialog,
@@ -298,6 +357,41 @@ fn UsersDialog(
                     Dialog::ConfirmDisable(user) => rsx! { ConfirmDisable { user, on_close, on_changed } },
                     Dialog::ConfirmReset(user) => rsx! { ConfirmReset { user, on_close, on_next, on_changed } },
                     Dialog::Devices(user) => rsx! { super::devices::UserDevices { user, on_close, on_changed } },
+                    Dialog::Rename(user) => rsx! {
+                        RenameForm {
+                            user: Some(user.id),
+                            username: user.username.as_str().to_owned(),
+                            display_name: user.display_name.clone(),
+                            on_close,
+                            on_done: move |()| {
+                                on_changed.call(());
+                                on_close.call(());
+                            },
+                        }
+                    },
+                    Dialog::Email(user) => rsx! {
+                        EmailForm {
+                            user: Some(user.id),
+                            address: user.email.unwrap_or_default(),
+                            on_close,
+                            on_done: move |()| {
+                                on_changed.call(());
+                                on_close.call(());
+                            },
+                        }
+                    },
+                    Dialog::LinkSent { address } => rsx! {
+                        h2 { class: "dialog-title", {tr(messages::USERS_LINK_SENT_TITLE)} }
+                        p { class: "dialog-text",
+                            {tr_with(messages::USERS_LINK_SENT, &[
+                                ("address", MessageArg::from(address.as_str())),
+                                ("minutes", MessageArg::from(domain::email::NEW_USER_LINK_MINUTES)),
+                            ])}
+                        }
+                        div { class: "form-buttons",
+                            button { class: "primary-button", onclick: move |_| on_close.call(()), {tr(messages::USERS_TEMP_DONE)} }
+                        }
+                    },
                     Dialog::TemporaryPassword { name, password } => rsx! { TemporaryPassword { name, password: password.into_exposed(), on_close } },
                 }
             }
@@ -319,6 +413,9 @@ fn AddUserForm(
     let mut username = use_signal(String::new);
     let mut name = use_signal(String::new);
     let mut role = use_signal(|| Role::Driver);
+    // Only when the server sends links (4i): a link instead of a temporary password.
+    let by_email = crate::ui::auth::EMAIL_RESET();
+    let mut address = use_signal(String::new);
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
 
@@ -329,7 +426,12 @@ fn AddUserForm(
         }
         busy.set(true);
         spawn(async move {
-            let result = api::add_user(username(), name(), role()).await;
+            let typed = address().trim().to_owned();
+            let result = if by_email && !typed.is_empty() {
+                api::add_user_by_email(username(), name(), role(), typed).await
+            } else {
+                api::add_user(username(), name(), role()).await
+            };
             busy.set(false);
             match result {
                 Ok(UserAdminOutcome::TemporaryPassword { password }) => {
@@ -338,6 +440,10 @@ fn AddUserForm(
                         name: name().trim().to_owned(),
                         password,
                     });
+                }
+                Ok(UserAdminOutcome::LinkSent { address }) => {
+                    changed.call(());
+                    next.call(Dialog::LinkSent { address });
                 }
                 Ok(other) => error.set(outcome_message(&other)),
                 Err(failure) => error.set(Some(failure_message(&failure))),
@@ -375,6 +481,15 @@ fn AddUserForm(
                     }
                 }
             }
+            if by_email {
+                label { class: "field",
+                    span { class: "field-label", {tr(messages::FIELD_EMAIL)} }
+                    input { class: "field-input", r#type: "email", autocomplete: "off", spellcheck: "false", value: address(), oninput: move |event| address.set(event.value()) }
+                }
+                p { class: "muted-note",
+                    {tr_with(messages::USERS_ADD_EMAIL_NOTE, &[("minutes", MessageArg::from(domain::email::NEW_USER_LINK_MINUTES))])}
+                }
+            }
             p { class: "dialog-text", {tr(messages::USERS_ADD_NOTE)} }
             if let Some(message) = error() {
                 p { class: "form-error", role: "alert", {message} }
@@ -384,6 +499,129 @@ fn AddUserForm(
                 button { class: "primary-button", r#type: "submit", disabled: busy(), {tr(messages::USERS_ADD_BUTTON)} }
             }
         }
+    }
+}
+
+/// A name and username to change: someone's (`user`, by the Admin) or the person's own
+/// (`None`, when the household allows it; #44, #091).
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
+#[component]
+pub(crate) fn RenameForm(
+    user: Option<UserId>,
+    username: String,
+    display_name: String,
+    on_close: EventHandler<()>,
+    on_done: EventHandler<()>,
+) -> Element {
+    let mut username = use_signal(|| username);
+    let mut name = use_signal(|| display_name);
+    let mut error = use_signal(|| None::<String>);
+    let mut busy = use_signal(|| false);
+    let submit = move |event: FormEvent| {
+        event.prevent_default();
+        if busy() {
+            return;
+        }
+        busy.set(true);
+        spawn(async move {
+            let result = match user {
+                Some(id) => api::rename_user(id, username(), name()).await,
+                None => api::rename_me(username(), name()).await,
+            };
+            busy.set(false);
+            match result {
+                Ok(UserAdminOutcome::Done) => on_done.call(()),
+                Ok(other) => error.set(outcome_message(&other)),
+                Err(failure) => error.set(Some(failure_message(&failure))),
+            }
+        });
+    };
+    rsx! {
+        form { class: "auth-form", onsubmit: submit,
+            h2 { class: "dialog-title", {tr(messages::RENAME_TITLE)} }
+            label { class: "field",
+                span { class: "field-label", {tr(messages::FIELD_THEIR_NAME)} }
+                input { class: "field-input", autocomplete: "off", autofocus: true, value: name(), oninput: move |event| name.set(event.value()) }
+            }
+            label { class: "field",
+                span { class: "field-label", {tr(messages::FIELD_USERNAME)} }
+                input { class: "field-input", autocomplete: "off", spellcheck: "false", value: username(), oninput: move |event| username.set(event.value()) }
+            }
+            p { class: "dialog-text", {tr(messages::RENAME_NOTE)} }
+            if let Some(message) = error() {
+                p { class: "form-error", role: "alert", {message} }
+            }
+            div { class: "form-buttons",
+                button { class: "secondary-button", r#type: "button", onclick: move |_| on_close.call(()), {tr(messages::ACTION_CANCEL)} }
+                button { class: "primary-button", r#type: "submit", disabled: busy(), {tr(messages::ACTION_SAVE)} }
+            }
+        }
+    }
+}
+
+/// An email address to set or clear: someone's (`user`, by the Admin) or the person's own
+/// (`None`; phase-6.md 4h).
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
+#[component]
+pub(crate) fn EmailForm(
+    user: Option<UserId>,
+    address: String,
+    on_close: EventHandler<()>,
+    on_done: EventHandler<()>,
+) -> Element {
+    let mut address = use_signal(|| address);
+    let mut error = use_signal(|| None::<String>);
+    let mut busy = use_signal(|| false);
+    let submit = move |event: FormEvent| {
+        event.prevent_default();
+        if busy() {
+            return;
+        }
+        busy.set(true);
+        spawn(async move {
+            let result = api::set_email_address(user, address()).await;
+            busy.set(false);
+            match result {
+                Ok(EmailAddressOutcome::Current { .. }) => on_done.call(()),
+                Ok(other) => error.set(Some(email_address_message(&other))),
+                Err(failure) => error.set(Some(failure_message(&failure))),
+            }
+        });
+    };
+    rsx! {
+        form { class: "auth-form", onsubmit: submit,
+            h2 { class: "dialog-title", {tr(messages::EMAIL_FORM_TITLE)} }
+            label { class: "field",
+                span { class: "field-label", {tr(messages::FIELD_EMAIL)} }
+                input { class: "field-input", r#type: "email", autocomplete: "email", spellcheck: "false", autofocus: true, value: address(), oninput: move |event| address.set(event.value()) }
+            }
+            p { class: "dialog-text", {tr(messages::EMAIL_FORM_NOTE)} }
+            if let Some(message) = error() {
+                p { class: "form-error", role: "alert", {message} }
+            }
+            div { class: "form-buttons",
+                button { class: "secondary-button", r#type: "button", onclick: move |_| on_close.call(()), {tr(messages::ACTION_CANCEL)} }
+                button { class: "primary-button", r#type: "submit", disabled: busy(), {tr(messages::ACTION_SAVE)} }
+            }
+        }
+    }
+}
+
+/// What a refused email address change says.
+pub(crate) fn email_address_message(outcome: &EmailAddressOutcome) -> String {
+    match outcome {
+        EmailAddressOutcome::Invalid { reason } => tr(reason.message()),
+        EmailAddressOutcome::NotAllowed => tr(messages::USERS_NOT_ALLOWED),
+        EmailAddressOutcome::Current { .. }
+        | EmailAddressOutcome::NotFound
+        | EmailAddressOutcome::NotSignedIn
+        | EmailAddressOutcome::Unavailable => tr(messages::SOMETHING_WENT_WRONG),
     }
 }
 

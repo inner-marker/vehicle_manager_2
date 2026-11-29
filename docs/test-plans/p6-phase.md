@@ -177,3 +177,59 @@
 **Milestone 3 also checks, in the automated tests:** the Garage's sort with pins in every sort, and a pin for a vehicle that's gone or in another group; the pin operation offline and synced (API version 3, version 2 still accepted); a first interval from each base (zero, In service since, Acquired, the day added), when done, and with "last done before"; its checks and stored form; copying it; the catalogue's data (unique keys, labels, every formula checking); a set again with " B" and " C", a kind's own fields used and turned on, a removed field's key never reused, the vehicle's kinds of events; the tires' names for 1–4 axles; pressure and tread depth both ways in every unit; a vehicle type's checks, who may change it, a vehicle added as one (kind, fields, documents, template, rules left out), a type's change and removal leaving its vehicles be, and a vehicle's type only one of its kind; no pins, In service since, or types in any older release's database.
 
 **Not by hand:** an older desktop against the new server (API versions; the tests cover it).
+
+## Milestone 4: People and security
+
+**Before this section:** email on the test server (`docs/deploying-nas.md`, "Email"), with `VEHICLEMANAGER_BASE_URL=https://<nas-name>.<tailnet>.ts.net:8443`, and **two inboxes you can read** (for `admin` and a new person, Pat; a `+` alias of one address works with Gmail, e.g. `you+pat@…`). Steps 4.34 and 4.35 turn email off for a while.
+
+**Intended behavior:**
+- **Names (#44):** the Admin changes anyone's display name and username (Users → **Change name…**, Admin mode). Settings → Household → **Names** (off at first): with **Each person**, everyone gets **Your name and username…** in the account menu. A new username works from the next sign-in; sessions and desktops go on.
+- **Custom roles (#27):** Manage → **Roles**: the built-in roles (read only), then the household's, each a name and ticked permissions at the Driver or Maintainer level; the Admin, in Admin mode, adds, changes, and deletes them. Users' role menus offer them; screens show only what a person's permissions allow, in their mode.
+- **A PIN for Admin mode:** the account menu → **Admin mode: password or PIN…**: the password (the default) or a PIN of 6 to 12 digits. Wrong ones count toward the sign-in lockout.
+- **Lockouts:** 5 wrong passwords (or PINs, or codes) in 15 minutes lock the username and the device for 15 minutes, then 30, 1 hour, … up to a day; a restart doesn't clear them. Every API request is rate-limited (429 with a wait).
+- **Email (optional):** Settings → Household → **Email** shows the setup (never the password) and **Send test email**. Each person may have an email address (the account menu → **Your email address…**; the Admin, on Users). **Forgot your password?** then takes a username or email and says the same thing for everyone; a link works once, for 30 minutes. **Add user** with an address emails a "Create your password" link (once, 10 minutes) instead of a temporary password.
+
+| Done | # | Step | Expected result |
+|---|---|---|---|
+| [ ] | 4.1 | **Mac browser**, `admin`, **Admin mode**: Users → Sam → **Change name…**: name `Samuel`, username `sam2` → Save | Sam's row shows **Samuel**, `sam2`. |
+| [ ] | 4.2 | Change name again with username `ADMIN` | Refused: someone already has that username (ignoring capitals). |
+| [ ] | 4.3 | **Phone**, still signed in as Sam; then sign out, and sign in as `sam`, then as `sam2` | Still signed in, the account chip saying **Samuel**. `sam` is refused; `sam2` signs in. |
+| [ ] | 4.4 | **Phone**: the account menu | No **Your name and username…** (the household hasn't allowed it). |
+| [ ] | 4.5 | **Mac browser**, Admin mode: Settings → Household → **Names**: **Each person** | Saved. |
+| [ ] | 4.6 | **Phone**: account menu → **Your name and username…** → name `Sam`, username `sam` → Save; sign out and in as `sam` | Signed in as Sam. Put **Names** back to off. |
+| [ ] | 4.7 | **Phone**, Sam: Manage → **Roles** | Admin, Maintainer, Driver, Viewer with their permissions ticked (read only); no **+ Add role**. |
+| [ ] | 4.8 | **Mac browser**, Admin mode: Manage → Roles → **+ Add role**: `Chauffeur`, tick **Log fuel-ups** and **Log readings** only → Save | Saved; "Its holders pick Driver mode." 0 people. |
+| [ ] | 4.9 | **+ Add role** `driver` (any capitals), and one with nothing ticked | Refused: the name is taken (a built-in role's); a role needs at least one permission. |
+| [ ] | 4.10 | Users → Sam → his **all vehicles** role → **Chauffeur** | Sam's row: "Chauffeur · all vehicles". Roles shows Chauffeur · 1 person. |
+| [ ] | 4.11 | **Phone**, Sam: refresh; `Test truck` → **+ Log** | Only **Fuel-up** and **Reading**; no squawk button; Setup is view only. |
+| [ ] | 4.12 | Log a fuel-up | Saved. |
+| [ ] | 4.13 | **Mac browser**: add `Apprentice`: **Log fuel-ups**, and **Log maintenance and repairs** (Maintainer level) → Save; give it to Sam on `Test truck` only (Users → Sam → **+ Add role** → the truck) | "Its holders pick Driver or Maintainer mode." |
+| [ ] | 4.14 | **Phone**, Sam: refresh; the mode picker; `Test truck` → **+ Log** in **Driver** mode, then in **Maintainer** mode | Driver and Maintainer offered. Driver mode: Fuel-up (and Reading, from Chauffeur). Maintainer mode: also **Maintenance** and **Repair**; no Setup changes, no sign-off. |
+| [ ] | 4.15 | **Desktop, offline**, as Sam | The same choices as the phone, from the copy. Tailscale on. |
+| [ ] | 4.16 | **Mac browser**: Roles → **Chauffeur**: also tick **Open squawks** (your household's word) → Save; **Phone**: refresh the truck | Sam can open a squawk now (the change reaches him at once). |
+| [ ] | 4.17 | Roles → **Apprentice** → **Delete role** → confirm | Gone; Sam's truck role with it (Users). Then give Sam back **Driver** on all vehicles, and delete **Chauffeur**. |
+| [ ] | 4.18 | **Mac browser**, `admin`: account menu → **Admin mode: password or PIN…** → **A PIN**: `12345` | Refused: 6 to 12 digits. |
+| [ ] | 4.19 | PIN `482916` twice, your password → Save; switch to Driver mode, then **Admin mode** | The dialog says **Type your PIN** (a number pad on the phone). Your password: refused. `482916`: in Admin mode. |
+| [ ] | 4.20 | Back to **My password** (confirm with the password); Admin mode with `482916`, then with the password | The PIN is refused; the password works. |
+| [ ] | 4.21 | Settings → Household → **Email** | "✓ Set up: smtp…:587 (STARTTLS), from …" and "Links go to https://…:8443". No password anywhere on the screen. |
+| [ ] | 4.22 | **Send test email** | "Add your own email address first…". |
+| [ ] | 4.23 | Account menu → **Your email address…** → `not an address` → Save; then your first inbox's address → Save | The first is refused; the second saved. |
+| [ ] | 4.24 | **Send test email** | "Sent to …"; the email arrives ("Vehicle Manager: a test email"). |
+| [ ] | 4.25 | Users → Sam → **Email address…** → your first inbox's address in other capitals | Refused: someone else has that email address. Leave Sam without one. |
+| [ ] | 4.26 | Users → **Add user**: `pat`, `Pat`, Driver, email: the second inbox | **Link sent** to that address, "once, for 10 minutes". The email names the username `pat` and the link (`…:8443/#welcome=…`). |
+| [ ] | 4.27 | **Phone** (signed out of Sam, or a private window): open the link | **Create your password**; the address bar no longer shows the link's token. Choose a 12-character password twice: signed in as Pat, with no "choose a new password" step. |
+| [ ] | 4.28 | Open the same link again | "This link has been used or has expired. Ask your Admin to send another." |
+| [ ] | 4.29 | **Mac browser**: Users → **Add user** `alex`, email: the second inbox's address | Refused: someone else has that email address. Add `alex` without one: the temporary password, as before. |
+| [ ] | 4.30 | **Sign out** (Mac browser); **Forgot your password?** | "Enter your username or email address." Type your own address (any capitals) → **Continue**: "If that account has an email address, a link is on its way. It works once, for 30 minutes." |
+| [ ] | 4.31 | Again with `nobody@example.com`, then `sam` | The same words both times; no email arrives (nobody has that address; Sam has none). |
+| [ ] | 4.32 | Your inbox: "Vehicle Manager: choose a new password"; open its link in the Mac browser | **Choose a new password**. A short one: refused (the link still works). A good one twice: signed in. The **desktop app** (signed in as `admin`) is signed out. |
+| [ ] | 4.33 | Ask for another reset, and again at once | One email only (at most one a minute). Ignore it. |
+| [ ] | 4.34 | On the NAS: empty `VEHICLEMANAGER_SMTP_HOST`, `sudo docker compose up -d`; Settings → Household → Email; sign out → **Forgot your password?** | "Email is off…" and how to turn it on; Forgot your password asks for the **username** only (as before email). Put the host back and `up -d`. |
+| [ ] | 4.35 | Point `VEHICLEMANAGER_SMTP_PASSWORD_FILE` at a file that isn't there; `up -d`; the container log; Settings → Household | `email is set up wrongly, so it's off` naming the setting; "set up wrongly". Put it back and `up -d`. |
+| [ ] | 4.36 | **Phone**, private window: sign in as `alex` with a wrong password **5 times** | The 6th try (even with the right password): "Too many attempts. Try again in 15 minutes." The container log has five `auth-failure client=100.… user=alex` lines. |
+| [ ] | 4.37 | On the NAS: `sudo docker restart vehiclemanager-test`; sign in as `alex` on the phone again | Still "Too many attempts" (the lockout outlived the restart). From the **Mac browser**, `alex` too waits (the username is locked); `admin` on the Mac signs in. |
+| [ ] | 4.38 | After 15 minutes: `alex` with the temporary password | Signed in (asked to choose a password). Remove `alex` and `pat` afterwards (Users → Disable). |
+
+**Milestone 4 also checks, in the automated tests:** renaming's rules (taken in other capitals, a bad username, nothing to write, sessions going on, the old username refused, a person's own only when allowed); every built-in role's permissions in every mode as before; custom roles' checks, a Chauffeur and an Apprentice in each mode, on a group and a vehicle, a change reaching its holders and a removal taking its grants, on the server and the desktop's copy; the PIN's rule, setting, using, clearing, and wrong PINs locking Admin mode and sign-in; the rate limits (a burst then the steady rate, sign-in 10 a minute per client with `Retry-After`, pages never counted); lockouts doubling to a day and starting over, kept across a restart, and forgotten after a day; the `auth-failure` line's fixed form (a username with a line break can't fake one); email's settings (the password only from its file, never in debug output, each wrong setting); addresses unique ignoring case and who may set whose; reset and new-user links (once, expiry, replacing, one a minute, a reset link not taken as a new-user link, wrong links locking the device, no email for an unknown name or address); no names choice, custom roles, PINs, lockouts, addresses, or links in any older release's database.
+
+**Not by hand:** the 300-a-minute API limit and its 429 (the tests cover it; a person can't make that many requests); fail2ban and running on the internet (`docs/deploying-internet.md`, for a public server, which this project doesn't run); an older desktop against the new server (API versions; the tests cover it).

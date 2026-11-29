@@ -5,15 +5,19 @@
 //! Used by the NAS server and, later, desktop host mode, so both share the
 //! same code. Native only: the web (WASM) build must never depend on this crate.
 
+pub mod admin_pin;
 pub mod assets;
 pub mod attachments;
 pub mod auth;
 pub mod client_address;
 pub mod codes;
 pub mod commands;
+pub mod custom_roles;
 pub mod devices;
 pub mod documents;
 pub mod due;
+pub mod email;
+pub mod email_links;
 pub mod events;
 pub mod formulas;
 pub mod fuel;
@@ -29,6 +33,7 @@ pub mod origin;
 pub mod passwords;
 pub mod places;
 pub mod preferences;
+pub mod rate_limit;
 pub mod readiness;
 pub mod rebuild;
 pub mod recovery;

@@ -108,9 +108,16 @@ pub async fn list_users(context: &AdminContext<'_>) -> UserAdminOutcome {
         (Err(error), _) | (_, Err(error)) => return unavailable("list", &error),
     };
     let now = context.clock.now();
+    // Email addresses (phase-6.md 4h), the server's own.
+    let emails: std::collections::HashMap<UserId, String> =
+        match context.database.user_emails().await {
+            Ok(emails) => emails.into_iter().collect(),
+            Err(error) => return unavailable("list", &error),
+        };
     let mut summaries = Vec::with_capacity(users.len());
     for stored in &users {
         let mut one = summary(stored, &users, &grants, context.admin.user);
+        one.email = emails.get(&stored.id).cloned();
         // How many devices they're signed in on (phase-3.md 2e).
         one.devices = match context.database.signed_in_devices_of(stored.id, now).await {
             Ok(devices) => u32::try_from(devices.len()).unwrap_or(u32::MAX),
@@ -142,6 +149,11 @@ fn summary(
         }
     }
     roles.sort_by_key(|(target, _)| target_order(*target));
+    let custom_roles = grants
+        .iter()
+        .filter(|(_, grant)| grant.user == stored.id)
+        .filter_map(|(_, grant)| grant.custom.map(|custom| (grant.target, custom.role)))
+        .collect();
     // The last Admin: without this user, no enabled household Admin would remain.
     let others: Vec<RoleGrant> = grants
         .iter()
@@ -163,9 +175,11 @@ fn summary(
         },
         role_on_all,
         roles,
+        custom_roles,
         is_you: stored.id == you,
         is_last_admin,
         devices: 0,
+        email: None,
     }
 }
 
@@ -233,6 +247,7 @@ pub async fn add_user(
         must_change_password: true,
     };
     let grant = RoleGrant {
+        custom: None,
         user: user_id,
         target: GrantTarget::AllAssets,
         role,
@@ -264,6 +279,79 @@ pub async fn add_user(
     }
     tracing::info!(target: log_area::AUTH, user = %user_id, ?role, by = %context.admin.user, "user added");
     UserAdminOutcome::TemporaryPassword { password }
+}
+
+/// Changes `user`'s username and display name (the household's Admin, in Admin mode; #44).
+/// A new username works from their next sign-in; their sessions and paired desktops keep
+/// working, and records keep pointing at them.
+pub async fn rename(
+    context: &AdminContext<'_>,
+    user: UserId,
+    username: &str,
+    display_name: &str,
+) -> UserAdminOutcome {
+    if !context.allowed() {
+        return UserAdminOutcome::NotAllowed;
+    }
+    rename_user(context, user, username, display_name).await
+}
+
+/// Changes the signed-in person's own username and display name, if the household lets
+/// people change their own (`household`'s `own_names`, #091; off unless the Admin turns it on).
+pub async fn rename_me(
+    context: &AdminContext<'_>,
+    household: domain::preferences::PreferencesId,
+    username: &str,
+    display_name: &str,
+) -> UserAdminOutcome {
+    let allowed = match context.database.preference_choices(household).await {
+        Ok(choices) => choices.own_names.unwrap_or(false),
+        Err(error) => return unavailable("rename", &error),
+    };
+    if !allowed {
+        return UserAdminOutcome::NotAllowed;
+    }
+    rename_user(context, context.admin.user, username, display_name).await
+}
+
+/// Checks and saves a new username and display name for `user` (only what changed).
+async fn rename_user(
+    context: &AdminContext<'_>,
+    user: UserId,
+    username: &str,
+    display_name: &str,
+) -> UserAdminOutcome {
+    let username = match Username::parse(username) {
+        Ok(username) => username,
+        Err(reason) => return UserAdminOutcome::InvalidUsername { reason },
+    };
+    let display_name = match check_display_name(display_name) {
+        Ok(name) => name,
+        Err(reason) => return UserAdminOutcome::InvalidDisplayName { reason },
+    };
+    let current = match context.database.user(user).await {
+        Ok(Some(stored)) => stored.user,
+        Ok(None) => return UserAdminOutcome::NotFound,
+        Err(error) => return unavailable("rename", &error),
+    };
+    match context.database.user_by_username(&username).await {
+        Ok(Some(other)) if other.id != user => return UserAdminOutcome::UsernameTaken,
+        Ok(_) => {}
+        Err(error) => return unavailable("rename", &error),
+    }
+    let patch = UserPatch {
+        username: (username != current.username).then_some(username),
+        display_name: (display_name != current.display_name).then_some(display_name),
+        ..UserPatch::default()
+    };
+    if domain::command::Patch::changed_fields(&patch).is_empty() {
+        return UserAdminOutcome::Done;
+    }
+    if let Err(error) = context.issue_user(Change::Update { id: user, patch }).await {
+        return unavailable("rename", &error);
+    }
+    tracing::info!(target: log_area::AUTH, %user, by = %context.admin.user, "username or display name changed");
+    UserAdminOutcome::Done
 }
 
 /// Sets `user`'s role on all assets (`None` removes it). Refused if it would leave no Admin.
@@ -300,6 +388,39 @@ pub async fn set_role(
     target: GrantTarget,
     role: Option<Role>,
 ) -> UserAdminOutcome {
+    replace_grant(context, user, target, role.map(|role| (role, None))).await
+}
+
+/// Gives `user` the household's custom role `custom` on `target` (#091), in place of what
+/// they had there.
+pub async fn set_custom_role(
+    context: &AdminContext<'_>,
+    user: UserId,
+    target: GrantTarget,
+    custom: domain::custom_role::CustomRoleId,
+) -> UserAdminOutcome {
+    if !context.allowed() {
+        return UserAdminOutcome::NotAllowed;
+    }
+    let permissions = match context.database.custom_role(custom).await {
+        Ok(Some(kept)) => kept.permissions,
+        Ok(None) => return UserAdminOutcome::NotFound,
+        Err(error) => return unavailable("role", &error),
+    };
+    let grant = domain::access::CustomGrant {
+        role: custom,
+        permissions,
+    };
+    replace_grant(context, user, target, Some((Role::Viewer, Some(grant)))).await
+}
+
+/// Replaces `user`'s grant on `target` with `role` (and a custom role), or removes it.
+async fn replace_grant(
+    context: &AdminContext<'_>,
+    user: UserId,
+    target: GrantTarget,
+    role: Option<(Role, Option<domain::access::CustomGrant>)>,
+) -> UserAdminOutcome {
     if !context.allowed() {
         return UserAdminOutcome::NotAllowed;
     }
@@ -321,10 +442,14 @@ pub async fn set_role(
     let (theirs, others): (Vec<_>, Vec<_>) = grants
         .into_iter()
         .partition(|(_, grant)| grant.user == user && grant.target == target);
+    let new_grant = role.map(|(role, custom)| RoleGrant {
+        user,
+        target,
+        role,
+        custom,
+    });
     let mut after: Vec<RoleGrant> = others.iter().map(|(_, grant)| *grant).collect();
-    if let Some(role) = role {
-        after.push(RoleGrant { user, target, role });
-    }
+    after.extend(new_grant);
     if !leaves_an_admin(&after, |id| is_enabled(&users, id)) {
         return UserAdminOutcome::LastAdmin;
     }
@@ -334,11 +459,10 @@ pub async fn set_role(
             return unavailable("role", &error);
         }
     }
-    if let Some(role) = role {
+    if let Some(grant) = new_grant {
         let Ok(id) = new_id(context.clock.now()) else {
             return unavailable("role", &"no random bytes for an ID");
         };
-        let grant = RoleGrant { user, target, role };
         if let Err(error) = context
             .issue_grant(Change::Create {
                 id,
@@ -349,7 +473,7 @@ pub async fn set_role(
             return unavailable("role", &error);
         }
     }
-    tracing::info!(target: log_area::AUTH, %user, ?target, ?role, by = %context.admin.user, "role changed");
+    tracing::info!(target: log_area::AUTH, %user, ?target, role = ?new_grant.map(|grant| grant.role), custom = ?new_grant.and_then(|grant| grant.custom).map(|custom| custom.role), by = %context.admin.user, "role changed");
     UserAdminOutcome::Done
 }
 
