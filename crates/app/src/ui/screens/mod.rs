@@ -60,7 +60,7 @@ pub(crate) use log_form::{CorrectEvent, EditEvent, LogForm, LogService, RepairSq
 pub(crate) use messages::Messages;
 pub(crate) use placeholders::{NotFound, Timeline};
 pub(crate) use places::Places;
-pub(crate) use reports::Reports;
+pub(crate) use reports::{Reports, VehicleReport};
 pub(crate) use settings::Settings;
 pub(crate) use squawks::device_zone;
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]

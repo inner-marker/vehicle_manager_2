@@ -94,6 +94,11 @@ pub(crate) fn Shell() -> Element {
             vehicle_name(vehicles, asset_id)
                 .map_or_else(|| tr(kind), |name| format!("{} · {name}", tr(kind)))
         }
+        // A vehicle's report (#092): "Reports · Truck".
+        Route::VehicleReport { asset_id, .. } => vehicle_name(vehicles, asset_id).map_or_else(
+            || tr(route.title()),
+            |name| format!("{} · {name}", tr(route.title())),
+        ),
         Route::Due {}
         | Route::DueList { .. }
         | Route::Messages {}
@@ -120,7 +125,8 @@ pub(crate) fn Shell() -> Element {
         Route::VehicleDetail { asset_id }
         | Route::VehicleTab { asset_id, .. }
         | Route::LogForm { asset_id, .. }
-        | Route::LogService { asset_id, .. } => asset_id.parse().ok(),
+        | Route::LogService { asset_id, .. }
+        | Route::VehicleReport { asset_id, .. } => asset_id.parse().ok(),
         Route::AllVehicles {}
         | Route::Due {}
         | Route::DueList { .. }

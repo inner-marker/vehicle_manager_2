@@ -6,8 +6,8 @@ use domain::i18n::{MessageId, messages};
 use super::screens::{
     AllVehicles, CorrectEvent, Diagnostics, Due, DueList, EditEvent, EventDetail, GroupVehicles,
     Groups, LogEvent, LogForm, LogService, Messages, NotFound, Places, RepairSquawk, Reports,
-    Roles, Settings, SquawkDetail, Templates, Timeline, Users, VehicleDetail, VehicleTab,
-    VehicleTypes,
+    Roles, Settings, SquawkDetail, Templates, Timeline, Users, VehicleDetail, VehicleReport,
+    VehicleTab, VehicleTypes,
 };
 use super::shell::Shell;
 
@@ -30,6 +30,9 @@ pub(crate) enum Route {
         Timeline {},
         #[route("/reports")]
         Reports {},
+        // A vehicle's report: costs, fuel, or history (#092).
+        #[route("/reports/:asset_id/:report")]
+        VehicleReport { asset_id: String, report: String },
         // One group's vehicles (#056).
         #[route("/vehicles/group/:group_id")]
         GroupVehicles { group_id: String },
@@ -96,7 +99,7 @@ impl Route {
             Self::Due {} | Self::DueList { .. } => messages::NAV_DUE_AND_SQUAWKS,
             Self::Messages {} => messages::NAV_MESSAGES,
             Self::Timeline {} => messages::NAV_TIMELINE,
-            Self::Reports {} => messages::NAV_REPORTS,
+            Self::Reports {} | Self::VehicleReport { .. } => messages::NAV_REPORTS,
             Self::VehicleDetail { .. } | Self::VehicleTab { .. } => messages::SCREEN_VEHICLE_DETAIL,
             Self::LogEvent {} | Self::LogForm { .. } | Self::LogService { .. } => {
                 messages::SCREEN_LOG_EVENT
@@ -138,6 +141,10 @@ mod tests {
             Route::Messages {},
             Route::Timeline {},
             Route::Reports {},
+            Route::VehicleReport {
+                asset_id: "0192f3a4".to_owned(),
+                report: "costs".to_owned(),
+            },
             Route::VehicleDetail {
                 asset_id: "0192f3a4".to_owned(),
             },

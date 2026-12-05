@@ -6,7 +6,7 @@
 
 ## Setup (for the whole run)
 
-> **The test server is offline (2026-11-28):** the NAS is off, so this plan can't be run yet. Bring it back and update the test server to `:dev` first (`docs/deploying-nas.md`, "Updating"); see `docs/phase_plans/phase-6.md` ("How this file works").
+> **Milestones 4 and 5 run together first (2026-12-05):** the NAS is back. Once milestone 5 is merged, update the test server to `:dev` (`docs/deploying-nas.md`, "Updating"), set up email on it, and run the Setup and the milestone 4 and milestone 5 sections. The whole plan still runs at the end of the phase.
 
 - **The image:** the test server on `:dev` (or the release PR's merge into `dev`), once every milestone is in. On the NAS over SSH, in `/volume1/docker/vehicle_manager_test`: `.env` has `VEHICLEMANAGER_IMAGE_TAG=dev` and `VEHICLEMANAGER_TEST_MINUTES=` empty.
 - **The desktop app, bundled from `dev`:**

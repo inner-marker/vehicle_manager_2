@@ -4192,4 +4192,42 @@ define_messages! {
     REPORTS_CHART_LABEL => "reports-chart-label",
     /// Hovering a bar's part. $category (text): fuel, …; $amount (text): the amount.
     REPORTS_SEGMENT => "reports-segment",
+    /// A vehicle's report: back to Household costs.
+    REPORTS_BACK => "reports-back",
+    /// A vehicle's report: its costs.
+    REPORTS_COSTS_TAB => "reports-costs-tab",
+    /// A vehicle's report: its fuel prices, spend, and economy.
+    REPORTS_FUEL_TRENDS => "reports-fuel-trends",
+    /// A vehicle's report: its service history, to print.
+    REPORTS_HISTORY => "reports-history",
+    /// This year, not over yet. $year (text): the year.
+    REPORTS_SO_FAR => "reports-so-far",
+    /// A vehicle's costs table: the year column.
+    REPORTS_YEAR => "reports-year",
+    /// A vehicle's costs table: how many records in the year.
+    REPORTS_RECORDS => "reports-records",
+    /// A vehicle's costs: what owning it cost.
+    REPORTS_OWNERSHIP => "reports-ownership",
+    /// Ownership: when it was bought, and for how much.
+    REPORTS_BOUGHT => "reports-bought",
+    /// Ownership: running costs over every year.
+    REPORTS_RUNNING_SINCE => "reports-running-since",
+    /// Ownership: when it was sold, and for how much.
+    REPORTS_SOLD => "reports-sold",
+    /// Ownership: the distance (or hours) from the first reading to the last.
+    REPORTS_DISTANCE_ALL => "reports-distance-all",
+    /// Ownership: running costs per mile.
+    REPORTS_OWN_PER_MILE => "reports-own-per-mile",
+    /// Ownership: running costs per kilometer.
+    REPORTS_OWN_PER_KM => "reports-own-per-km",
+    /// Ownership: running costs per hour, for an hour meter.
+    REPORTS_OWN_PER_HOUR => "reports-own-per-hour",
+    /// Ownership's note.
+    REPORTS_PURCHASE_APART => "reports-purchase-apart",
+    /// A vehicle's costs with no records.
+    REPORTS_NO_COSTS => "reports-no-costs",
+    /// The columns chart's description (for screen readers).
+    REPORTS_COLUMNS_LABEL => "reports-columns-label",
+    /// A year's costs in another currency. $currency (text): its code; $year (text): the year; $amount (text): the total.
+    REPORTS_OTHER_YEAR => "reports-other-year",
 }

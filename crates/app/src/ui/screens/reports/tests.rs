@@ -1,5 +1,5 @@
 use super::*;
-use domain::report::YearCosts;
+use domain::report::{VehicleYear, YearCosts};
 use domain::test_support::test_id;
 
 fn vehicle(dimension: Option<MeterDimension>, distance: Option<i64>, fuel: i64) -> VehicleYear {
@@ -54,7 +54,16 @@ fn distance_and_per_mile_or_hour_or_a_dash() {
     let usd = CurrencyCode::USD;
     // 100 miles for $31.00.
     let truck = vehicle(Some(MeterDimension::Distance), Some(160_934), 3_100);
-    assert_eq!(per_text(&truck, usd, DistanceUnit::Miles), "$0.31");
+    assert_eq!(
+        per_text(
+            truck.costs.home.total(),
+            truck.costs.distance,
+            truck.dimension,
+            usd,
+            DistanceUnit::Miles
+        ),
+        "$0.31"
+    );
     assert!(
         distance_text(
             Some(160_934),
@@ -65,7 +74,16 @@ fn distance_and_per_mile_or_hour_or_a_dash() {
     );
     // 200 hours for $226.00.
     let generator = vehicle(Some(MeterDimension::Duration), Some(200 * 3_600), 22_600);
-    assert!(per_text(&generator, usd, DistanceUnit::Miles).contains("$1.13"));
+    assert!(
+        per_text(
+            generator.costs.home.total(),
+            generator.costs.distance,
+            generator.dimension,
+            usd,
+            DistanceUnit::Miles
+        )
+        .contains("$1.13")
+    );
     assert!(
         distance_text(
             Some(200 * 3_600),
@@ -76,7 +94,16 @@ fn distance_and_per_mile_or_hour_or_a_dash() {
     );
     // No readings to compare, or no meter.
     let trailer = vehicle(None, None, 9_500);
-    assert_eq!(per_text(&trailer, usd, DistanceUnit::Miles), "—");
+    assert_eq!(
+        per_text(
+            trailer.costs.home.total(),
+            trailer.costs.distance,
+            trailer.dimension,
+            usd,
+            DistanceUnit::Miles
+        ),
+        "—"
+    );
     assert_eq!(
         distance_text(None, Some(MeterDimension::Distance), DistanceUnit::Miles),
         "—"

@@ -13,14 +13,16 @@
 
 use dioxus::prelude::*;
 use domain::api::ReportOutcome;
+use domain::asset::AssetId;
 use domain::i18n::{MessageArg, messages};
 use domain::meter::MeterDimension;
 use domain::preferences::{CurrencyCode, DistanceUnit, Preferences};
 use domain::quantity::{show_distance, show_money};
-use domain::report::{CostCategory, Costs, HouseholdCosts, VehicleYear, cost_per};
+use domain::report::{CostCategory, Costs, HouseholdCosts, cost_per};
 
 use crate::data;
 use crate::ui::device_memory::{recall, remember};
+use crate::ui::routes::Route;
 use crate::ui::units::use_units;
 use crate::ui::{tr, tr_with};
 
@@ -128,17 +130,19 @@ fn distance_text(
     }
 }
 
-/// The running cost per mile (or km, or hour), or "—" without a distance.
-fn per_text(vehicle: &VehicleYear, currency: CurrencyCode, unit: DistanceUnit) -> String {
-    let Some(dimension) = vehicle.dimension else {
+/// `minor` per mile (or km, or hour) over `distance` on a meter of `dimension`, or "—" without
+/// a distance.
+fn per_text(
+    minor: i64,
+    distance: Option<i64>,
+    dimension: Option<MeterDimension>,
+    currency: CurrencyCode,
+    unit: DistanceUnit,
+) -> String {
+    let Some(dimension) = dimension else {
         return "—".to_owned();
     };
-    match cost_per(
-        vehicle.costs.home.total(),
-        vehicle.costs.distance,
-        dimension,
-        unit,
-    ) {
+    match cost_per(minor, distance, dimension, unit) {
         Some(each) if dimension == MeterDimension::Duration => tr_with(
             messages::REPORTS_PER_HOUR,
             &[(
@@ -148,6 +152,63 @@ fn per_text(vehicle: &VehicleYear, currency: CurrencyCode, unit: DistanceUnit) -
         ),
         Some(each) => show_money(each, currency, currency),
         None => "—".to_owned(),
+    }
+}
+
+/// The heading for a cost per distance: "Per mile" or "Per km".
+fn per_heading(unit: DistanceUnit) -> String {
+    tr(match unit {
+        DistanceUnit::Miles => messages::REPORTS_PER_MILE,
+        DistanceUnit::Kilometers => messages::REPORTS_PER_KM,
+    })
+}
+
+/// A vehicle's report at `/reports/:asset_id/:report`: its Costs (5e), Fuel trends (5f), or
+/// Service history (5g).
+#[component]
+pub(crate) fn VehicleReport(asset_id: String, report: String) -> Element {
+    match (asset_id.parse::<AssetId>(), Report::from_slug(&report)) {
+        (Ok(asset), Some(report)) => rsx! { costs::VehicleReports { asset, report } },
+        _ => rsx! { p { class: "placeholder", {tr(messages::VEHICLE_NOT_FOUND)} } },
+    }
+}
+
+/// A vehicle's reports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Report {
+    /// Its costs by year and over its ownership.
+    Costs,
+    /// Its fuel prices, spend, and economy by year.
+    FuelTrends,
+    /// Its service history, to print.
+    History,
+}
+
+impl Report {
+    /// Every report, in the chips' order.
+    const ALL: [Self; 3] = [Self::Costs, Self::FuelTrends, Self::History];
+
+    /// Its address's last part.
+    const fn slug(self) -> &'static str {
+        match self {
+            Self::Costs => "costs",
+            Self::FuelTrends => "fuel",
+            Self::History => "history",
+        }
+    }
+
+    /// The report at `slug`.
+    fn from_slug(slug: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|each| each.slug() == slug)
+    }
+
+    /// Its name.
+    fn name(self) -> String {
+        tr(match self {
+            Self::Costs => messages::REPORTS_COSTS_TAB,
+            Self::FuelTrends => messages::REPORTS_FUEL_TRENDS,
+            Self::History => messages::REPORTS_HISTORY,
+        })
     }
 }
 
@@ -237,10 +298,7 @@ fn CostsTable(report: HouseholdCosts, units: Preferences) -> Element {
     let currency = report.currency;
     let money = move |minor: i64| show_money(minor, currency, currency);
     let total = report.total();
-    let per_heading = tr(match units.distance {
-        DistanceUnit::Miles => messages::REPORTS_PER_MILE,
-        DistanceUnit::Kilometers => messages::REPORTS_PER_KM,
-    });
+    let per_heading = per_heading(units.distance);
     rsx! {
         div { class: "report-scroll",
             table { class: "report-table",
@@ -259,7 +317,7 @@ fn CostsTable(report: HouseholdCosts, units: Preferences) -> Element {
                     for vehicle in report.vehicles.iter() {
                         tr { key: "{vehicle.asset}",
                             th { scope: "row",
-                                {vehicle.name.clone()}
+                                Link { to: Route::VehicleReport { asset_id: vehicle.asset.to_string(), report: Report::Costs.slug().to_owned() }, {vehicle.name.clone()} }
                                 if vehicle.archived {
                                     span { class: "report-archived", " · {tr(messages::REPORTS_ARCHIVED)}" }
                                 }
@@ -269,7 +327,7 @@ fn CostsTable(report: HouseholdCosts, units: Preferences) -> Element {
                             }
                             td { class: "number report-total", {money(vehicle.costs.home.total())} }
                             td { class: "number", {distance_text(vehicle.costs.distance, vehicle.dimension, units.distance)} }
-                            td { class: "number", {per_text(vehicle, currency, units.distance)} }
+                            td { class: "number", {per_text(vehicle.costs.home.total(), vehicle.costs.distance, vehicle.dimension, currency, units.distance)} }
                         }
                     }
                 }
@@ -334,6 +392,8 @@ fn CostsChart(report: HouseholdCosts) -> Element {
         }
     }
 }
+
+mod costs;
 
 #[cfg(test)]
 mod tests;

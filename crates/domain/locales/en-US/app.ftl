@@ -2514,3 +2514,24 @@ reports-none = No vehicles to report on.
 reports-unavailable = Reports can't be loaded right now.
 reports-chart-label = Running costs by vehicle
 reports-segment = { $category }: { $amount }
+
+# A vehicle's reports (phase-6.md 5e)
+reports-back = ← Household costs
+reports-costs-tab = Costs
+reports-fuel-trends = Fuel trends
+reports-history = Service history
+reports-so-far = { $year } (so far)
+reports-year = Year
+reports-records = Records
+reports-ownership = Ownership
+reports-bought = Bought
+reports-running-since = Running costs since
+reports-sold = Sold
+reports-distance-all = Distance recorded
+reports-own-per-mile = Running cost per mile
+reports-own-per-km = Running cost per km
+reports-own-per-hour = Running cost per hour
+reports-purchase-apart = The purchase price isn't a running cost, so it isn't included.
+reports-no-costs = Nothing recorded for this vehicle yet.
+reports-columns-label = Running costs by year
+reports-other-year = Also in { $currency } in { $year }: { $amount }
