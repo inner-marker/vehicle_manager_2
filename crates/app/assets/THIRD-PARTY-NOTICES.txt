@@ -2956,10 +2956,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 BSD 3-Clause "New" or "Revised" License
 
 Used by:
-  - curve25519-dalek 5.0.0
+  - curve25519-dalek 5.1.0
 
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
 Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -10495,7 +10496,7 @@ Used by:
   - paste 1.0.15
   - pastey 0.1.1
   - pin-project-internal 1.1.13
-  - pin-project-lite 0.2.17
+  - pin-project-lite 0.2.19
   - pin-project 1.1.13
   - piper 0.2.5
   - polling 3.11.0
