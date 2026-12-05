@@ -2535,3 +2535,25 @@ reports-purchase-apart = The purchase price isn't a running cost, so it isn't in
 reports-no-costs = Nothing recorded for this vehicle yet.
 reports-columns-label = Running costs by year
 reports-other-year = Also in { $currency } in { $year }: { $amount }
+
+# Fuel trends (phase-6.md 5f)
+reports-period-year = 12 months
+reports-period-two-years = 2 years
+reports-period-all = All time
+reports-price = Price per { $unit }
+reports-spend = Spend by month
+reports-spend-column = Spend
+reports-month = Month
+reports-volume = Volume
+reports-fills = Fill-ups
+reports-fill-count = { $count ->
+    [one] 1 fill-up
+   *[other] { $count } fill-ups
+}
+reports-economy-years = Economy by year ({ $unit })
+reports-no-fills = No fill-ups with a cost in this period.
+reports-no-economy = No stretches counted yet.
+reports-fuel-other = { $count ->
+    [one] 1 fill-up in another currency isn't in the price or the spend (never converted).
+   *[other] { $count } fill-ups in other currencies aren't in the price or the spend (never converted).
+}

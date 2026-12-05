@@ -4230,4 +4230,32 @@ define_messages! {
     REPORTS_COLUMNS_LABEL => "reports-columns-label",
     /// A year's costs in another currency. $currency (text): its code; $year (text): the year; $amount (text): the total.
     REPORTS_OTHER_YEAR => "reports-other-year",
+    /// Fuel trends' period: the last 12 months.
+    REPORTS_PERIOD_YEAR => "reports-period-year",
+    /// Fuel trends' period: the last 2 years.
+    REPORTS_PERIOD_TWO_YEARS => "reports-period-two-years",
+    /// Fuel trends' period: every fill-up.
+    REPORTS_PERIOD_ALL => "reports-period-all",
+    /// Fuel trends' price chart. $unit (text): gal, L, ….
+    REPORTS_PRICE => "reports-price",
+    /// Fuel trends' spend chart.
+    REPORTS_SPEND => "reports-spend",
+    /// Spend by month's table: the amount column.
+    REPORTS_SPEND_COLUMN => "reports-spend-column",
+    /// Spend by month's table: the month column.
+    REPORTS_MONTH => "reports-month",
+    /// Spend by month's table: the fuel column.
+    REPORTS_VOLUME => "reports-volume",
+    /// Spend by month's table: the fill-ups column.
+    REPORTS_FILLS => "reports-fills",
+    /// How many fill-ups. $count (number).
+    REPORTS_FILL_COUNT => "reports-fill-count",
+    /// Fuel trends' economy bars. $unit (text): mpg, ….
+    REPORTS_ECONOMY_YEARS => "reports-economy-years",
+    /// Fuel trends with nothing to chart.
+    REPORTS_NO_FILLS => "reports-no-fills",
+    /// Economy by year with nothing to show.
+    REPORTS_NO_ECONOMY => "reports-no-economy",
+    /// Fuel trends' note on fill-ups in another currency. $count (number).
+    REPORTS_FUEL_OTHER => "reports-fuel-other",
 }

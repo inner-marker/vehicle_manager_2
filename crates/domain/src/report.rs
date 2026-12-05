@@ -25,7 +25,7 @@ use crate::event::{Event, EventId};
 use crate::lifecycle::{LifecycleDetails, Money};
 use crate::location::TimeZone;
 use crate::meter::{EventKind, Meter, MeterDimension, MeterId};
-use crate::preferences::{CurrencyCode, DistanceUnit};
+use crate::preferences::{CurrencyCode, DistanceUnit, VolumeUnit};
 use crate::time::UnixMillis;
 
 /// What a running cost was for.
@@ -410,6 +410,145 @@ impl HouseholdCosts {
             })
             .collect()
     }
+}
+
+/// One fill-up's cost, for Fuel trends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FillCost {
+    /// When.
+    pub at: UnixMillis,
+    /// What it cost, in minor units.
+    pub cost_minor: i64,
+    /// How much fuel, in milliliters.
+    pub volume_ml: i64,
+}
+
+impl FillCost {
+    /// Its price per `unit` (gallon or liter), in major units.
+    #[must_use]
+    pub fn price(&self, currency: CurrencyCode, unit: VolumeUnit) -> Option<f64> {
+        crate::quantity::unit_price_value(self.cost_minor, self.volume_ml, currency, unit)
+    }
+}
+
+/// One month's fuel spend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MonthSpend {
+    /// The year.
+    pub year: i32,
+    /// The month, 1 to 12.
+    pub month: u8,
+    /// What its fill-ups cost, in minor units (the household's currency).
+    pub cost_minor: i64,
+    /// How much fuel, in milliliters.
+    pub volume_ml: i64,
+    /// How many fill-ups.
+    pub fills: u32,
+}
+
+/// A vehicle's fuel trends over a period (Reports → Fuel trends, #092).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct FuelTrends {
+    /// Each fill-up with a cost in the household's currency, oldest first.
+    pub fills: Vec<FillCost>,
+    /// Fill-ups paid in another currency: not in the price line or the spend (never
+    /// converted).
+    pub other_currency: u32,
+    /// Every month from the period's first to its last, empty ones included, oldest first.
+    pub months: Vec<MonthSpend>,
+}
+
+impl FuelTrends {
+    /// The average price per `unit` over the fills: their cost over their fuel.
+    #[must_use]
+    pub fn average_price(&self, currency: CurrencyCode, unit: VolumeUnit) -> Option<f64> {
+        let (cost, volume) = self.fills.iter().fold((0, 0), |(cost, volume), fill| {
+            (cost + fill.cost_minor, volume + fill.volume_ml)
+        });
+        crate::quantity::unit_price_value(cost, volume, currency, unit)
+    }
+}
+
+/// The local year and month of `at`, in `zone` (UTC if the zone can't place it).
+fn year_month(at: UnixMillis, zone: &TimeZone) -> (i32, u8) {
+    crate::dates::utc_to_local(at, zone)
+        .ok()
+        .and_then(|(date, _)| Some((date.get(..4)?.parse().ok()?, date.get(5..7)?.parse().ok()?)))
+        .unwrap_or((local_year(at, zone), 1))
+}
+
+/// The month after `(year, month)`.
+const fn next_month((year, month): (i32, u8)) -> (i32, u8) {
+    if month >= 12 {
+        (year + 1, 1)
+    } else {
+        (year, month + 1)
+    }
+}
+
+/// A vehicle's fuel trends from its `events`, for fill-ups from `from` (all of them if `None`)
+/// to `to`, with months in `zone` and `home` as the household's currency. An event that has
+/// been corrected is left out, and its correction counts.
+#[must_use]
+pub fn fuel_trends(
+    events: &[EventView],
+    from: Option<UnixMillis>,
+    to: UnixMillis,
+    zone: &TimeZone,
+    home: CurrencyCode,
+) -> FuelTrends {
+    let mut fuel_ups: Vec<(UnixMillis, &crate::event::FuelDetails)> = events
+        .iter()
+        .filter(|view| view.corrected_by.is_none())
+        .filter(|view| from.is_none_or(|from| view.event.dates.start >= from))
+        .filter(|view| view.event.dates.start <= to)
+        .filter_map(|view| {
+            view.event
+                .fuel
+                .as_ref()
+                .map(|fuel| (view.event.dates.start, fuel))
+        })
+        .collect();
+    fuel_ups.sort_by_key(|(at, _)| *at);
+    let mut trends = FuelTrends::default();
+    for (at, fuel) in &fuel_ups {
+        let Some(cost_minor) = fuel.cost_minor else {
+            continue;
+        };
+        if fuel.currency == home {
+            trends.fills.push(FillCost {
+                at: *at,
+                cost_minor,
+                volume_ml: fuel.volume_ml,
+            });
+        } else {
+            trends.other_currency += 1;
+        }
+    }
+    let Some(first) = from.or_else(|| fuel_ups.first().map(|(at, _)| *at)) else {
+        return trends;
+    };
+    let last = year_month(to, zone);
+    let mut month = year_month(first, zone);
+    while month <= last {
+        let in_month = trends
+            .fills
+            .iter()
+            .filter(|fill| year_month(fill.at, zone) == month);
+        let (cost_minor, volume_ml, fills) =
+            in_month.fold((0, 0, 0), |(cost, volume, count), fill| {
+                (cost + fill.cost_minor, volume + fill.volume_ml, count + 1)
+            });
+        trends.months.push(MonthSpend {
+            year: month.0,
+            month: month.1,
+            cost_minor,
+            volume_ml,
+            fills,
+        });
+        month = next_month(month);
+    }
+    trends
 }
 
 /// `minor` over `distance` (stored: meters, or seconds), per mile or kilometer as `unit` says,

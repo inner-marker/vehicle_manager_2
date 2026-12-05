@@ -182,7 +182,8 @@ pub(super) fn VehicleReports(asset: AssetId, report: Report) -> Element {
             }
             match report {
                 Report::Costs => rsx! { CostsReport { asset, units: units() } },
-                Report::FuelTrends | Report::History => rsx! {
+                Report::FuelTrends => rsx! { super::fuel::FuelTrendsReport { asset, units: units() } },
+                Report::History => rsx! {
                     p { class: "placeholder", {tr(messages::PLACEHOLDER_COMING_SOON)} }
                 },
             }

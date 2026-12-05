@@ -6300,3 +6300,22 @@ button.main-star:disabled {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
+
+.report-trend {
+    width: 100%;
+    height: auto;
+    max-height: 260px;
+}
+
+.report-trend .report-month {
+    fill: var(--accent);
+}
+
+.report-trend .report-hover {
+    fill: transparent;
+}
+
+.report-trend .report-hover:hover {
+    fill: var(--surface-raised);
+    fill-opacity: 0.4;
+}

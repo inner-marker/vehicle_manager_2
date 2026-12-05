@@ -394,6 +394,7 @@ fn CostsChart(report: HouseholdCosts) -> Element {
 }
 
 mod costs;
+mod fuel;
 
 #[cfg(test)]
 mod tests;

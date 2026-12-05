@@ -463,3 +463,76 @@ fn household_totals_add_the_home_currency_and_list_others_apart() {
     assert!(report.vehicles[0].costs.has_costs());
     assert!(!YearCosts::empty(2026).has_costs());
 }
+
+#[test]
+fn price_per_unit_in_each_volume_unit() {
+    // $40.00 for 10 US gallons (37,854 mL): $4.00 a gallon.
+    let fill = FillCost {
+        at: on("2026-01-10"),
+        cost_minor: 4_000,
+        volume_ml: 37_854,
+    };
+    let near = |got: Option<f64>, want: f64| (got.unwrap() - want).abs() < 0.001;
+    assert!(near(fill.price(usd(), VolumeUnit::UsGallons), 4.0));
+    assert!(near(fill.price(usd(), VolumeUnit::Liters), 40.0 / 37.854));
+    assert!(near(
+        fill.price(usd(), VolumeUnit::ImperialGallons),
+        4.0 * 1.200_95
+    ));
+    let empty = FillCost {
+        volume_ml: 0,
+        ..fill
+    };
+    assert_eq!(empty.price(usd(), VolumeUnit::UsGallons), None);
+}
+
+#[test]
+fn fuel_trends_have_every_month_and_leave_other_currencies_apart() {
+    let mut wrong = fuel(4, "2026-03-20", 1_200, 900, usd());
+    wrong.corrected_by = Some(test_id(5));
+    let events = [
+        fuel(1, "2025-06-01", 500, 99, usd()),
+        fuel(2, "2026-01-10", 1_000, 60, usd()),
+        fuel(3, "2026-03-05", 1_100, 40, usd()),
+        wrong,
+        fuel(5, "2026-03-20", 1_200, 50, usd()),
+        fuel(6, "2026-03-25", 1_300, 70, cad()),
+    ];
+    let trends = fuel_trends(
+        &events,
+        Some(on("2026-01-01")),
+        on("2026-04-15"),
+        &zone(),
+        usd(),
+    );
+    assert_eq!(trends.fills.len(), 3, "the period's fills in dollars");
+    assert_eq!(
+        trends.other_currency, 1,
+        "the CA$ fill is left out, and counted"
+    );
+    assert_eq!(
+        trends
+            .months
+            .iter()
+            .map(|month| (month.month, month.cost_minor, month.fills))
+            .collect::<Vec<_>>(),
+        [(1, 6_000, 1), (2, 0, 0), (3, 9_000, 2), (4, 0, 0)],
+        "February and April had no fill-ups"
+    );
+    assert_eq!(trends.months[2].volume_ml, 100_000);
+    // $150 over 150 L: $1 a liter.
+    let average = trends.average_price(usd(), VolumeUnit::Liters).unwrap();
+    assert!((average - 1.0).abs() < 1e-9);
+
+    let all = fuel_trends(&events, None, on("2026-04-15"), &zone(), usd());
+    assert_eq!(
+        all.months.first().map(|month| (month.year, month.month)),
+        Some((2025, 6))
+    );
+    assert_eq!(all.months.len(), 11, "June 2025 to April 2026");
+    assert!(
+        fuel_trends(&[], None, on("2026-04-15"), &zone(), usd())
+            .months
+            .is_empty()
+    );
+}

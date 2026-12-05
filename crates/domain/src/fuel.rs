@@ -233,6 +233,30 @@ impl Average {
     }
 }
 
+/// The average of the counted stretches ending in each year (local, in `zone`), newest first;
+/// a year without any isn't listed (Reports → Fuel trends, #092).
+#[must_use]
+pub fn by_year(stretches: &[Stretch], zone: &crate::location::TimeZone) -> Vec<(i32, Average)> {
+    let mut years: Vec<i32> = stretches
+        .iter()
+        .filter(|stretch| stretch.economy().is_some())
+        .map(|stretch| crate::report::local_year(stretch.ended_at, zone))
+        .collect();
+    years.sort_unstable_by(|a, b| b.cmp(a));
+    years.dedup();
+    years
+        .into_iter()
+        .filter_map(|year| {
+            Average::of(
+                stretches
+                    .iter()
+                    .filter(|stretch| crate::report::local_year(stretch.ended_at, zone) == year),
+            )
+            .map(|average| (year, average))
+        })
+        .collect()
+}
+
 /// The Fuel tab's three averages.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Averages {

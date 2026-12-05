@@ -57,7 +57,7 @@ fn count(value: usize) -> MessageArg {
 }
 
 /// A figure in the person's unit as a number, for the chart's scale.
-fn plotted(meters_per_liter: i64, units: &Preferences) -> f64 {
+pub(super) fn plotted(meters_per_liter: i64, units: &Preferences) -> f64 {
     economy_value(meters_per_liter, units.economy)
         .replace(',', "")
         .parse()
@@ -65,7 +65,7 @@ fn plotted(meters_per_liter: i64, units: &Preferences) -> f64 {
 }
 
 /// A local date, as the person writes dates.
-fn day(at: domain::time::UnixMillis, zone: &TimeZone, units: &Preferences) -> String {
+pub(super) fn day(at: domain::time::UnixMillis, zone: &TimeZone, units: &Preferences) -> String {
     domain::dates::utc_to_local(at, zone)
         .ok()
         .and_then(|(date, _)| domain::dates::CalendarDate::parse(&date).ok())
