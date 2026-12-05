@@ -1,0 +1,335 @@
+//! Reports (Phase 6 milestone 5; decision #092): a vehicle's running costs by year, its distance
+//! and cost per mile, and what owning it cost.
+//!
+//! - **Running costs** are fuel (a fuel-up's cost), maintenance and repairs (a job's parts and
+//!   labor), and send-outs (a return's cost) ([`CostCategory`]). Purchase and sale prices
+//!   aren't running costs: they're [`Ownership`].
+//! - **Only what counts:** an event that has been corrected is left out, and its correction
+//!   counts instead; drafts count (they're records too). Deleted drafts are never in the list.
+//! - **Currencies are never converted:** amounts in the household's currency are added up, and
+//!   each other currency has its own totals ([`YearCosts::other`]).
+//! - **A year** is the event's local year, where it happened.
+//! - **Distance** comes from the vehicle's main meter ([`distance_meter`]): the main odometer,
+//!   or an hour meter for a vehicle without one. A year's distance is its last reading less
+//!   the last one before the year (or, in the first year with readings, its first). Without
+//!   two readings to compare, there's no distance, and no cost per mile, rather than a guess.
+//!
+//! Amounts are in their currency's minor units; distances in the meter's stored unit (meters,
+//! or seconds for hours).
+
+use serde::{Deserialize, Serialize};
+
+use crate::api::EventView;
+use crate::lifecycle::{LifecycleDetails, Money};
+use crate::location::TimeZone;
+use crate::meter::{EventKind, Meter, MeterDimension, MeterId};
+use crate::preferences::{CurrencyCode, DistanceUnit};
+use crate::time::UnixMillis;
+
+/// What a running cost was for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CostCategory {
+    /// Fuel-ups.
+    Fuel,
+    /// Maintenance and repairs: parts and labor.
+    Work,
+    /// What send-outs cost, on their return.
+    SendOut,
+}
+
+/// Running costs in one currency, by category, in minor units.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Costs {
+    /// Fuel.
+    pub fuel: i64,
+    /// Maintenance and repairs.
+    pub work: i64,
+    /// Send-outs.
+    pub send_outs: i64,
+}
+
+impl Costs {
+    /// All three together.
+    #[must_use]
+    pub const fn total(&self) -> i64 {
+        self.fuel + self.work + self.send_outs
+    }
+
+    /// Whether there's nothing.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.fuel == 0 && self.work == 0 && self.send_outs == 0
+    }
+
+    fn add(&mut self, category: CostCategory, minor: i64) {
+        match category {
+            CostCategory::Fuel => self.fuel += minor,
+            CostCategory::Work => self.work += minor,
+            CostCategory::SendOut => self.send_outs += minor,
+        }
+    }
+
+    fn plus(mut self, other: &Self) -> Self {
+        self.fuel += other.fuel;
+        self.work += other.work;
+        self.send_outs += other.send_outs;
+        self
+    }
+}
+
+/// One year of a vehicle's running costs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct YearCosts {
+    /// The year (local, where each event happened).
+    pub year: i32,
+    /// In the household's currency.
+    pub home: Costs,
+    /// In other currencies, each on its own (by currency code).
+    pub other: Vec<(CurrencyCode, Costs)>,
+    /// The distance (or hours) in the year, in the meter's stored unit, if it can be worked out.
+    pub distance: Option<i64>,
+    /// How many records it has (every kind that counts).
+    pub records: u32,
+}
+
+/// What owning the vehicle cost: bought for, sold for, and running costs since.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Ownership {
+    /// When it was acquired, and for how much, if recorded.
+    pub bought: Option<(UnixMillis, Option<Money>)>,
+    /// When it was disposed of, and what it brought in, if it has been.
+    pub sold: Option<(UnixMillis, Option<Money>)>,
+    /// Every year's running costs in the household's currency.
+    pub running: Costs,
+    /// The distance (or hours) over every reading, if there are two.
+    pub distance: Option<i64>,
+}
+
+/// A vehicle's costs: by year (newest first) and over its ownership.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VehicleCosts {
+    /// What its distance is measured in, if it has a meter for it.
+    pub dimension: Option<MeterDimension>,
+    /// Years with costs or records, newest first.
+    pub years: Vec<YearCosts>,
+    /// Over its ownership.
+    pub ownership: Ownership,
+}
+
+impl VehicleCosts {
+    /// The year `year`'s costs, if it has any.
+    #[must_use]
+    pub fn year(&self, year: i32) -> Option<&YearCosts> {
+        self.years.iter().find(|each| each.year == year)
+    }
+}
+
+/// The meter a vehicle's distance is measured on: its main odometer (the distance meter
+/// fuel-ups require, else its first typed one), else its first typed hour meter. Never a meter
+/// worked out from others, or one that can be reset (its readings start over).
+#[must_use]
+pub fn distance_meter(meters: &[(MeterId, Meter)]) -> Option<(MeterId, MeterDimension)> {
+    let usable = |meter: &Meter, dimension| {
+        meter.dimension == dimension && !meter.derived() && !meter.resettable()
+    };
+    let pick = |dimension| {
+        meters
+            .iter()
+            .filter(|(_, meter)| usable(meter, dimension))
+            .find(|(_, meter)| meter.required_for.contains(&EventKind::Fuel))
+            .or_else(|| meters.iter().find(|(_, meter)| usable(meter, dimension)))
+            .map(|(id, _)| (*id, dimension))
+    };
+    pick(MeterDimension::Distance).or_else(|| pick(MeterDimension::Duration))
+}
+
+/// The local year `at` falls in, where it happened (UTC if the zone isn't known).
+#[must_use]
+pub fn local_year(at: UnixMillis, zone: &TimeZone) -> i32 {
+    let local = crate::dates::utc_to_local(at, zone).or_else(|_| {
+        TimeZone::parse("UTC")
+            .map_err(|_| crate::dates::DateError::OutOfRange)
+            .and_then(|utc| crate::dates::utc_to_local(at, &utc))
+    });
+    local
+        .ok()
+        .and_then(|(date, _)| date.get(..4).and_then(|year| year.parse().ok()))
+        .unwrap_or(1970)
+}
+
+/// An event's running cost, if it has one: what for, how much, and in what.
+fn running_cost(view: &EventView) -> Option<(CostCategory, i64, CurrencyCode)> {
+    let event = &view.event;
+    if let Some(fuel) = &event.fuel {
+        return fuel
+            .cost_minor
+            .map(|minor| (CostCategory::Fuel, minor, fuel.currency));
+    }
+    if let Some(work) = &event.work {
+        let minor = work.total_cost_minor();
+        return (minor != 0).then_some((CostCategory::Work, minor, work.currency));
+    }
+    match &event.lifecycle {
+        Some(LifecycleDetails::Returned(back)) => back
+            .cost
+            .map(|cost| (CostCategory::SendOut, cost.minor, cost.currency)),
+        _ => None,
+    }
+}
+
+/// A vehicle's costs from its `events` (all of them, as the server lists them) and `meters`,
+/// with `home` as the household's currency.
+#[must_use]
+pub fn vehicle_costs(
+    events: &[EventView],
+    meters: &[(MeterId, Meter)],
+    home: CurrencyCode,
+) -> VehicleCosts {
+    let mut counting: Vec<&EventView> = events
+        .iter()
+        .filter(|view| view.corrected_by.is_none())
+        .collect();
+    counting.sort_by_key(|view| view.event.dates.start);
+    let meter = distance_meter(meters);
+    let mut years: Vec<YearCosts> = Vec::new();
+    for view in &counting {
+        let year = local_year(view.event.dates.start, &view.event.dates.zone);
+        let index = years
+            .iter()
+            .position(|each| each.year == year)
+            .unwrap_or_else(|| {
+                years.push(YearCosts {
+                    year,
+                    home: Costs::default(),
+                    other: Vec::new(),
+                    distance: None,
+                    records: 0,
+                });
+                years.len() - 1
+            });
+        let entry = &mut years[index];
+        entry.records += 1;
+        if let Some((category, minor, currency)) = running_cost(view) {
+            if currency == home {
+                entry.home.add(category, minor);
+            } else if let Some((_, costs)) =
+                entry.other.iter_mut().find(|(code, _)| *code == currency)
+            {
+                costs.add(category, minor);
+            } else {
+                let mut costs = Costs::default();
+                costs.add(category, minor);
+                entry.other.push((currency, costs));
+            }
+        }
+    }
+    let readings: Vec<(i32, i64)> = meter
+        .map(|(id, _)| {
+            counting
+                .iter()
+                .filter_map(|view| {
+                    view.event.reading(id).map(|value| {
+                        (
+                            local_year(view.event.dates.start, &view.event.dates.zone),
+                            value,
+                        )
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    for entry in &mut years {
+        entry.distance = year_distance(&readings, entry.year);
+    }
+    years.sort_by_key(|entry| std::cmp::Reverse(entry.year));
+    let ownership = ownership(&counting, &years, &readings);
+    VehicleCosts {
+        dimension: meter.map(|(_, dimension)| dimension),
+        years,
+        ownership,
+    }
+}
+
+/// A year's distance from `readings` (each with its year, in time order): its last reading
+/// less the last one before it, or its first if none came before.
+fn year_distance(readings: &[(i32, i64)], year: i32) -> Option<i64> {
+    let last = readings
+        .iter()
+        .filter(|(each, _)| *each == year)
+        .map(|(_, value)| *value)
+        .next_back()?;
+    let before = readings
+        .iter()
+        .filter(|(each, _)| *each < year)
+        .map(|(_, value)| *value)
+        .next_back()
+        .or_else(|| {
+            let mut in_year = readings.iter().filter(|(each, _)| *each == year);
+            let first = in_year.next().map(|(_, value)| *value);
+            // One reading alone: nothing to compare it with.
+            in_year.next().and(first)
+        })?;
+    Some((last - before).max(0))
+}
+
+fn ownership(counting: &[&EventView], years: &[YearCosts], readings: &[(i32, i64)]) -> Ownership {
+    let mut bought = None;
+    let mut sold = None;
+    for view in counting {
+        match &view.event.lifecycle {
+            Some(LifecycleDetails::Acquired(acquisition)) => {
+                bought = Some((view.event.dates.start, acquisition.price));
+            }
+            Some(LifecycleDetails::Disposed(disposal)) if !disposal.withdrawn => {
+                sold = Some((view.event.dates.start, disposal.price));
+            }
+            _ => {}
+        }
+    }
+    let distance = match (readings.first(), readings.last()) {
+        (Some((_, first)), Some((_, last))) if readings.len() > 1 => Some((last - first).max(0)),
+        _ => None,
+    };
+    Ownership {
+        bought,
+        sold,
+        running: years
+            .iter()
+            .fold(Costs::default(), |sum, year| sum.plus(&year.home)),
+        distance,
+    }
+}
+
+/// `minor` over `distance` (stored: meters, or seconds), per mile or kilometer as `unit` says,
+/// or per hour for an hour meter; rounded to the minor unit. `None` without a distance.
+#[must_use]
+pub fn cost_per(
+    minor: i64,
+    distance: Option<i64>,
+    dimension: MeterDimension,
+    unit: DistanceUnit,
+) -> Option<i64> {
+    let distance = distance.filter(|distance| *distance > 0)?;
+    let per_stored = match dimension {
+        MeterDimension::Distance => match unit {
+            DistanceUnit::Miles => 1_609.344,
+            DistanceUnit::Kilometers => 1_000.0,
+        },
+        MeterDimension::Duration => 3_600.0,
+        MeterDimension::Percentage => return None,
+    };
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "money in minor units and distances, far below 2^52"
+    )]
+    let each = minor as f64 * per_stored / distance as f64;
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "rounded to a whole minor unit; at most the cost itself times a mile"
+    )]
+    Some(each.round() as i64)
+}
+
+#[cfg(test)]
+mod tests;
