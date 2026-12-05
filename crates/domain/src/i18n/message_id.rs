@@ -4142,4 +4142,10 @@ define_messages! {
     NEW_USER_SUBTITLE => "new-user-subtitle",
     /// Error: the new-user link was used or has expired.
     NEW_USER_LINK_WRONG => "new-user-link-wrong",
+    /// The chart's label on the latest stretch. $value (text): its figure.
+    FUEL_CHART_LAST => "fuel-chart-last",
+    /// The chart's label on the best stretch. $value (text): its figure.
+    FUEL_CHART_BEST => "fuel-chart-best",
+    /// Hovering a gap in the chart: a stretch that doesn't count.
+    FUEL_CHART_GAP => "fuel-chart-gap",
 }

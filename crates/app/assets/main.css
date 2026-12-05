@@ -5509,26 +5509,26 @@ button.spec-row:focus-visible {
     max-height: 260px;
 }
 
-.fuel-chart .chart-grid {
+.chart .chart-grid {
     stroke: var(--border);
     stroke-width: 1;
 }
 
-.fuel-chart .chart-axis {
+.chart .chart-axis {
     fill: var(--text-muted);
     font-size: 11px;
 }
 
-.fuel-chart .chart-gap {
+.chart .chart-gap {
     fill: var(--surface-raised);
 }
 
-.fuel-chart .chart-average {
+.chart .chart-average {
     stroke: var(--text-muted);
     stroke-width: 1;
 }
 
-.fuel-chart .chart-line {
+.chart .chart-line {
     fill: none;
     stroke: var(--accent);
     stroke-width: 2;
@@ -5536,14 +5536,24 @@ button.spec-row:focus-visible {
     stroke-linecap: round;
 }
 
-.fuel-chart .chart-dot {
+.chart .chart-dot {
     fill: var(--accent);
     stroke: var(--bg);
     stroke-width: 2;
     cursor: pointer;
 }
 
-.fuel-chart .chart-label {
+.chart .chart-unit {
+    fill: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.chart .chart-reference {
+    font-weight: 600;
+}
+
+.chart .chart-label {
     fill: var(--text);
     font-size: 12px;
     font-weight: 600;
@@ -5584,7 +5594,7 @@ button.spec-row:focus-visible {
 
 .fuel-band {
     display: grid;
-    grid-template-columns: 8.5rem 1fr;
+    grid-template-columns: 8.5rem 1fr auto;
     align-items: center;
     gap: 2px 10px;
 }
@@ -5595,6 +5605,8 @@ button.spec-row:focus-visible {
 
 .fuel-band-track {
     height: 14px;
+    border-radius: 0 4px 4px 0;
+    background: var(--surface-raised);
 }
 
 .fuel-band-bar {
@@ -5605,9 +5617,10 @@ button.spec-row:focus-visible {
 }
 
 .fuel-band-value {
-    grid-column: 2;
-    color: var(--text-muted);
+    color: var(--text);
     font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
 .timeline-economy {

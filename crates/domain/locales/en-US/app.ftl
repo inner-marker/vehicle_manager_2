@@ -2485,3 +2485,8 @@ users-link-not-sent = The link couldn't be sent: email is off, one was sent less
 new-user-title = Create your password
 new-user-subtitle = Choose a password for your account. Then you're signed in.
 new-user-link-wrong = This link has been used or has expired. Ask your Admin to send another.
+
+# Charts (phase-6.md 5c)
+fuel-chart-last = { $value } last
+fuel-chart-best = { $value } best
+fuel-chart-gap = Not counted (a missed fill-up or a missing reading)

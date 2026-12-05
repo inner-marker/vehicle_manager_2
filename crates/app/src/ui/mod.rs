@@ -18,6 +18,7 @@
 
 mod account;
 pub(crate) mod auth;
+pub(crate) mod chart;
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
 pub(crate) mod desktop_window;
 mod device_memory;
