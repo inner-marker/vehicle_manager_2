@@ -924,6 +924,19 @@ pub(crate) async fn vehicle_fuel(asset: AssetId) -> ServerFnResult<domain::api::
     read!(reader => ::server::fuel::summary(&reader.assets(), asset).await, api::vehicle_fuel(asset))
 }
 
+/// Household costs in `year` (`api::household_costs`, #092; this year if `None`), in the
+/// device's zone, from the copy on a desktop that has one, offline too.
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn household_costs(
+    year: Option<i32>,
+) -> ServerFnResult<domain::api::ReportOutcome> {
+    let zone = crate::ui::device_zone().await;
+    read!(reader => ::server::reports::household_costs(&reader.assets(), year, &zone).await, api::household_costs(year, zone.clone()))
+}
+
 /// A vehicle's readiness for each of its usages (`api::vehicle_readiness`, #086), in the
 /// device's zone, from the copy on a desktop that has one, offline too.
 ///

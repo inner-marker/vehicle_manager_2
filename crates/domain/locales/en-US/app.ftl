@@ -2490,3 +2490,27 @@ new-user-link-wrong = This link has been used or has expired. Ask your Admin to 
 fuel-chart-last = { $value } last
 fuel-chart-best = { $value } best
 fuel-chart-gap = Not counted (a missed fill-up or a missing reading)
+
+# Reports (phase-6.md 5d)
+reports-costs = Household costs
+reports-years = Year
+reports-show-table = Table
+reports-show-chart = Chart
+reports-vehicle = Vehicle
+reports-fuel = Fuel
+reports-work = Maintenance & repairs
+reports-send-outs = Send-outs
+reports-total = Total
+reports-distance = Distance
+reports-per-mile = Per mile
+reports-per-km = Per km
+reports-per-hour = { $value } / h
+reports-hours = { $value } h
+reports-all = All vehicles
+reports-archived = archived
+reports-other = Also in { $currency }: { $vehicle }, { $amount }
+reports-prices-apart = Purchase and sale prices aren't running costs. Distance comes from each vehicle's odometer (hours for an hour meter); — means there aren't two readings to compare.
+reports-none = No vehicles to report on.
+reports-unavailable = Reports can't be loaded right now.
+reports-chart-label = Running costs by vehicle
+reports-segment = { $category }: { $amount }

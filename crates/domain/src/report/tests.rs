@@ -405,3 +405,61 @@ fn cost_per_mile_kilometer_and_hour() {
         None
     );
 }
+
+#[test]
+fn stored_events_leave_out_what_a_correction_replaces() {
+    let wrong = fuel(1, "2025-05-01", 1_000, 500, usd());
+    let mut right = fuel(2, "2025-05-01", 1_000, 50, usd());
+    right.event.corrects = Some(test_id(1));
+    let stored = [(wrong.id, wrong.event), (right.id, right.event)];
+    let costs = vehicle_costs_of_events(&stored, &meters(), usd());
+    assert_eq!(costs.years[0].home.fuel, 5_000);
+    assert_eq!(costs.years[0].records, 1);
+}
+
+#[test]
+fn household_totals_add_the_home_currency_and_list_others_apart() {
+    let truck = vehicle_costs(
+        &[
+            fuel(1, "2026-01-10", 1_000, 60, usd()),
+            fuel(2, "2026-02-10", 1_300, 20, cad()),
+        ],
+        &meters(),
+        usd(),
+    );
+    let car = vehicle_costs(&[job(3, "2026-03-01", 500, 40, 50)], &meters(), usd());
+    let row = |name: &str, costs: &VehicleCosts| VehicleYear {
+        asset: test_id(TRUCK),
+        name: name.to_owned(),
+        archived: false,
+        dimension: costs.dimension,
+        costs: costs.year(2026).cloned().unwrap(),
+    };
+    let report = HouseholdCosts {
+        year: 2026,
+        years: vec![2026],
+        currency: usd(),
+        vehicles: vec![row("Test truck", &truck), row("Family car", &car)],
+    };
+    assert_eq!(
+        report.total(),
+        Costs {
+            fuel: 6_000,
+            work: 9_000,
+            send_outs: 0
+        }
+    );
+    assert_eq!(
+        report.other(),
+        [(
+            "Test truck",
+            cad(),
+            Costs {
+                fuel: 2_000,
+                ..Costs::default()
+            }
+        )]
+    );
+    assert!(report.vehicles[0].costs.has_costs());
+    assert!(!YearCosts::empty(2026).has_costs());
+}

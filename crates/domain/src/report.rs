@@ -20,6 +20,8 @@
 use serde::{Deserialize, Serialize};
 
 use crate::api::EventView;
+use crate::asset::AssetId;
+use crate::event::{Event, EventId};
 use crate::lifecycle::{LifecycleDetails, Money};
 use crate::location::TimeZone;
 use crate::meter::{EventKind, Meter, MeterDimension, MeterId};
@@ -159,8 +161,7 @@ pub fn local_year(at: UnixMillis, zone: &TimeZone) -> i32 {
 }
 
 /// An event's running cost, if it has one: what for, how much, and in what.
-fn running_cost(view: &EventView) -> Option<(CostCategory, i64, CurrencyCode)> {
-    let event = &view.event;
+fn running_cost(event: &Event) -> Option<(CostCategory, i64, CurrencyCode)> {
     if let Some(fuel) = &event.fuel {
         return fuel
             .cost_minor
@@ -186,15 +187,50 @@ pub fn vehicle_costs(
     meters: &[(MeterId, Meter)],
     home: CurrencyCode,
 ) -> VehicleCosts {
-    let mut counting: Vec<&EventView> = events
+    costs_of(
+        events
+            .iter()
+            .filter(|view| view.corrected_by.is_none())
+            .map(|view| &view.event)
+            .collect(),
+        meters,
+        home,
+    )
+}
+
+/// A vehicle's costs from its stored `events` (as the database lists them: an event that
+/// another one corrects is left out), for the server's reports.
+#[must_use]
+pub fn vehicle_costs_of_events(
+    events: &[(EventId, Event)],
+    meters: &[(MeterId, Meter)],
+    home: CurrencyCode,
+) -> VehicleCosts {
+    let corrected: Vec<EventId> = events
         .iter()
-        .filter(|view| view.corrected_by.is_none())
+        .filter_map(|(_, event)| event.corrects)
         .collect();
-    counting.sort_by_key(|view| view.event.dates.start);
+    costs_of(
+        events
+            .iter()
+            .filter(|(id, _)| !corrected.contains(id))
+            .map(|(_, event)| event)
+            .collect(),
+        meters,
+        home,
+    )
+}
+
+fn costs_of(
+    mut counting: Vec<&Event>,
+    meters: &[(MeterId, Meter)],
+    home: CurrencyCode,
+) -> VehicleCosts {
+    counting.sort_by_key(|event| event.dates.start);
     let meter = distance_meter(meters);
     let mut years: Vec<YearCosts> = Vec::new();
-    for view in &counting {
-        let year = local_year(view.event.dates.start, &view.event.dates.zone);
+    for event in &counting {
+        let year = local_year(event.dates.start, &event.dates.zone);
         let index = years
             .iter()
             .position(|each| each.year == year)
@@ -210,7 +246,7 @@ pub fn vehicle_costs(
             });
         let entry = &mut years[index];
         entry.records += 1;
-        if let Some((category, minor, currency)) = running_cost(view) {
+        if let Some((category, minor, currency)) = running_cost(event) {
             if currency == home {
                 entry.home.add(category, minor);
             } else if let Some((_, costs)) =
@@ -228,13 +264,10 @@ pub fn vehicle_costs(
         .map(|(id, _)| {
             counting
                 .iter()
-                .filter_map(|view| {
-                    view.event.reading(id).map(|value| {
-                        (
-                            local_year(view.event.dates.start, &view.event.dates.zone),
-                            value,
-                        )
-                    })
+                .filter_map(|event| {
+                    event
+                        .reading(id)
+                        .map(|value| (local_year(event.dates.start, &event.dates.zone), value))
                 })
                 .collect()
         })
@@ -273,16 +306,16 @@ fn year_distance(readings: &[(i32, i64)], year: i32) -> Option<i64> {
     Some((last - before).max(0))
 }
 
-fn ownership(counting: &[&EventView], years: &[YearCosts], readings: &[(i32, i64)]) -> Ownership {
+fn ownership(counting: &[&Event], years: &[YearCosts], readings: &[(i32, i64)]) -> Ownership {
     let mut bought = None;
     let mut sold = None;
-    for view in counting {
-        match &view.event.lifecycle {
+    for event in counting {
+        match &event.lifecycle {
             Some(LifecycleDetails::Acquired(acquisition)) => {
-                bought = Some((view.event.dates.start, acquisition.price));
+                bought = Some((event.dates.start, acquisition.price));
             }
             Some(LifecycleDetails::Disposed(disposal)) if !disposal.withdrawn => {
-                sold = Some((view.event.dates.start, disposal.price));
+                sold = Some((event.dates.start, disposal.price));
             }
             _ => {}
         }
@@ -298,6 +331,84 @@ fn ownership(counting: &[&EventView], years: &[YearCosts], readings: &[(i32, i64
             .iter()
             .fold(Costs::default(), |sum, year| sum.plus(&year.home)),
         distance,
+    }
+}
+
+impl YearCosts {
+    /// A year with nothing in it.
+    #[must_use]
+    pub const fn empty(year: i32) -> Self {
+        Self {
+            year,
+            home: Costs {
+                fuel: 0,
+                work: 0,
+                send_outs: 0,
+            },
+            other: Vec::new(),
+            distance: None,
+            records: 0,
+        }
+    }
+
+    /// Whether it has any running costs, in any currency.
+    #[must_use]
+    pub fn has_costs(&self) -> bool {
+        !self.home.is_empty() || self.other.iter().any(|(_, costs)| !costs.is_empty())
+    }
+}
+
+/// One vehicle's line in Household costs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VehicleYear {
+    /// The vehicle.
+    pub asset: AssetId,
+    /// Its name.
+    pub name: String,
+    /// Whether it's archived (retired or disposed): it's listed only in years with costs.
+    pub archived: bool,
+    /// What its distance is measured in, if it has a meter for it.
+    pub dimension: Option<MeterDimension>,
+    /// The year's costs (empty if it had none).
+    pub costs: YearCosts,
+}
+
+/// Household costs: each vehicle the person can see, in one year (#092).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HouseholdCosts {
+    /// The year shown.
+    pub year: i32,
+    /// The years there's anything to show (and this one), newest first.
+    pub years: Vec<i32>,
+    /// The person's currency: the one totalled.
+    pub currency: CurrencyCode,
+    /// The vehicles, by group, then name.
+    pub vehicles: Vec<VehicleYear>,
+}
+
+impl HouseholdCosts {
+    /// Every vehicle's running costs in the person's currency, together.
+    #[must_use]
+    pub fn total(&self) -> Costs {
+        self.vehicles.iter().fold(Costs::default(), |sum, vehicle| {
+            sum.plus(&vehicle.costs.home)
+        })
+    }
+
+    /// The other currencies' costs: each vehicle with any, with them.
+    #[must_use]
+    pub fn other(&self) -> Vec<(&str, CurrencyCode, Costs)> {
+        self.vehicles
+            .iter()
+            .flat_map(|vehicle| {
+                vehicle
+                    .costs
+                    .other
+                    .iter()
+                    .filter(|(_, costs)| !costs.is_empty())
+                    .map(|(currency, costs)| (vehicle.name.as_str(), *currency, *costs))
+            })
+            .collect()
     }
 }
 

@@ -4148,4 +4148,48 @@ define_messages! {
     FUEL_CHART_BEST => "fuel-chart-best",
     /// Hovering a gap in the chart: a stretch that doesn't count.
     FUEL_CHART_GAP => "fuel-chart-gap",
+    /// The Reports screen's Household costs heading.
+    REPORTS_COSTS => "reports-costs",
+    /// The year chips' group label (for screen readers).
+    REPORTS_YEARS => "reports-years",
+    /// The Household costs toggle: show the table.
+    REPORTS_SHOW_TABLE => "reports-show-table",
+    /// The Household costs toggle: show the chart.
+    REPORTS_SHOW_CHART => "reports-show-chart",
+    /// Household costs' column: the vehicle.
+    REPORTS_VEHICLE => "reports-vehicle",
+    /// A running cost: fuel.
+    REPORTS_FUEL => "reports-fuel",
+    /// A running cost: maintenance and repairs (parts and labor).
+    REPORTS_WORK => "reports-work",
+    /// A running cost: send-outs.
+    REPORTS_SEND_OUTS => "reports-send-outs",
+    /// Household costs' column: the total.
+    REPORTS_TOTAL => "reports-total",
+    /// Household costs' column: the distance (or hours) in the year.
+    REPORTS_DISTANCE => "reports-distance",
+    /// Household costs' column: running cost per mile.
+    REPORTS_PER_MILE => "reports-per-mile",
+    /// Household costs' column: running cost per kilometer.
+    REPORTS_PER_KM => "reports-per-km",
+    /// A running cost per hour, for an hour meter. $value (text): the amount.
+    REPORTS_PER_HOUR => "reports-per-hour",
+    /// Hours run in the year. $value (text): the hours.
+    REPORTS_HOURS => "reports-hours",
+    /// Household costs' totals row.
+    REPORTS_ALL => "reports-all",
+    /// Beside an archived (retired or disposed) vehicle's name.
+    REPORTS_ARCHIVED => "reports-archived",
+    /// Costs in another currency, on their own line. $currency (text): its code; $vehicle (text): the vehicle; $amount (text): the total.
+    REPORTS_OTHER => "reports-other",
+    /// Household costs' note under the table.
+    REPORTS_PRICES_APART => "reports-prices-apart",
+    /// Household costs with no vehicles.
+    REPORTS_NONE => "reports-none",
+    /// Household costs couldn't be loaded.
+    REPORTS_UNAVAILABLE => "reports-unavailable",
+    /// The Household costs chart's description (for screen readers).
+    REPORTS_CHART_LABEL => "reports-chart-label",
+    /// Hovering a bar's part. $category (text): fuel, …; $amount (text): the amount.
+    REPORTS_SEGMENT => "reports-segment",
 }

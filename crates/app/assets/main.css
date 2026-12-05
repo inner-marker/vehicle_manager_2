@@ -28,6 +28,8 @@
     --panel: #171a20;
     --divider: #4a535e;
     --urgent-bg: #3a1618;
+    --cost-work: #2fa37a;
+    --cost-send-outs: #e5739f;
     color-scheme: dark;
 }
 
@@ -49,6 +51,8 @@
     --panel: #eceef1;
     --divider: #b8bec7;
     --urgent-bg: #fde4e4;
+    --cost-work: #127a55;
+    --cost-send-outs: #c43c7a;
     color-scheme: light;
 }
 
@@ -71,6 +75,8 @@
         --panel: #171a20;
         --divider: #4a535e;
         --urgent-bg: #3a1618;
+    --cost-work: #2fa37a;
+    --cost-send-outs: #e5739f;
         color-scheme: dark;
     }
 }
@@ -6099,4 +6105,141 @@ button.main-star:disabled {
 
 .in-service-row {
     align-items: flex-end;
+}
+
+/* ---------- Reports (phase-6.md 5d; decision #092) ---------- */
+
+.report {
+    display: grid;
+    gap: 12px;
+}
+
+.report-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.report-scroll {
+    overflow-x: auto;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-table th,
+.report-table td {
+    padding: 6px 8px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.report-table thead th {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.report-table tbody th {
+    font-weight: 400;
+}
+
+.report-table .number {
+    text-align: right;
+}
+
+.report-table .report-total,
+.report-table tfoot th,
+.report-table tfoot td {
+    font-weight: 700;
+}
+
+.report-table tfoot th,
+.report-table tfoot td {
+    border-top: 2px solid var(--divider);
+}
+
+.report-archived {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.report-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.report-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.report-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.report-bars {
+    display: grid;
+    gap: 8px;
+}
+
+.report-bar-row {
+    display: grid;
+    grid-template-columns: minmax(6rem, 10rem) 1fr auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.report-bar-label {
+    overflow: hidden;
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.report-bar-track {
+    display: flex;
+    gap: 2px;
+    height: 16px;
+    border-radius: 0 4px 4px 0;
+    background: var(--surface-raised);
+}
+
+.report-bar-part {
+    height: 16px;
+}
+
+.report-bar-part:last-child {
+    border-radius: 0 4px 4px 0;
+}
+
+.report-bar-value {
+    color: var(--text);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.cost-fuel {
+    background: var(--accent);
+}
+
+.cost-work {
+    background: var(--cost-work);
+}
+
+.cost-send-outs {
+    background: var(--cost-send-outs);
 }
