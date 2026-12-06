@@ -235,3 +235,60 @@
 **Milestone 4 also checks, in the automated tests:** renaming's rules (taken in other capitals, a bad username, nothing to write, sessions going on, the old username refused, a person's own only when allowed); every built-in role's permissions in every mode as before; custom roles' checks, a Chauffeur and an Apprentice in each mode, on a group and a vehicle, a change reaching its holders and a removal taking its grants, on the server and the desktop's copy; the PIN's rule, setting, using, clearing, and wrong PINs locking Admin mode and sign-in; the rate limits (a burst then the steady rate, sign-in 10 a minute per client with `Retry-After`, pages never counted); lockouts doubling to a day and starting over, kept across a restart, and forgotten after a day; the `auth-failure` line's fixed form (a username with a line break can't fake one); email's settings (the password only from its file, never in debug output, each wrong setting); addresses unique ignoring case and who may set whose; reset and new-user links (once, expiry, replacing, one a minute, a reset link not taken as a new-user link, wrong links locking the device, no email for an unknown name or address); no names choice, custom roles, PINs, lockouts, addresses, or links in any older release's database.
 
 **Not by hand:** the 300-a-minute API limit and its 429 (the tests cover it; a person can't make that many requests); fail2ban and running on the internet (`docs/deploying-internet.md`, for a public server, which this project doesn't run); an older desktop against the new server (API versions; the tests cover it).
+
+## Milestone 5: Reports
+
+**Before this section:** add a vehicle **`Report van`** (a car, with its odometer in miles), and log these as `admin` (Admin mode) on the **Mac browser**, each with the date typed. The figures below are worked out from them. The person's units are miles, US gallons, mpg, and US dollars. Run it before 10 January 2027 (the 12-month view must still reach back to the first fill-up).
+
+| Date | Record | Odometer | Details |
+|---|---|---|---|
+| 1 Dec 2025 | Reading | 10,000 | |
+| 10 Jan 2026 | Fuel-up, full | 10,100 | 10 gal, $40.00 |
+| 10 Mar 2026 | Fuel-up, full | 10,400 | 12 gal, $54.00 |
+| 20 Mar 2026 | Maintenance | 10,450 | Task **Oil change**: part **Oil filter**, part number `PF-48`, quantity 1, $15.00; labor $45.00. Notes: `Drain plug washer replaced` |
+| 5 Apr 2026 | Fuel-up, full | 10,700 | 8 gal, **CA$**50.00 (currency CAD) |
+
+So for **2026**: fuel $94.00, maintenance & repairs $60.00, send-outs $0.00, total **$154.00**; distance **700 mi** (10,700 less 10,000, the last reading before 2026); per mile **$0.22**; **4** records; CA$50.00 apart. For **2025**: one record, no distance (one reading alone). Prices: $4.000 and $4.500 a gallon, average **$4.273** ($94 over 22 gal). Economy: 300 mi on 12 gal (25.0 mpg), then 300 mi on 8 gal (37.5 mpg): **30.0 mpg** for 2026 over 2 stretches.
+
+**Intended behavior:**
+- **Better charts:** the Fuel tab's economy chart has a value axis in round steps with its unit (mpg), months along the bottom, the average as a bold labelled line, the last and best stretches labelled, and a skipped stretch's slot explaining itself on hover; each band bar sits on a track with its figure and stretches at its end.
+- **Reports** opens on **Household costs**: year chips, **Table** and **Chart** (remembered on each device); a row per vehicle the person can see (fuel, maintenance & repairs, send-outs, total, distance, per mile, or per hour for an hour meter; — without two readings), **All vehicles**, other currencies on their own lines, never converted. The chart: a stacked bar per vehicle with its total.
+- **A vehicle's reports** (its name in Household costs): **Costs** (columns by year, this year "so far"; Ownership; the table by year), **Fuel trends** (12 months, 2 years, or all: price per gallon, spend by month with empty months, economy by year), and **Service history** (a period, Include ticks, **Print**: a clean black-on-white page, or Save as PDF).
+- **The test server's icon** is orange; the household's own server's stays blue.
+- Everything works on the **desktop offline**, from its copy.
+
+| Done | # | Step | Expected result |
+|---|---|---|---|
+| [ ] | 5.1 | **Mac browser**: `Test truck` → **Fuel** tab | The chart's axis shows round steps with **mpg** above it, month names along the bottom, "average …" in bold on its line, and the latest stretch labelled "… last" (and the best "… best", if it isn't the latest). Hovering a shaded slot: "Not counted (a missed fill-up or a missing reading)", if there is one. Each band bar has its figure and stretches at the end. |
+| [ ] | 5.2 | Switch the theme to light, then back | The chart and bars are readable in both: grey axis text, blue line and bars. |
+| [ ] | 5.3 | **Reports** (the main menu) | **HOUSEHOLD COSTS**, the current year's chip chosen, **Table** chosen; a row per vehicle with a total, distance, and per mile (or —); **All vehicles** at the bottom; "Purchase and sale prices aren't running costs…" below. |
+| [ ] | 5.4 | The **2026** chip; find `Report van` | Fuel **$94.00**, Maintenance & repairs **$60.00**, Send-outs **$0.00**, Total **$154.00**, Distance **700 mi**, Per mile **$0.22**. Below the table: "Also in CAD: Report van, CA$50.00". |
+| [ ] | 5.5 | The **2025** chip | `Report van`: $0.00 everywhere, Distance **—**, Per mile **—**. |
+| [ ] | 5.6 | **Chart** (2026) | A bar per vehicle on a track, its parts blue (fuel), green (maintenance & repairs), pink (send-outs) with a thin gap between, a legend above, the total at each bar's end. Hovering the van's green part: "Maintenance & repairs: $60.00". |
+| [ ] | 5.7 | Refresh the page; then open Reports on the **phone** | The Mac shows the **chart** again (remembered on this device); the phone shows the **table** (its own choice). |
+| [ ] | 5.8 | **Mac**: click `Report van` | "Reports · Report van" in the top bar; **← Household costs**, the vehicle picker on Report van, and **Costs** chosen of Costs, Fuel trends, Service history. |
+| [ ] | 5.9 | Look at the columns | Two columns, 2025 (no bar; $0.00 on top) and **2026 (so far)** with **$154.00** on top, blue below green; a $ axis in round steps from $0; a legend. |
+| [ ] | 5.10 | **Ownership** | Bought **—**, Running costs since **$154.00**, Sold **—**, Distance recorded **700 mi**, Running cost per mile **$0.22**; "The purchase price isn't a running cost, so it isn't included." |
+| [ ] | 5.11 | The table under it | 2026 (so far): $94.00, $60.00, $0.00, $154.00, 700 mi, $0.22, **4** records; 2025: $0.00 … —, —, **1** record. "Also in CAD in 2026: CA$50.00". |
+| [ ] | 5.12 | The vehicle picker → `Test truck` | The truck's Costs; the picker and chips stay. Pick `Report van` again. |
+| [ ] | 5.13 | **Fuel trends** (12 months) | **PRICE PER GAL**: two dots ($4.000 in January, $4.500 in March) joined, "average 4.273" on its line, "4.500 last"; "$/gal" above the axis. "1 fill-up in another currency isn't in the price or the spend (never converted)." |
+| [ ] | 5.14 | **SPEND BY MONTH**: hover January, then February | Columns for each month in the period; January: "Jan 2026: $40.00 · 10.00 gal · 1 fill-up"; February: "$0.00 · … · 0 fill-ups" (an empty month still has its slot). |
+| [ ] | 5.15 | **Show as a table** | Each month, newest first: Month, Spend, Volume, Fill-ups; March $54.00, February $0.00, January $40.00. |
+| [ ] | 5.16 | **ECONOMY BY YEAR (MPG)**; then **2 years** and **All time** | 2026: **30.0 mpg · 2 stretches**. With **2 years** the spend chart reaches back two years (empty months before January 2026); with **All time** it starts at the first fill-up, January 2026. |
+| [ ] | 5.17 | **Service history** | "Service history: Report van" with its details; **All time** chosen; Costs, Parts, Notes ticked, Fuel-ups not. One record: its date (20 March 2026, in your date format) · Maintenance · the odometer at 10,450 mi; **Oil change** with "Oil filter · PF-48 · × 1", the cost $60.00, the note "Drain plug washer replaced". **TOTALS**: 1 record; Fuel $0.00, Maintenance & repairs $60.00, Send-outs $0.00, Total $60.00. |
+| [ ] | 5.18 | Tick **Fuel-ups** | Four records, oldest first (the reading isn't one); the CA$ fill-up shows CA$50.00. Totals: 4 records, Fuel $94.00, Total $154.00; "Also in CAD: CA$50.00". |
+| [ ] | 5.19 | Untick **Costs**, **Parts**, **Notes** | No costs, no part lines, no note; Totals only "4 records". Tick them again. |
+| [ ] | 5.20 | The year picker → **2025**; then **Custom dates** from 1 Mar 2026 to 31 Mar 2026 | 2025: "No records in this period." March: the 10 Mar fill-up and the 20 Mar job only. Back to **All time**. |
+| [ ] | 5.21 | **Print** | The print dialog. Its preview: white page, black text; no sidebar, top bar, picker, chips, ticks, or Print button; the van's details at the top, the records, the totals; a record not split across pages. |
+| [ ] | 5.22 | In the dialog: **Save as PDF** (Chrome: Destination; Safari: PDF ▾); open the PDF | The same pages as the preview; page numbers in the footer if the dialog's "Headers and footers" is on. |
+| [ ] | 5.23 | **Phone**: the van's Service history → **Print** (Safari: Share → Print) | The print preview is the clean page too. |
+| [ ] | 5.24 | **Desktop app**: Tailscale **off** (offline); Reports | Household costs from the copy: the van's 2026 row as in 5.4. |
+| [ ] | 5.25 | Offline: Report van → Costs, Fuel trends, Service history | The same figures as 5.9 to 5.18. |
+| [ ] | 5.26 | Offline: Service history → **Print** | The Mac's print dialog opens (from the app window), with the clean page; **PDF ▾ → Save as PDF** saves it. Tailscale on. |
+| [ ] | 5.27 | **Mac browser**: a new tab on the **test server** (`https://…:8443`); wait for the page to load | The tab's icon is the gauge on an **orange** tile (reload once if the browser showed the blue one from before). |
+| [ ] | 5.28 | A tab on the household's **own** server (`https://…`, no `:8443`) | The **blue** icon. |
+| [ ] | 5.29 | **Phone**, the test server in Safari: Share → **Add to Home Screen** | The home-screen icon is orange. Remove it afterwards. |
+
+**Milestone 5 also checks, in the automated tests:** running costs by year and category with other currencies apart, an event's local year, corrections, the first year with readings, Ownership with a withdrawn sale, the meter chosen (odometer, else hours, never a trip meter), cost per mile, km, and hour; Household costs on the server (who sees what, rows by group then name, totals, the years offered, archived vehicles only with costs); the chart pieces (round axis steps, tick text, a label moving off the average's, month labels thinned); the columns' scale; fill prices in each volume unit, months with no fill-ups, economy by year; the service history's list, periods, and Include ticks; the test server's icons, and the orange PNGs matching their SVG.
+
+**Not by hand:** a household with hour meters, send-outs, and several currencies at once (the tests cover each; the van has one of each kind that matters); printing on Windows or Linux (the desktop app is built for the Mac).
