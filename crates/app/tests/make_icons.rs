@@ -1,7 +1,8 @@
-//! Makes the app icon's PNGs from its master SVG (phase-3.md 1a), and checks they're current.
+//! Makes the app icon's PNGs from its master SVG (phase-3.md 1a), and the test server's orange
+//! icon's from `icon-test.svg` (phase-6.md 5h), and checks they're current.
 //!
-//! The PNGs are committed, so builds need no SVG renderer. After changing
-//! `assets/app-icon/icon.svg`, write them again with:
+//! The PNGs are committed, so builds need no SVG renderer. After changing either SVG, write
+//! them again with:
 //!
 //! ```text
 //! cargo test -p app --test make_icons -- --ignored
@@ -13,13 +14,20 @@ use std::path::{Path, PathBuf};
 /// web app manifest (192, 512), and the desktop window and bundle (64, 128, 256, 512).
 const SIZES: [u32; 8] = [16, 32, 64, 128, 180, 192, 256, 512];
 
+/// The test server's icon is only on web pages: the browser tab (32) and the home screen (180).
+const TEST_SIZES: [u32; 2] = [32, 180];
+
+/// Each icon: its master's name (without `.svg`) and the sizes made from it.
+const ICONS: [(&str, &[u32]); 2] = [("icon", &SIZES), ("icon-test", &TEST_SIZES)];
+
 fn icon_folder() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/app-icon")
 }
 
-/// The master SVG drawn at `size` × `size`, as a PNG (`None` if it can't be read or drawn).
-fn render(size: u32) -> Option<Vec<u8>> {
-    let svg = std::fs::read(icon_folder().join("icon.svg")).ok()?;
+/// The master SVG `name` drawn at `size` × `size`, as a PNG (`None` if it can't be read or
+/// drawn).
+fn render(name: &str, size: u32) -> Option<Vec<u8>> {
+    let svg = std::fs::read(icon_folder().join(format!("{name}.svg"))).ok()?;
     let tree = resvg::usvg::Tree::from_data(&svg, &resvg::usvg::Options::default()).ok()?;
     let mut pixmap = resvg::tiny_skia::Pixmap::new(size, size)?;
     #[expect(
@@ -35,16 +43,18 @@ fn render(size: u32) -> Option<Vec<u8>> {
     pixmap.encode_png().ok()
 }
 
-fn png_path(size: u32) -> PathBuf {
-    icon_folder().join(format!("icon-{size}.png"))
+fn png_path(name: &str, size: u32) -> PathBuf {
+    icon_folder().join(format!("{name}-{size}.png"))
 }
 
 #[test]
-#[ignore = "writes the icon PNGs; run after changing icon.svg"]
+#[ignore = "writes the icon PNGs; run after changing icon.svg or icon-test.svg"]
 fn write_icon_pngs() {
-    for size in SIZES {
-        let png = render(size).expect("the master SVG draws");
-        std::fs::write(png_path(size), png).expect("writing a PNG");
+    for (name, sizes) in ICONS {
+        for size in sizes {
+            let png = render(name, *size).expect("the master SVG draws");
+            std::fs::write(png_path(name, *size), png).expect("writing a PNG");
+        }
     }
 }
 
@@ -53,26 +63,28 @@ const TOLERANCE: u8 = 3;
 
 #[test]
 fn the_committed_pngs_match_the_svg() {
-    for size in SIZES {
-        let committed = std::fs::read(png_path(size))
-            .ok()
-            .and_then(|bytes| resvg::tiny_skia::Pixmap::decode_png(&bytes).ok());
-        let fresh = render(size).expect("the master SVG draws");
-        let fresh = resvg::tiny_skia::Pixmap::decode_png(&fresh).expect("decoding");
-        let matches = committed.is_some_and(|committed| {
-            committed.width() == size
-                && committed.height() == size
-                && committed
-                    .data()
-                    .iter()
-                    .zip(fresh.data())
-                    .all(|(old, new)| old.abs_diff(*new) <= TOLERANCE)
-        });
-        assert!(
-            matches,
-            "assets/app-icon/icon-{size}.png is missing or out of date with icon.svg; \
-             run `cargo test -p app --test make_icons -- --ignored`"
-        );
+    for (name, sizes) in ICONS {
+        for size in sizes.iter().copied() {
+            let committed = std::fs::read(png_path(name, size))
+                .ok()
+                .and_then(|bytes| resvg::tiny_skia::Pixmap::decode_png(&bytes).ok());
+            let fresh = render(name, size).expect("the master SVG draws");
+            let fresh = resvg::tiny_skia::Pixmap::decode_png(&fresh).expect("decoding");
+            let matches = committed.is_some_and(|committed| {
+                committed.width() == size
+                    && committed.height() == size
+                    && committed
+                        .data()
+                        .iter()
+                        .zip(fresh.data())
+                        .all(|(old, new)| old.abs_diff(*new) <= TOLERANCE)
+            });
+            assert!(
+                matches,
+                "assets/app-icon/{name}-{size}.png is missing or out of date with {name}.svg; \
+                 run `cargo test -p app --test make_icons -- --ignored`"
+            );
+        }
     }
 }
 
