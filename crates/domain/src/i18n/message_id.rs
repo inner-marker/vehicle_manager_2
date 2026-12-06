@@ -4258,4 +4258,34 @@ define_messages! {
     REPORTS_NO_ECONOMY => "reports-no-economy",
     /// Fuel trends' note on fill-ups in another currency. $count (number).
     REPORTS_FUEL_OTHER => "reports-fuel-other",
+    /// Service history: the year picker's first choice.
+    REPORTS_A_YEAR => "reports-a-year",
+    /// Service history: from one date to another.
+    REPORTS_CUSTOM_DATES => "reports-custom-dates",
+    /// Service history's custom dates: the first day.
+    REPORTS_FROM => "reports-from",
+    /// Service history's custom dates: the last day.
+    REPORTS_TO => "reports-to",
+    /// Service history: what the page includes.
+    REPORTS_INCLUDE => "reports-include",
+    /// Service history: include costs.
+    REPORTS_COSTS_TICK => "reports-costs-tick",
+    /// Service history: include parts.
+    REPORTS_PARTS_TICK => "reports-parts-tick",
+    /// Service history: include fuel-ups.
+    REPORTS_FUEL_TICK => "reports-fuel-tick",
+    /// Service history: include notes.
+    REPORTS_NOTES_TICK => "reports-notes-tick",
+    /// Service history: print it, or save it as a PDF.
+    REPORTS_PRINT => "reports-print",
+    /// Service history with nothing to list.
+    REPORTS_NO_HISTORY => "reports-no-history",
+    /// Service history's totals.
+    REPORTS_TOTALS => "reports-totals",
+    /// Service history: how many records. $count (number).
+    REPORTS_RECORD_COUNT => "reports-record-count",
+    /// Service history's totals in another currency. $currency (text): its code; $amount (text): the total.
+    REPORTS_OTHER_TOTAL => "reports-other-total",
+    /// The printed history's heading. $vehicle (text): its name.
+    REPORTS_HISTORY_OF => "reports-history-of",
 }

@@ -165,11 +165,11 @@ pub(super) fn VehicleReports(asset: AssetId, report: Report) -> Element {
     let list = vehicles.read().clone().unwrap_or_default();
     rsx! {
         section { class: "report",
-            div { class: "report-head",
+            div { class: "report-head no-print",
                 Link { class: "link-button", to: Route::Reports {}, {tr(messages::REPORTS_BACK)} }
                 VehiclePicker { asset, report, vehicles: list }
             }
-            div { class: "filter-chips", role: "group",
+            div { class: "filter-chips no-print", role: "group",
                 for each in Report::ALL {
                     Link {
                         key: "{each.slug()}",
@@ -183,9 +183,7 @@ pub(super) fn VehicleReports(asset: AssetId, report: Report) -> Element {
             match report {
                 Report::Costs => rsx! { CostsReport { asset, units: units() } },
                 Report::FuelTrends => rsx! { super::fuel::FuelTrendsReport { asset, units: units() } },
-                Report::History => rsx! {
-                    p { class: "placeholder", {tr(messages::PLACEHOLDER_COMING_SOON)} }
-                },
+                Report::History => rsx! { super::history::HistoryReport { asset, units: units() } },
             }
         }
     }

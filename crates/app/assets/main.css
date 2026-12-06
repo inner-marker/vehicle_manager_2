@@ -6319,3 +6319,137 @@ button.main-star:disabled {
     fill: var(--surface-raised);
     fill-opacity: 0.4;
 }
+
+/* Service history (phase-6.md 5g) */
+
+.report-controls {
+    display: grid;
+    gap: 8px;
+}
+
+.report-dates,
+.report-ticks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.report-dates label {
+    display: grid;
+    gap: 4px;
+    font-size: 0.85rem;
+}
+
+.report-tick {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.report-history {
+    display: grid;
+    gap: 12px;
+}
+
+.history-vehicle h2 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+}
+
+.history-vehicle p {
+    margin: 0;
+}
+
+.history-entry {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.history-head {
+    margin: 0 0 4px;
+    font-size: 1rem;
+}
+
+.history-entry p,
+.history-tasks {
+    margin: 4px 0;
+}
+
+.history-tasks,
+.history-parts {
+    padding-left: 1.25rem;
+}
+
+.history-parts {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.history-note {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    white-space: pre-wrap;
+}
+
+.history-cost {
+    font-variant-numeric: tabular-nums;
+}
+
+.history-totals {
+    padding-top: 10px;
+    border-top: 2px solid var(--divider);
+}
+
+/* Printing (phase-6.md 5g): only the page's content, black on white; the app's chrome and a
+   report's controls are left out; a record isn't split across pages where it fits on one.
+   The browser adds page numbers in its headers and footers where it offers them. */
+@page {
+    margin: 15mm;
+}
+
+@media print {
+    .app,
+    .app[data-theme] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-raised: #eeeeee;
+        --text: #000000;
+        --text-muted: #444444;
+        --border: #bbbbbb;
+        --divider: #888888;
+        --accent: #1f6fd1;
+        min-height: 0;
+        background: #ffffff;
+        color: #000000;
+        color-scheme: light;
+    }
+
+    .sidebar,
+    .scrim,
+    .topbar-stack,
+    .bottom-tabs,
+    .fab,
+    .no-print {
+        display: none !important;
+    }
+
+    .shell,
+    .main {
+        display: block;
+        min-height: 0;
+    }
+
+    .content {
+        padding: 0;
+    }
+
+    .history-entry,
+    .history-totals {
+        break-inside: avoid;
+    }
+
+    .history-head {
+        break-after: avoid;
+    }
+}

@@ -536,3 +536,64 @@ fn fuel_trends_have_every_month_and_leave_other_currencies_apart() {
             .is_empty()
     );
 }
+
+#[test]
+fn the_service_history_lists_work_and_lifecycle_and_fuel_only_if_asked() {
+    let mut wrong = job(3, "2026-02-01", 1_100, 999, 0);
+    wrong.corrected_by = Some(test_id(4));
+    let events = [
+        reading(1, "2026-01-05", 1_000),
+        fuel(2, "2026-01-10", 1_050, 60, usd()),
+        wrong,
+        job(4, "2026-02-01", 1_100, 40, 50),
+        lifecycle(
+            5,
+            "2026-03-01",
+            LifecycleDetails::Returned(Return {
+                sent_out: test_id(99),
+                cost: Some(money(300)),
+            }),
+        ),
+        job(6, "2025-06-01", 500, 10, 0),
+        fuel(7, "2026-03-10", 1_200, 30, cad()),
+    ];
+    let ids = |listed: &[&EventView]| listed.iter().map(|view| view.id).collect::<Vec<_>>();
+    let all = service_history(&events, None, None, false);
+    assert_eq!(
+        ids(&all),
+        [test_id(6), test_id(4), test_id(5)],
+        "oldest first; no readings or fuel-ups; the correction instead of what it corrects"
+    );
+    let year = service_history(
+        &events,
+        Some(on("2026-01-01")),
+        Some(on("2026-12-31")),
+        true,
+    );
+    assert_eq!(
+        ids(&year),
+        [test_id(2), test_id(4), test_id(5), test_id(7)],
+        "2026 only, with fuel-ups"
+    );
+    let (home, other) = history_totals(&year, usd());
+    assert_eq!(
+        home,
+        Costs {
+            fuel: 6_000,
+            work: 9_000,
+            send_outs: 30_000
+        }
+    );
+    assert_eq!(
+        other,
+        [(
+            cad(),
+            Costs {
+                fuel: 3_000,
+                ..Costs::default()
+            }
+        )]
+    );
+    let (none, _) = history_totals(&all[..1], usd());
+    assert_eq!(none.work, 1_000);
+}

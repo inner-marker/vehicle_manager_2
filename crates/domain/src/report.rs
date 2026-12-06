@@ -551,6 +551,70 @@ pub fn fuel_trends(
     trends
 }
 
+/// The records in a vehicle's service history from its `events`, oldest first: maintenance,
+/// repairs, and its lifecycle (acquired, sent out, returned, disposed), with fuel-ups only if
+/// `fuel`; never readings alone. Only those from `from` to `to` (inclusive), when given. An
+/// event that has been corrected is left out, and its correction is listed instead.
+#[must_use]
+pub fn service_history(
+    events: &[EventView],
+    from: Option<UnixMillis>,
+    to: Option<UnixMillis>,
+    fuel: bool,
+) -> Vec<&EventView> {
+    let mut listed: Vec<&EventView> = events
+        .iter()
+        .filter(|view| view.corrected_by.is_none())
+        .filter(|view| match view.event.kind {
+            EventKind::Reading => false,
+            EventKind::Fuel => fuel,
+            EventKind::Maintenance
+            | EventKind::Repair
+            | EventKind::Acquired
+            | EventKind::SentOut
+            | EventKind::Returned
+            | EventKind::Disposed => true,
+        })
+        .filter(|view| from.is_none_or(|from| view.event.dates.start >= from))
+        .filter(|view| to.is_none_or(|to| view.event.dates.start <= to))
+        .collect();
+    listed.sort_by_key(|view| view.event.dates.start);
+    listed
+}
+
+/// The running costs of `listed` records: in `home` by category, and each other currency on
+/// its own.
+#[must_use]
+pub fn history_totals(
+    listed: &[&EventView],
+    home: CurrencyCode,
+) -> (Costs, Vec<(CurrencyCode, Costs)>) {
+    let mut totals = Costs::default();
+    let mut other: Vec<(CurrencyCode, Costs)> = Vec::new();
+    for view in listed {
+        let Some((category, minor, currency)) = running_cost(&view.event) else {
+            continue;
+        };
+        if currency == home {
+            totals.add(category, minor);
+        } else if let Some((_, costs)) = other.iter_mut().find(|(code, _)| *code == currency) {
+            costs.add(category, minor);
+        } else {
+            let mut costs = Costs::default();
+            costs.add(category, minor);
+            other.push((currency, costs));
+        }
+    }
+    (totals, other)
+}
+
+/// An event's running cost, if it has one: what for, how much, and in what (for the service
+/// history's lines).
+#[must_use]
+pub fn event_cost(event: &Event) -> Option<(CostCategory, i64, CurrencyCode)> {
+    running_cost(event)
+}
+
 /// `minor` over `distance` (stored: meters, or seconds), per mile or kilometer as `unit` says,
 /// or per hour for an hour meter; rounded to the minor unit. `None` without a distance.
 #[must_use]

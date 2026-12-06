@@ -2557,3 +2557,23 @@ reports-fuel-other = { $count ->
     [one] 1 fill-up in another currency isn't in the price or the spend (never converted).
    *[other] { $count } fill-ups in other currencies aren't in the price or the spend (never converted).
 }
+
+# Service history (phase-6.md 5g)
+reports-a-year = A year…
+reports-custom-dates = Custom dates
+reports-from = From
+reports-to = To
+reports-include = Include
+reports-costs-tick = Costs
+reports-parts-tick = Parts
+reports-fuel-tick = Fuel-ups
+reports-notes-tick = Notes
+reports-print = Print
+reports-no-history = No records in this period.
+reports-totals = Totals
+reports-record-count = { $count ->
+    [one] 1 record
+   *[other] { $count } records
+}
+reports-other-total = Also in { $currency }: { $amount }
+reports-history-of = Service history: { $vehicle }
