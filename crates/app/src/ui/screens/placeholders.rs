@@ -21,12 +21,6 @@ pub(crate) fn Timeline() -> Element {
     rsx! { ComingSoon {} }
 }
 
-/// History reports and exports (post-MVP).
-#[component]
-pub(crate) fn Reports() -> Element {
-    rsx! { ComingSoon {} }
-}
-
 /// No screen at this address.
 #[component]
 pub(crate) fn NotFound(segments: Vec<String>) -> Element {

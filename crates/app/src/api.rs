@@ -15,8 +15,8 @@ use domain::api::{
     AssetsOutcome, AttachmentsOutcome, ChangePasswordOutcome, CheckSetupCodeOutcome,
     DevicesOutcome, DocumentsOutcome, DueOutcome, EventsOutcome, FleetOutcome, FuelOutcome,
     Handshake, InboxOutcome, MarkMessage, PlacesOutcome, Pong, PreferencesOutcome,
-    ReadinessOutcome, RecoveryOutcome, ReferencesOutcome, ScheduleOutcome, SessionState,
-    SetupOutcome, SignInOutcome, SquawksOutcome, SwitchModeOutcome, TemplatesOutcome,
+    ReadinessOutcome, RecoveryOutcome, ReferencesOutcome, ReportOutcome, ScheduleOutcome,
+    SessionState, SetupOutcome, SignInOutcome, SquawksOutcome, SwitchModeOutcome, TemplatesOutcome,
     UserAdminOutcome,
 };
 use domain::secret::Secret;
@@ -816,6 +816,23 @@ pub(crate) async fn vehicle_fuel(asset: domain::asset::AssetId) -> ServerFnResul
         server_side::with_fuel(async |context| ::server::fuel::summary(&context, asset).await)
             .await,
     )
+}
+
+/// Household costs: each vehicle's running costs in `year` (this year in `zone` if `None`),
+/// for the vehicles the person can see (#092).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are [`ReportOutcome`] values.
+#[post("/api/v1/reports/costs")]
+pub(crate) async fn household_costs(
+    year: Option<i32>,
+    zone: domain::location::TimeZone,
+) -> ServerFnResult<ReportOutcome> {
+    Ok(server_side::with_report(async |context| {
+        ::server::reports::household_costs(&context, year, &zone).await
+    })
+    .await)
 }
 
 /// Due & squawks: what comes due and the open squawks across the person's vehicles, in their
@@ -2936,6 +2953,21 @@ mod server_side {
             signed_in(),
         ) else {
             return domain::api::FuelOutcome::Unavailable;
+        };
+        action(assets_context(database, database_id, &user)).await
+    }
+
+    /// Runs `action` with the signed-in person's vehicles context for a report, or answers that
+    /// it's unavailable (no database, or nobody signed in).
+    pub(super) async fn with_report(
+        action: impl AsyncFnOnce(server::assets::AssetsContext<'_>) -> domain::api::ReportOutcome,
+    ) -> domain::api::ReportOutcome {
+        let (Some(database), Some(database_id), Some(user)) = (
+            server::startup::database(),
+            server::startup::database_id(),
+            signed_in(),
+        ) else {
+            return domain::api::ReportOutcome::Unavailable;
         };
         action(assets_context(database, database_id, &user)).await
     }

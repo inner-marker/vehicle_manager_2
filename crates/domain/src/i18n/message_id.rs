@@ -4142,4 +4142,150 @@ define_messages! {
     NEW_USER_SUBTITLE => "new-user-subtitle",
     /// Error: the new-user link was used or has expired.
     NEW_USER_LINK_WRONG => "new-user-link-wrong",
+    /// The chart's label on the latest stretch. $value (text): its figure.
+    FUEL_CHART_LAST => "fuel-chart-last",
+    /// The chart's label on the best stretch. $value (text): its figure.
+    FUEL_CHART_BEST => "fuel-chart-best",
+    /// Hovering a gap in the chart: a stretch that doesn't count.
+    FUEL_CHART_GAP => "fuel-chart-gap",
+    /// The Reports screen's Household costs heading.
+    REPORTS_COSTS => "reports-costs",
+    /// The year chips' group label (for screen readers).
+    REPORTS_YEARS => "reports-years",
+    /// The Household costs toggle: show the table.
+    REPORTS_SHOW_TABLE => "reports-show-table",
+    /// The Household costs toggle: show the chart.
+    REPORTS_SHOW_CHART => "reports-show-chart",
+    /// Household costs' column: the vehicle.
+    REPORTS_VEHICLE => "reports-vehicle",
+    /// A running cost: fuel.
+    REPORTS_FUEL => "reports-fuel",
+    /// A running cost: maintenance and repairs (parts and labor).
+    REPORTS_WORK => "reports-work",
+    /// A running cost: send-outs.
+    REPORTS_SEND_OUTS => "reports-send-outs",
+    /// Household costs' column: the total.
+    REPORTS_TOTAL => "reports-total",
+    /// Household costs' column: the distance (or hours) in the year.
+    REPORTS_DISTANCE => "reports-distance",
+    /// Household costs' column: running cost per mile.
+    REPORTS_PER_MILE => "reports-per-mile",
+    /// Household costs' column: running cost per kilometer.
+    REPORTS_PER_KM => "reports-per-km",
+    /// A running cost per hour, for an hour meter. $value (text): the amount.
+    REPORTS_PER_HOUR => "reports-per-hour",
+    /// Hours run in the year. $value (text): the hours.
+    REPORTS_HOURS => "reports-hours",
+    /// Household costs' totals row.
+    REPORTS_ALL => "reports-all",
+    /// Beside an archived (retired or disposed) vehicle's name.
+    REPORTS_ARCHIVED => "reports-archived",
+    /// Costs in another currency, on their own line. $currency (text): its code; $vehicle (text): the vehicle; $amount (text): the total.
+    REPORTS_OTHER => "reports-other",
+    /// Household costs' note under the table.
+    REPORTS_PRICES_APART => "reports-prices-apart",
+    /// Household costs with no vehicles.
+    REPORTS_NONE => "reports-none",
+    /// Household costs couldn't be loaded.
+    REPORTS_UNAVAILABLE => "reports-unavailable",
+    /// The Household costs chart's description (for screen readers).
+    REPORTS_CHART_LABEL => "reports-chart-label",
+    /// Hovering a bar's part. $category (text): fuel, …; $amount (text): the amount.
+    REPORTS_SEGMENT => "reports-segment",
+    /// A vehicle's report: back to Household costs.
+    REPORTS_BACK => "reports-back",
+    /// A vehicle's report: its costs.
+    REPORTS_COSTS_TAB => "reports-costs-tab",
+    /// A vehicle's report: its fuel prices, spend, and economy.
+    REPORTS_FUEL_TRENDS => "reports-fuel-trends",
+    /// A vehicle's report: its service history, to print.
+    REPORTS_HISTORY => "reports-history",
+    /// This year, not over yet. $year (text): the year.
+    REPORTS_SO_FAR => "reports-so-far",
+    /// A vehicle's costs table: the year column.
+    REPORTS_YEAR => "reports-year",
+    /// A vehicle's costs table: how many records in the year.
+    REPORTS_RECORDS => "reports-records",
+    /// A vehicle's costs: what owning it cost.
+    REPORTS_OWNERSHIP => "reports-ownership",
+    /// Ownership: when it was bought, and for how much.
+    REPORTS_BOUGHT => "reports-bought",
+    /// Ownership: running costs over every year.
+    REPORTS_RUNNING_SINCE => "reports-running-since",
+    /// Ownership: when it was sold, and for how much.
+    REPORTS_SOLD => "reports-sold",
+    /// Ownership: the distance (or hours) from the first reading to the last.
+    REPORTS_DISTANCE_ALL => "reports-distance-all",
+    /// Ownership: running costs per mile.
+    REPORTS_OWN_PER_MILE => "reports-own-per-mile",
+    /// Ownership: running costs per kilometer.
+    REPORTS_OWN_PER_KM => "reports-own-per-km",
+    /// Ownership: running costs per hour, for an hour meter.
+    REPORTS_OWN_PER_HOUR => "reports-own-per-hour",
+    /// Ownership's note.
+    REPORTS_PURCHASE_APART => "reports-purchase-apart",
+    /// A vehicle's costs with no records.
+    REPORTS_NO_COSTS => "reports-no-costs",
+    /// The columns chart's description (for screen readers).
+    REPORTS_COLUMNS_LABEL => "reports-columns-label",
+    /// A year's costs in another currency. $currency (text): its code; $year (text): the year; $amount (text): the total.
+    REPORTS_OTHER_YEAR => "reports-other-year",
+    /// Fuel trends' period: the last 12 months.
+    REPORTS_PERIOD_YEAR => "reports-period-year",
+    /// Fuel trends' period: the last 2 years.
+    REPORTS_PERIOD_TWO_YEARS => "reports-period-two-years",
+    /// Fuel trends' period: every fill-up.
+    REPORTS_PERIOD_ALL => "reports-period-all",
+    /// Fuel trends' price chart. $unit (text): gal, L, ….
+    REPORTS_PRICE => "reports-price",
+    /// Fuel trends' spend chart.
+    REPORTS_SPEND => "reports-spend",
+    /// Spend by month's table: the amount column.
+    REPORTS_SPEND_COLUMN => "reports-spend-column",
+    /// Spend by month's table: the month column.
+    REPORTS_MONTH => "reports-month",
+    /// Spend by month's table: the fuel column.
+    REPORTS_VOLUME => "reports-volume",
+    /// Spend by month's table: the fill-ups column.
+    REPORTS_FILLS => "reports-fills",
+    /// How many fill-ups. $count (number).
+    REPORTS_FILL_COUNT => "reports-fill-count",
+    /// Fuel trends' economy bars. $unit (text): mpg, ….
+    REPORTS_ECONOMY_YEARS => "reports-economy-years",
+    /// Fuel trends with nothing to chart.
+    REPORTS_NO_FILLS => "reports-no-fills",
+    /// Economy by year with nothing to show.
+    REPORTS_NO_ECONOMY => "reports-no-economy",
+    /// Fuel trends' note on fill-ups in another currency. $count (number).
+    REPORTS_FUEL_OTHER => "reports-fuel-other",
+    /// Service history: the year picker's first choice.
+    REPORTS_A_YEAR => "reports-a-year",
+    /// Service history: from one date to another.
+    REPORTS_CUSTOM_DATES => "reports-custom-dates",
+    /// Service history's custom dates: the first day.
+    REPORTS_FROM => "reports-from",
+    /// Service history's custom dates: the last day.
+    REPORTS_TO => "reports-to",
+    /// Service history: what the page includes.
+    REPORTS_INCLUDE => "reports-include",
+    /// Service history: include costs.
+    REPORTS_COSTS_TICK => "reports-costs-tick",
+    /// Service history: include parts.
+    REPORTS_PARTS_TICK => "reports-parts-tick",
+    /// Service history: include fuel-ups.
+    REPORTS_FUEL_TICK => "reports-fuel-tick",
+    /// Service history: include notes.
+    REPORTS_NOTES_TICK => "reports-notes-tick",
+    /// Service history: print it, or save it as a PDF.
+    REPORTS_PRINT => "reports-print",
+    /// Service history with nothing to list.
+    REPORTS_NO_HISTORY => "reports-no-history",
+    /// Service history's totals.
+    REPORTS_TOTALS => "reports-totals",
+    /// Service history: how many records. $count (number).
+    REPORTS_RECORD_COUNT => "reports-record-count",
+    /// Service history's totals in another currency. $currency (text): its code; $amount (text): the total.
+    REPORTS_OTHER_TOTAL => "reports-other-total",
+    /// The printed history's heading. $vehicle (text): its name.
+    REPORTS_HISTORY_OF => "reports-history-of",
 }

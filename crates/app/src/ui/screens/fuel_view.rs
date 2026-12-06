@@ -3,13 +3,14 @@
 //!
 //! - **1A, the tiles:** the last 5 stretches, the last 12 months, and all time, each with how
 //!   many stretches it covers.
-//! - **2A, the chart:** drawn here as SVG (no chart library, #080). A dot per stretch joined
-//!   by a 2px line in the accent colour (one series, so no legend), a gap and a shaded slot for
-//!   each dropped stretch, the all-time average as a hairline, only the latest labelled.
-//!   Hovering a dot shows its figure; tapping one shows its details under the chart. A table
-//!   view lists every stretch.
-//! - **3A, the breakdowns:** small bars from zero, a group each (highway, towing, hauling,
-//!   towed vehicles), with each band's figure and how many stretches.
+//! - **2A, the chart:** drawn as SVG with the shared pieces (`crate::ui::chart`; no chart
+//!   library, #080; redrawn in Phase 6, #092). A dot per stretch joined by a 2px line in the
+//!   accent colour (one series, so no legend), a shaded slot for each dropped stretch, the
+//!   value axis with round steps and its unit, months along the bottom, the all-time average as
+//!   a labelled hairline, and the latest and best stretches labelled. Hovering a dot shows its
+//!   figure; tapping one shows its details under the chart. A table view lists every stretch.
+//! - **3A, the breakdowns:** small bars from zero on a track, a group each (highway, towing,
+//!   hauling, towed vehicles), with each band's figure and how many stretches at the bar's end.
 //! - **4A:** each fuel-up in the Fuel tab's list says how it counted ([`fill_line`]).
 //! - **5A:** the Overview's Fuel panel line ([`overview_line`]).
 //!
@@ -23,10 +24,11 @@ use domain::event::EventId;
 use domain::fuel::{Average, DropReason, FillPart, Stretch};
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::location::TimeZone;
-use domain::preferences::Preferences;
+use domain::preferences::{EconomyUnit, Preferences};
 use domain::quantity::{economy_value, show_distance, show_economy, show_volume};
 
 use crate::data;
+use crate::ui::chart::{MonthAxis, Plot, RefLine, YAxis, label_above, month_labels, nice_ticks};
 use crate::ui::units::use_units;
 use crate::ui::{tr, tr_with};
 
@@ -55,7 +57,7 @@ fn count(value: usize) -> MessageArg {
 }
 
 /// A figure in the person's unit as a number, for the chart's scale.
-fn plotted(meters_per_liter: i64, units: &Preferences) -> f64 {
+pub(super) fn plotted(meters_per_liter: i64, units: &Preferences) -> f64 {
     economy_value(meters_per_liter, units.economy)
         .replace(',', "")
         .parse()
@@ -63,7 +65,7 @@ fn plotted(meters_per_liter: i64, units: &Preferences) -> f64 {
 }
 
 /// A local date, as the person writes dates.
-fn day(at: domain::time::UnixMillis, zone: &TimeZone, units: &Preferences) -> String {
+pub(super) fn day(at: domain::time::UnixMillis, zone: &TimeZone, units: &Preferences) -> String {
     domain::dates::utc_to_local(at, zone)
         .ok()
         .and_then(|(date, _)| domain::dates::CalendarDate::parse(&date).ok())
@@ -207,34 +209,41 @@ fn Tiles(averages: domain::fuel::Averages, units: Preferences) -> Element {
 }
 
 /// The chart's size, in its own units (it scales to the width it's given).
-const WIDTH: f64 = 600.0;
-const HEIGHT: f64 = 200.0;
-const LEFT: f64 = 40.0;
-const TOP: f64 = 16.0;
-const BOTTOM: f64 = 24.0;
+const PLOT: Plot = Plot {
+    width: 600.0,
+    height: 214.0,
+    left: 44.0,
+    top: 24.0,
+    bottom: 24.0,
+};
 
-/// Where stretch `index` of `total` sits across the plot.
-fn x_at(index: usize, total: usize) -> f64 {
-    let span = WIDTH - LEFT - 16.0;
-    let steps = f64::from(u32::try_from(total.saturating_sub(1).max(1)).unwrap_or(u32::MAX));
-    LEFT + 8.0 + span * f64::from(u32::try_from(index).unwrap_or(u32::MAX)) / steps
-}
-
-/// The plot's range (with a little room), from the counted figures.
-fn y_range(values: &[f64]) -> (f64, f64) {
+/// The value axis's ticks and range: round steps around the counted figures, with a little
+/// room, never below zero.
+pub(super) fn scale(values: &[f64]) -> (Vec<f64>, (f64, f64)) {
     let low = values.iter().copied().fold(f64::INFINITY, f64::min);
     let high = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     if !low.is_finite() || !high.is_finite() {
-        return (0.0, 1.0);
+        return nice_ticks(0.0, 1.0, 4);
     }
-    let pad = ((high - low) * 0.15).max(1.0);
-    ((low - pad).max(0.0).floor(), (high + pad).ceil())
+    let pad = ((high - low) * 0.15).max(0.5);
+    nice_ticks((low - pad).max(0.0), high + pad, 4)
 }
 
-/// Where `value` sits up the plot.
-fn y_at(value: f64, (low, high): (f64, f64)) -> f64 {
-    let plot = HEIGHT - TOP - BOTTOM;
-    TOP + plot - (value - low) / (high - low).max(f64::EPSILON) * plot
+/// The best stretch: the highest figure, or the lowest in L/100 km.
+pub(super) fn best_index(values: &[Option<f64>], lower_is_better: bool) -> Option<usize> {
+    let better = |a: f64, b: f64| if lower_is_better { a < b } else { a > b };
+    values
+        .iter()
+        .enumerate()
+        .filter_map(|(index, value)| value.map(|value| (index, value)))
+        .fold(
+            None,
+            |best: Option<(usize, f64)>, (index, value)| match best {
+                Some((_, top)) if !better(value, top) => best,
+                _ => Some((index, value)),
+            },
+        )
+        .map(|(index, _)| index)
 }
 
 /// The line's pieces: runs of counted stretches, broken at each dropped one.
@@ -269,13 +278,19 @@ fn StretchChart(
         .iter()
         .map(|stretch| stretch.economy().map(|economy| plotted(economy, &units)))
         .collect();
-    let range = y_range(&values.iter().flatten().copied().collect::<Vec<_>>());
+    let (ticks, range) = scale(&values.iter().flatten().copied().collect::<Vec<_>>());
     let total = stretches.len();
     let points: Vec<Option<(f64, f64)>> = values
         .iter()
         .enumerate()
-        .map(|(index, value)| value.map(|value| (x_at(index, total), y_at(value, range))))
+        .map(|(index, value)| value.map(|value| (PLOT.x_at(index, total), PLOT.y_at(value, range))))
         .collect();
+    let times: Vec<_> = stretches.iter().map(|stretch| stretch.ended_at).collect();
+    let months: Vec<(f64, u8)> = month_labels(&times, &zone, 6)
+        .into_iter()
+        .map(|(index, month)| (PLOT.x_at(index, total), month))
+        .collect();
+    let best = best_index(&values, units.economy == EconomyUnit::LitersPer100Km);
     let detail = chosen()
         .and_then(|index| stretches.get(index))
         .map(|stretch| {
@@ -295,7 +310,7 @@ fn StretchChart(
         if table() {
             StretchTable { stretches, units, zone }
         } else {
-            ChartSvg { points, values, range, all: all.map(|average| plotted(average.economy, &units)), units, on_pick: move |index| chosen.set(Some(index)) }
+            ChartSvg { points, values, ticks, range, months, best, all: all.map(|average| plotted(average.economy, &units)), units, on_pick: move |index| chosen.set(Some(index)) }
             if let Some(text) = detail {
                 p { class: "fuel-chart-detail", role: "status", {text} }
             } else {
@@ -305,7 +320,21 @@ fn StretchChart(
     }
 }
 
-/// The SVG itself: gridlines, gaps, the average, the line, and the dots.
+/// A point's label ("20.4 best"), above it unless that would sit on the average's label.
+#[component]
+fn PointLabel(x: f64, y: f64, text: String, average_y: Option<f64>) -> Element {
+    let y = if label_above(y, average_y, &PLOT) {
+        y - 10.0
+    } else {
+        y + 18.0
+    };
+    rsx! {
+        text { class: "chart-label", x: "{x}", y: "{y}", text_anchor: "middle", {text} }
+    }
+}
+
+/// The SVG itself: the axes, gaps, the average, the line, the dots, and the best and last
+/// labelled.
 #[expect(
     unused_qualifications,
     reason = "false positive in rsx! event-handler expansion"
@@ -314,19 +343,14 @@ fn StretchChart(
 fn ChartSvg(
     points: Vec<Option<(f64, f64)>>,
     values: Vec<Option<f64>>,
+    ticks: Vec<f64>,
     range: (f64, f64),
+    months: Vec<(f64, u8)>,
+    best: Option<usize>,
     all: Option<f64>,
     units: Preferences,
     on_pick: EventHandler<usize>,
 ) -> Element {
-    let (low, high) = range;
-    let step = ((high - low) / 4.0).max(1.0).round();
-    let mut ticks = Vec::new();
-    let mut tick = low;
-    while tick <= high + f64::EPSILON {
-        ticks.push(tick);
-        tick += step;
-    }
     let total = points.len();
     let line_runs = runs(&points);
     let latest = points
@@ -334,26 +358,65 @@ fn ChartSvg(
         .enumerate()
         .rev()
         .find_map(|(index, point)| point.map(|point| (index, point)));
+    let average_y = all.map(|average| PLOT.y_at(average, range));
+    let figure = |index: usize| {
+        values
+            .get(index)
+            .copied()
+            .flatten()
+            .map(|value| format!("{value:.1}"))
+            .unwrap_or_default()
+    };
+    let labels: Vec<(f64, f64, String)> = latest
+        .map(|(index, (x, y))| {
+            (
+                x,
+                y,
+                tr_with(
+                    messages::FUEL_CHART_LAST,
+                    &[("value", MessageArg::from(figure(index).as_str()))],
+                ),
+            )
+        })
+        .into_iter()
+        .chain(
+            best.filter(|index| Some(*index) != latest.map(|(last, _)| last))
+                .and_then(|index| {
+                    points
+                        .get(index)
+                        .copied()
+                        .flatten()
+                        .map(|(x, y)| (index, x, y))
+                })
+                .map(|(index, x, y)| {
+                    (
+                        x,
+                        y,
+                        tr_with(
+                            messages::FUEL_CHART_BEST,
+                            &[("value", MessageArg::from(figure(index).as_str()))],
+                        ),
+                    )
+                }),
+        )
+        .collect();
     rsx! {
         svg {
-            class: "fuel-chart",
-            view_box: "0 0 {WIDTH} {HEIGHT}",
+            class: "fuel-chart chart",
+            view_box: "0 0 {PLOT.width} {PLOT.height}",
             role: "img",
             "aria-label": tr(messages::FUEL_CHART),
-            for value in ticks {
-                g { key: "t{value}",
-                    line { class: "chart-grid", x1: "{LEFT}", x2: "{WIDTH}", y1: "{y_at(value, range)}", y2: "{y_at(value, range)}" }
-                    text { class: "chart-axis", x: "{LEFT - 6.0}", y: "{y_at(value, range) + 4.0}", text_anchor: "end", "{value}" }
-                }
-            }
+            YAxis { plot: PLOT, ticks, range, unit: crate::ui::units::economy_abbr(units.economy) }
+            MonthAxis { plot: PLOT, labels: months }
             for (index, point) in points.iter().enumerate() {
                 if point.is_none() {
-                    rect { key: "g{index}", class: "chart-gap", x: "{x_at(index, total) - 6.0}", y: "{TOP}", width: "12", height: "{HEIGHT - TOP - BOTTOM}" }
+                    rect { key: "g{index}", class: "chart-gap", x: "{PLOT.x_at(index, total) - 6.0}", y: "{PLOT.top}", width: "12", height: "{PLOT.floor() - PLOT.top}",
+                        title { {tr(messages::FUEL_CHART_GAP)} }
+                    }
                 }
             }
-            if let Some(average) = all {
-                line { class: "chart-average", x1: "{LEFT}", x2: "{WIDTH}", y1: "{y_at(average, range)}", y2: "{y_at(average, range)}" }
-                text { class: "chart-axis", x: "{LEFT + 6.0}", y: "{y_at(average, range) - 5.0}", {tr_with(messages::FUEL_AVERAGE_LINE, &[("value", MessageArg::from(format!("{average:.1}").as_str()))])} }
+            if let (Some(average), Some(y)) = (all, average_y) {
+                RefLine { plot: PLOT, y, label: tr_with(messages::FUEL_AVERAGE_LINE, &[("value", MessageArg::from(format!("{average:.1}").as_str()))]) }
             }
             for (number, run) in line_runs.iter().enumerate() {
                 polyline { key: "r{number}", class: "chart-line", points: run.iter().map(|(x, y)| format!("{x},{y}")).collect::<Vec<_>>().join(" ") }
@@ -365,10 +428,8 @@ fn ChartSvg(
                     }
                 }
             }
-            if let Some((index, (x, y))) = latest {
-                text { class: "chart-label", x: "{x}", y: "{y - 10.0}", text_anchor: "middle",
-                    {values.get(index).copied().flatten().map(|value| format!("{value:.1}")).unwrap_or_default()}
-                }
+            for (x, y, text) in labels {
+                PointLabel { key: "l{x}", x, y, text, average_y }
             }
         }
     }

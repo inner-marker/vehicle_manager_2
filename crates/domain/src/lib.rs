@@ -50,6 +50,7 @@ pub mod profile;
 pub mod quantity;
 pub mod readiness;
 pub mod reference;
+pub mod report;
 pub mod requirement;
 pub mod secret;
 pub mod server_address;

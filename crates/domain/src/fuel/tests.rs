@@ -347,3 +347,41 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn economy_by_year_averages_each_years_counted_stretches() {
+    let utc = crate::location::TimeZone::parse("UTC").unwrap();
+    let stretch =
+        |ended_at: i64, distance_m: i64, fuel_ml: i64, dropped: Option<DropReason>| Stretch {
+            from: test_id(1),
+            to: test_id(2),
+            ended_at: UnixMillis::from_millis(ended_at),
+            distance_m,
+            fuel_ml,
+            dropped,
+            highway_pct: 0,
+            towing_pct: 0,
+            hauling_pct: 0,
+            towed: vec![],
+            reported: None,
+        };
+    let in_2023 = 1_700_000_000_000;
+    let in_2024 = 1_720_000_000_000;
+    let years = by_year(
+        &[
+            stretch(in_2023, 100_000, 10_000, None),
+            stretch(in_2024, 100_000, 10_000, None),
+            stretch(in_2024, 300_000, 10_000, None),
+            stretch(in_2024, 900_000, 1_000, Some(DropReason::MissedFillUp)),
+        ],
+        &utc,
+    );
+    assert_eq!(
+        years
+            .iter()
+            .map(|(year, average)| (*year, average.economy, average.stretches))
+            .collect::<Vec<_>>(),
+        [(2024, 20_000, 2), (2023, 10_000, 1)],
+        "newest first; the dropped stretch isn't counted"
+    );
+}

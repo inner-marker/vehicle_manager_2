@@ -29,6 +29,7 @@ mod placeholders;
 mod places;
 mod readiness_view;
 mod references;
+mod reports;
 mod roles;
 mod settings;
 mod snooze;
@@ -57,8 +58,9 @@ pub(crate) use household_roles::Roles;
 pub(crate) use log_chooser::{LogChooserDialog, LogEvent, may_log_for, provide_log_chooser};
 pub(crate) use log_form::{CorrectEvent, EditEvent, LogForm, LogService, RepairSquawk};
 pub(crate) use messages::Messages;
-pub(crate) use placeholders::{NotFound, Reports, Timeline};
+pub(crate) use placeholders::{NotFound, Timeline};
 pub(crate) use places::Places;
+pub(crate) use reports::{Reports, VehicleReport};
 pub(crate) use settings::Settings;
 pub(crate) use squawks::device_zone;
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]

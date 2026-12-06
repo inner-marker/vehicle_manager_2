@@ -101,14 +101,18 @@ fn the_line_breaks_at_each_dropped_stretch() {
 }
 
 #[test]
-fn the_scale_leaves_room_and_never_goes_below_zero() {
-    let (low, high) = y_range(&[20.0, 25.0]);
-    assert!(low < 20.0 && high > 25.0);
-    assert!(y_range(&[0.5]).0.abs() < f64::EPSILON, "never below zero");
-    let (empty_low, empty_high) = y_range(&[]);
-    assert!(empty_low.abs() < f64::EPSILON && (empty_high - 1.0).abs() < f64::EPSILON);
-    assert!(
-        y_at(low, (low, high)) > y_at(high, (low, high)),
-        "up is more"
-    );
+fn the_scale_has_round_steps_room_and_never_goes_below_zero() {
+    let (ticks, (low, high)) = scale(&[17.6, 20.4]);
+    assert!(low < 17.6 && high > 20.4);
+    assert_eq!(ticks, [17.0, 18.0, 19.0, 20.0, 21.0]);
+    assert!(scale(&[0.5]).1.0.abs() < f64::EPSILON, "never below zero");
+    assert_eq!(scale(&[]).1, (0.0, 1.0));
+}
+
+#[test]
+fn the_best_stretch_is_the_highest_or_the_lowest_in_liters_per_100_km() {
+    let values = [Some(18.2), None, Some(20.4), Some(19.3)];
+    assert_eq!(best_index(&values, false), Some(2));
+    assert_eq!(best_index(&values, true), Some(0));
+    assert_eq!(best_index(&[None, None], false), None);
 }

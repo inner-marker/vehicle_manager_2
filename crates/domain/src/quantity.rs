@@ -585,15 +585,28 @@ pub fn unit_price(
     currency: CurrencyCode,
     unit: VolumeUnit,
 ) -> Option<String> {
+    let places = currency_decimals(currency);
+    unit_price_value(cost_minor, volume_ml, currency, unit)
+        .map(|price| fixed(price, usize::from(places) + 1))
+}
+
+/// The price of one `unit` of fuel in the currency's major units (3.459 dollars a gallon), for
+/// charts. `None` for no fuel.
+#[must_use]
+pub fn unit_price_value(
+    cost_minor: i64,
+    volume_ml: i64,
+    currency: CurrencyCode,
+    unit: VolumeUnit,
+) -> Option<f64> {
     let amount = Volume::new::<milliliter>(float(volume_ml));
     let units = match unit {
         VolumeUnit::UsGallons => amount.get::<gallon>(),
         VolumeUnit::ImperialGallons => amount.get::<gallon_imperial>(),
         VolumeUnit::Liters => amount.get::<liter>(),
     };
-    let places = currency_decimals(currency);
-    let cost = float(cost_minor) / 10_f64.powi(i32::from(places));
-    (units > 0.0).then(|| fixed(cost / units, usize::from(places) + 1))
+    let cost = float(cost_minor) / 10_f64.powi(i32::from(currency_decimals(currency)));
+    (units > 0.0).then(|| cost / units)
 }
 
 #[cfg(test)]

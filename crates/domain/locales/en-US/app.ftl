@@ -2485,3 +2485,95 @@ users-link-not-sent = The link couldn't be sent: email is off, one was sent less
 new-user-title = Create your password
 new-user-subtitle = Choose a password for your account. Then you're signed in.
 new-user-link-wrong = This link has been used or has expired. Ask your Admin to send another.
+
+# Charts (phase-6.md 5c)
+fuel-chart-last = { $value } last
+fuel-chart-best = { $value } best
+fuel-chart-gap = Not counted (a missed fill-up or a missing reading)
+
+# Reports (phase-6.md 5d)
+reports-costs = Household costs
+reports-years = Year
+reports-show-table = Table
+reports-show-chart = Chart
+reports-vehicle = Vehicle
+reports-fuel = Fuel
+reports-work = Maintenance & repairs
+reports-send-outs = Send-outs
+reports-total = Total
+reports-distance = Distance
+reports-per-mile = Per mile
+reports-per-km = Per km
+reports-per-hour = { $value } / h
+reports-hours = { $value } h
+reports-all = All vehicles
+reports-archived = archived
+reports-other = Also in { $currency }: { $vehicle }, { $amount }
+reports-prices-apart = Purchase and sale prices aren't running costs. Distance comes from each vehicle's odometer (hours for an hour meter); — means there aren't two readings to compare.
+reports-none = No vehicles to report on.
+reports-unavailable = Reports can't be loaded right now.
+reports-chart-label = Running costs by vehicle
+reports-segment = { $category }: { $amount }
+
+# A vehicle's reports (phase-6.md 5e)
+reports-back = ← Household costs
+reports-costs-tab = Costs
+reports-fuel-trends = Fuel trends
+reports-history = Service history
+reports-so-far = { $year } (so far)
+reports-year = Year
+reports-records = Records
+reports-ownership = Ownership
+reports-bought = Bought
+reports-running-since = Running costs since
+reports-sold = Sold
+reports-distance-all = Distance recorded
+reports-own-per-mile = Running cost per mile
+reports-own-per-km = Running cost per km
+reports-own-per-hour = Running cost per hour
+reports-purchase-apart = The purchase price isn't a running cost, so it isn't included.
+reports-no-costs = Nothing recorded for this vehicle yet.
+reports-columns-label = Running costs by year
+reports-other-year = Also in { $currency } in { $year }: { $amount }
+
+# Fuel trends (phase-6.md 5f)
+reports-period-year = 12 months
+reports-period-two-years = 2 years
+reports-period-all = All time
+reports-price = Price per { $unit }
+reports-spend = Spend by month
+reports-spend-column = Spend
+reports-month = Month
+reports-volume = Volume
+reports-fills = Fill-ups
+reports-fill-count = { $count ->
+    [one] 1 fill-up
+   *[other] { $count } fill-ups
+}
+reports-economy-years = Economy by year ({ $unit })
+reports-no-fills = No fill-ups with a cost in this period.
+reports-no-economy = No stretches counted yet.
+reports-fuel-other = { $count ->
+    [one] 1 fill-up in another currency isn't in the price or the spend (never converted).
+   *[other] { $count } fill-ups in other currencies aren't in the price or the spend (never converted).
+}
+
+# Service history (phase-6.md 5g)
+reports-a-year = A year…
+reports-custom-dates = Custom dates
+reports-from = From
+reports-to = To
+reports-include = Include
+reports-costs-tick = Costs
+reports-parts-tick = Parts
+reports-fuel-tick = Fuel-ups
+reports-notes-tick = Notes
+reports-print = Print
+reports-no-history = No records in this period.
+reports-totals = Totals
+reports-record-count = { $count ->
+    [one] 1 record
+   *[other] { $count } records
+}
+reports-other-total = Also in { $currency }: { $amount }
+reports-history-of = Service history: { $vehicle }

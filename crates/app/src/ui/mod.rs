@@ -18,6 +18,7 @@
 
 mod account;
 pub(crate) mod auth;
+pub(crate) mod chart;
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
 pub(crate) mod desktop_window;
 mod device_memory;
@@ -65,6 +66,40 @@ const ICON_32: Asset = asset!("/assets/app-icon/icon-32.png");
 /// The app icon at 180 px: an iPhone's home screen, when the web app is added to it.
 const ICON_180: Asset = asset!("/assets/app-icon/icon-180.png");
 
+/// A test server's icon (phase-6.md 5h): the same gauge on an orange tile, as an SVG.
+const TEST_ICON_SVG: Asset = asset!("/assets/app-icon/icon-test.svg");
+
+/// A test server's icon at 32 px.
+const TEST_ICON_32: Asset = asset!("/assets/app-icon/icon-test-32.png");
+
+/// A test server's icon at 180 px.
+const TEST_ICON_180: Asset = asset!("/assets/app-icon/icon-test-180.png");
+
+/// The page's icons (the SVG, 32 px, and 180 px) for a server named `instance`: a second
+/// server's (a test server's) are orange, the household's own blue (phase-6.md 5h).
+fn icons(instance: Option<&str>) -> [String; 3] {
+    match instance {
+        Some(_) => [TEST_ICON_SVG, TEST_ICON_32, TEST_ICON_180],
+        None => [ICON_SVG, ICON_32, ICON_180],
+    }
+    .map(|icon| icon.to_string())
+}
+
+/// The script that points the page's icon links at `icons` (the browser tab's and the home
+/// screen's), once the session check says which server this is.
+fn icon_script([svg, small, large]: &[String; 3]) -> String {
+    let quoted = |text: &str| serde_json::to_string(text).unwrap_or_default();
+    format!(
+        "document.querySelectorAll('link[rel=\"icon\"],link[rel=\"apple-touch-icon\"]').forEach(function (link) {{ \
+         if (link.rel === 'apple-touch-icon') {{ link.href = {}; }} \
+         else if (link.type === 'image/svg+xml') {{ link.href = {}; }} \
+         else {{ link.href = {}; }} }});",
+        quoted(large),
+        quoted(svg),
+        quoted(small)
+    )
+}
+
 /// The root component: provides the theme, loads the stylesheet and the icon, and starts the
 /// router.
 ///
@@ -77,6 +112,12 @@ pub fn App() -> Element {
     // the screen that started them (`spawn_forever`, which runs in the root scope).
     use_context_provider(|| Signal::new_in_scope(auth::AuthState::Loading, ScopeId::ROOT));
     idle::provide_idle_context();
+    // A test server's pages wear the orange icon (phase-6.md 5h); the links start blue, as the
+    // page is drawn before the session check says which server this is.
+    use_effect(move || {
+        let script = icon_script(&icons(auth::SERVER_INSTANCE().as_deref()));
+        let _ = document::eval(&script);
+    });
 
     rsx! {
         Title { {page_title(auth::SERVER_INSTANCE())} }
@@ -214,5 +255,33 @@ mod stylesheet {
             }
         }
         assert_eq!(depth, 0, "a block is left open");
+    }
+}
+
+#[cfg(test)]
+mod server_icon {
+    use super::{icon_script, icons};
+
+    #[test]
+    fn a_test_servers_pages_name_the_orange_icon_and_the_households_the_blue() {
+        let main = icons(None);
+        let test = icons(Some("test"));
+        assert!(
+            main.iter().all(|icon| !icon.contains("icon-test")),
+            "{main:?}"
+        );
+        assert!(
+            test.iter().all(|icon| icon.contains("icon-test")),
+            "{test:?}"
+        );
+        assert!(
+            test[0].contains(".svg") && test[2].contains("180"),
+            "{test:?}"
+        );
+        let script = icon_script(&test);
+        for icon in &test {
+            assert!(script.contains(&format!("\"{icon}\"")), "{script}");
+        }
+        assert!(script.contains("apple-touch-icon"));
     }
 }

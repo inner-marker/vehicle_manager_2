@@ -28,6 +28,8 @@
     --panel: #171a20;
     --divider: #4a535e;
     --urgent-bg: #3a1618;
+    --cost-work: #2fa37a;
+    --cost-send-outs: #e5739f;
     color-scheme: dark;
 }
 
@@ -49,6 +51,8 @@
     --panel: #eceef1;
     --divider: #b8bec7;
     --urgent-bg: #fde4e4;
+    --cost-work: #127a55;
+    --cost-send-outs: #c43c7a;
     color-scheme: light;
 }
 
@@ -71,6 +75,8 @@
         --panel: #171a20;
         --divider: #4a535e;
         --urgent-bg: #3a1618;
+    --cost-work: #2fa37a;
+    --cost-send-outs: #e5739f;
         color-scheme: dark;
     }
 }
@@ -5509,26 +5515,26 @@ button.spec-row:focus-visible {
     max-height: 260px;
 }
 
-.fuel-chart .chart-grid {
+.chart .chart-grid {
     stroke: var(--border);
     stroke-width: 1;
 }
 
-.fuel-chart .chart-axis {
+.chart .chart-axis {
     fill: var(--text-muted);
     font-size: 11px;
 }
 
-.fuel-chart .chart-gap {
+.chart .chart-gap {
     fill: var(--surface-raised);
 }
 
-.fuel-chart .chart-average {
+.chart .chart-average {
     stroke: var(--text-muted);
     stroke-width: 1;
 }
 
-.fuel-chart .chart-line {
+.chart .chart-line {
     fill: none;
     stroke: var(--accent);
     stroke-width: 2;
@@ -5536,14 +5542,24 @@ button.spec-row:focus-visible {
     stroke-linecap: round;
 }
 
-.fuel-chart .chart-dot {
+.chart .chart-dot {
     fill: var(--accent);
     stroke: var(--bg);
     stroke-width: 2;
     cursor: pointer;
 }
 
-.fuel-chart .chart-label {
+.chart .chart-unit {
+    fill: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.chart .chart-reference {
+    font-weight: 600;
+}
+
+.chart .chart-label {
     fill: var(--text);
     font-size: 12px;
     font-weight: 600;
@@ -5584,7 +5600,7 @@ button.spec-row:focus-visible {
 
 .fuel-band {
     display: grid;
-    grid-template-columns: 8.5rem 1fr;
+    grid-template-columns: 8.5rem 1fr auto;
     align-items: center;
     gap: 2px 10px;
 }
@@ -5595,6 +5611,8 @@ button.spec-row:focus-visible {
 
 .fuel-band-track {
     height: 14px;
+    border-radius: 0 4px 4px 0;
+    background: var(--surface-raised);
 }
 
 .fuel-band-bar {
@@ -5605,9 +5623,10 @@ button.spec-row:focus-visible {
 }
 
 .fuel-band-value {
-    grid-column: 2;
-    color: var(--text-muted);
+    color: var(--text);
     font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
 .timeline-economy {
@@ -6086,4 +6105,351 @@ button.main-star:disabled {
 
 .in-service-row {
     align-items: flex-end;
+}
+
+/* ---------- Reports (phase-6.md 5d; decision #092) ---------- */
+
+.report {
+    display: grid;
+    gap: 12px;
+}
+
+.report-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.report-scroll {
+    overflow-x: auto;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-table th,
+.report-table td {
+    padding: 6px 8px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.report-table thead th {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.report-table tbody th {
+    font-weight: 400;
+}
+
+.report-table .number {
+    text-align: right;
+}
+
+.report-table .report-total,
+.report-table tfoot th,
+.report-table tfoot td {
+    font-weight: 700;
+}
+
+.report-table tfoot th,
+.report-table tfoot td {
+    border-top: 2px solid var(--divider);
+}
+
+.report-archived {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.report-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.report-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.report-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.report-bars {
+    display: grid;
+    gap: 8px;
+}
+
+.report-bar-row {
+    display: grid;
+    grid-template-columns: minmax(6rem, 10rem) 1fr auto;
+    align-items: center;
+    gap: 10px;
+}
+
+.report-bar-label {
+    overflow: hidden;
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.report-bar-track {
+    display: flex;
+    gap: 2px;
+    height: 16px;
+    border-radius: 0 4px 4px 0;
+    background: var(--surface-raised);
+}
+
+.report-bar-part {
+    height: 16px;
+}
+
+.report-bar-part:last-child {
+    border-radius: 0 4px 4px 0;
+}
+
+.report-bar-value {
+    color: var(--text);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.cost-fuel {
+    background: var(--accent);
+}
+
+.cost-work {
+    background: var(--cost-work);
+}
+
+.cost-send-outs {
+    background: var(--cost-send-outs);
+}
+
+.report-picker {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.report .chip-filter {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.report-columns {
+    width: 100%;
+    height: auto;
+    max-height: 280px;
+}
+
+.report-columns .cost-fuel {
+    fill: var(--accent);
+}
+
+.report-columns .cost-work {
+    fill: var(--cost-work);
+}
+
+.report-columns .cost-send-outs {
+    fill: var(--cost-send-outs);
+}
+
+.report-ownership {
+    display: grid;
+    gap: 6px;
+}
+
+.report-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 8px 16px;
+    margin: 0;
+}
+
+.report-facts dt {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.report-facts dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-trend {
+    width: 100%;
+    height: auto;
+    max-height: 260px;
+}
+
+.report-trend .report-month {
+    fill: var(--accent);
+}
+
+.report-trend .report-hover {
+    fill: transparent;
+}
+
+.report-trend .report-hover:hover {
+    fill: var(--surface-raised);
+    fill-opacity: 0.4;
+}
+
+/* Service history (phase-6.md 5g) */
+
+.report-controls {
+    display: grid;
+    gap: 8px;
+}
+
+.report-dates,
+.report-ticks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.report-dates label {
+    display: grid;
+    gap: 4px;
+    font-size: 0.85rem;
+}
+
+.report-tick {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.report-history {
+    display: grid;
+    gap: 12px;
+}
+
+.history-vehicle h2 {
+    margin: 0 0 4px;
+    font-size: 1.25rem;
+}
+
+.history-vehicle p {
+    margin: 0;
+}
+
+.history-entry {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.history-head {
+    margin: 0 0 4px;
+    font-size: 1rem;
+}
+
+.history-entry p,
+.history-tasks {
+    margin: 4px 0;
+}
+
+.history-tasks,
+.history-parts {
+    padding-left: 1.25rem;
+}
+
+.history-parts {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.history-note {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    white-space: pre-wrap;
+}
+
+.history-cost {
+    font-variant-numeric: tabular-nums;
+}
+
+.history-totals {
+    padding-top: 10px;
+    border-top: 2px solid var(--divider);
+}
+
+/* Printing (phase-6.md 5g): only the page's content, black on white; the app's chrome and a
+   report's controls are left out; a record isn't split across pages where it fits on one.
+   The browser adds page numbers in its headers and footers where it offers them. */
+@page {
+    margin: 15mm;
+}
+
+@media print {
+    .app,
+    .app[data-theme] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-raised: #eeeeee;
+        --text: #000000;
+        --text-muted: #444444;
+        --border: #bbbbbb;
+        --divider: #888888;
+        --accent: #1f6fd1;
+        min-height: 0;
+        background: #ffffff;
+        color: #000000;
+        color-scheme: light;
+    }
+
+    .sidebar,
+    .scrim,
+    .topbar-stack,
+    .bottom-tabs,
+    .fab,
+    .no-print {
+        display: none !important;
+    }
+
+    .shell,
+    .main {
+        display: block;
+        min-height: 0;
+    }
+
+    .content {
+        padding: 0;
+    }
+
+    .history-entry,
+    .history-totals {
+        break-inside: avoid;
+    }
+
+    .history-head {
+        break-after: avoid;
+    }
 }

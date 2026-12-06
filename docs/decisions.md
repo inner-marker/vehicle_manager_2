@@ -1088,3 +1088,15 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - **Limits** (sub-plan 04 §5.1, as proposed): per client 300 requests a minute with bursts of 100; sign-in, reset, and PIN 10 a minute per client; wrong sign-ins lock 15 minutes after 5, then doubling up to a day, **kept in the database**; one fixed log line per failure for fail2ban or CrowdSec; `docs/deploying-internet.md` for running on the internet.
 - **Why:** the human, 2026-11-27, choosing the recommended options. An SMTP password typed into the app would sit unencrypted in the database and every backup until Phase 7, so the human wants a setup screen only after the server's database is encrypted (idea 24).
 - **Limits, accepted:** a custom role can't hold Admin-only actions or household-wide powers beyond shops and rates; changing email settings means editing `.env` and restarting; an email link works only where the base URL is reachable (on Tailscale, by default).
+
+### 092. Reports on the Reports screen: running costs per year and per mile, fuel trends, a service history printed through the browser, and better charts
+*Decided: 2026-11-28 · Phase plan: phase-6.md milestone 5 · Sketch: `docs/ui-sketches/p6m5-reports-options.svg` · Builds on #089*
+
+- **Decision:**
+  - **Where:** the **Reports** screen (main menu) holds the reports; the vehicle tabs stay as they are. It opens on **Household costs**: each vehicle's running costs in a year, as a **table** (fuel, maintenance and repairs, send-outs, total, distance, per mile), with a **Chart** toggle showing a stacked bar per vehicle. A vehicle's own reports: **Costs** (stacked columns by year, Ownership, a table by year), **Fuel trends**, and **Service history**.
+  - **Running costs** are fuel, maintenance and repairs, and send-outs' returns. Purchase and sale prices are shown apart, as Ownership. **Another currency is totalled on its own line, never converted.** Per mile uses the main odometer's readings (per hour for an hour meter); without two readings in a year, it shows —.
+  - **Fuel trends:** the price per gallon (or litre) for each fill and spend by month, as **two charts, never one with two scales**, with economy by year.
+  - **The service history is printed through the browser:** a print-styled page and a Print button; the print dialog prints it or saves a PDF. Every job with its work, parts, who did it, and its cost, each of which can be left out.
+  - **Better charts:** the app's charts share one set of pieces (axes with units, gridlines, labels, tooltips, a table view); the Fuel tab's economy chart and band bars are redrawn with them.
+- **Why:** the human, 2026-11-28, choosing the recommended options; "I like both" for the household table and bars, so the bars are a toggle. The human asked for better charts (axes and data labels) at the same time.
+- **Limits, accepted:** no currency conversion; a browser-made PDF looks a little different in each browser; distance per year is only as good as the readings logged.

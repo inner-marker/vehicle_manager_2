@@ -1412,6 +1412,19 @@ pub enum FuelOutcome {
     Unavailable,
 }
 
+/// The answer to "what did the household's vehicles cost?" (#092).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum ReportOutcome {
+    /// Household costs.
+    Costs {
+        /// The report (boxed: far larger than the other answer).
+        report: Box<crate::report::HouseholdCosts>,
+    },
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
 /// Something coming due on one of the person's vehicles, for Due & squawks (#083).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FleetDue {

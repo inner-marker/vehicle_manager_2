@@ -38,6 +38,7 @@ pub mod readiness;
 pub mod rebuild;
 pub mod recovery;
 pub mod references;
+pub mod reports;
 pub mod schedule;
 pub mod sessions;
 pub mod setup;
