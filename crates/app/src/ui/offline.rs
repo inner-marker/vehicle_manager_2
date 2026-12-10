@@ -1,4 +1,4 @@
-//! Offline on the desktop (phase-3.md 4e, decision #075; `docs/ui-sketches/p3m4-offline-options.svg`
+//! Offline on the desktop (phaseplan-3.md 4e, decision #075; `docs/ui-sketches/p3m4-offline-options.svg`
 //! options 1A and 3A).
 //!
 //! While the copy's last pull couldn't reach the server (`crate::local_copy::is_offline`):

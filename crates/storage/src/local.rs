@@ -1,4 +1,4 @@
-//! The desktop's encrypted copy of a server's database (phase-3.md 4a, decision #075).
+//! The desktop's encrypted copy of a server's database (phaseplan-3.md 4a, decision #075).
 //!
 //! [`Database::open_local`] opens (or creates) `<folder>/vehiclemanager.sqlite` encrypted with
 //! SQLCipher under a random 32-byte [`LocalKey`] (the app keeps the key sealed with its sign-in,

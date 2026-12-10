@@ -89,7 +89,7 @@ pub(crate) fn LogForm(asset_id: String, kind: String) -> Element {
     match (asset_id.parse::<AssetId>(), event_from_value(&kind)) {
         (Ok(asset), Some(kind)) => {
             // A refused new event opened again from Messages starts from what was typed
-            // (phase-3.md 5e); who logged it and when aren't shown.
+            // (phaseplan-3.md 5e); who logged it and when aren't shown.
             let original = crate::ui::outbox::reopened_new_event(asset, kind).map(|input| {
                 input.into_draft(asset.cast(), domain::time::UnixMillis::from_millis(0))
             });
@@ -189,7 +189,7 @@ fn ExistingForm(event_id: String, correct: bool) -> Element {
                 Mode::Edit(id)
             };
             // A refused edit or correction opened again from Messages starts from it, on the
-            // event as it is now (phase-3.md 5e).
+            // event as it is now (phaseplan-3.md 5e).
             if correct {
                 if let Some(input) = crate::ui::outbox::reopened_correction(id) {
                     event = input.edit(&event, event.last_edited_at);
@@ -760,7 +760,7 @@ fn FormBody(
     let all_squawks = use_vehicle_squawks(asset);
     let mut finishing = use_signal(|| false);
     let rate = use_job_rate(&inputs, job, units.currency);
-    // Photos and documents added before the first save (phase-6.md 2b), tied to it once saved.
+    // Photos and documents added before the first save (phaseplan-6.md 2b), tied to it once saved.
     let mut held = use_signal(Vec::<Held>::new);
     // A disposal asks first (#067).
     let mut confirming = use_signal(|| false);
@@ -1950,7 +1950,7 @@ fn WhereRows(
     });
     let mut no_place = inputs.no_place_reason;
     let error = use_signal(|| None::<String>);
-    // ☆ Save as a place… (#26, phase-6.md 2e).
+    // ☆ Save as a place… (#26, phaseplan-6.md 2e).
     let mut saving_place = use_signal(|| false);
     let place = super::log_input::place(&inputs.typed()).ok().flatten();
     let saved = (picker.located)().and_then(|located| located.saved);

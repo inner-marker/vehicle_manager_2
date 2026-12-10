@@ -158,7 +158,7 @@ impl From<Busy> for SignInError {
     }
 }
 
-/// The device a sign-in comes from (phase-3.md 2c, #073).
+/// The device a sign-in comes from (phaseplan-3.md 2c, #073).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SigningInDevice {
     /// A web browser: a cookie, no key; named from its user agent if it could be.
@@ -393,7 +393,7 @@ pub enum Resolved {
 
 /// As [`resolve`], but for a session whose device has a key, `check_signature` is called with
 /// that key **before anything is written** (so a copied token alone can't even keep a session
-/// alive); if it refuses, so does this (phase-3.md 2b, #073). Sessions without a key (browsers)
+/// alive); if it refuses, so does this (phaseplan-3.md 2b, #073). Sessions without a key (browsers)
 /// don't call it.
 ///
 /// # Errors
@@ -488,7 +488,7 @@ pub enum SwitchModeError {
 }
 
 /// Switches the session to `mode` at `now`. Admin mode needs `password` checked again, or,
-/// if the person chose one, their PIN (phase-6.md 4e). Switching counts as activity, so Admin
+/// if the person chose one, their PIN (phaseplan-6.md 4e). Switching counts as activity, so Admin
 /// mode's 15 idle minutes start now. Not limited: [`switch_mode_limited`] is.
 ///
 /// # Errors

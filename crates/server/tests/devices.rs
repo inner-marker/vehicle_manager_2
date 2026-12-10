@@ -1,4 +1,4 @@
-//! Devices (phase-3.md 2e, decision #073): your own list, renaming, signing out (one, or all
+//! Devices (phaseplan-3.md 2e, decision #073): your own list, renaming, signing out (one, or all
 //! but this one), and the household Admin's view of a person's devices.
 
 #![cfg(test)]

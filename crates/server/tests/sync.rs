@@ -1,4 +1,4 @@
-//! Pull (phase-3.md 4b, decision #075): a paired desktop's copy, page by page, through the
+//! Pull (phaseplan-3.md 4b, decision #075): a paired desktop's copy, page by page, through the
 //! command pipeline on the server and `apply_pull_page` on a copy.
 //!
 //! The copy here is a plain database (an encrypted one needs the desktop's SQLCipher build;
@@ -458,7 +458,7 @@ mod sync {
         assert_eq!(copy.pull_state().await.unwrap().unwrap().cursor, 0);
     }
 
-    // --- Push (phase-3.md 5c, decision #076) ------------------------------------------------
+    // --- Push (phaseplan-3.md 5c, decision #076) ------------------------------------------------
 
     const MINUTE: i64 = 60_000;
 
@@ -969,7 +969,7 @@ mod sync {
         assert!(scene.copy.pull_state().await.unwrap().unwrap().complete());
     }
 
-    // --- Photos and documents (phase-3.md 6b, decision #077) ----------------------------------
+    // --- Photos and documents (phaseplan-3.md 6b, decision #077) ----------------------------------
 
     /// A PNG larger than a thumbnail (so it has its own), as a desktop would upload a photo the
     /// person picked; `red` tells photos apart.
@@ -1222,7 +1222,7 @@ mod sync {
         assert_eq!(made[0], made[1]);
     }
 
-    // --- Loss detection (phase-3.md 7a, decision #078) ----------------------------------------
+    // --- Loss detection (phaseplan-3.md 7a, decision #078) ----------------------------------------
 
     /// The next page for `scene`'s copy, unapplied.
     async fn next_page(scene: &Scene) -> PullPage {
@@ -1295,7 +1295,7 @@ mod sync {
         );
     }
 
-    // --- Rebuild (phase-3.md 7b, decision #078) -----------------------------------------------
+    // --- Rebuild (phaseplan-3.md 7b, decision #078) -----------------------------------------------
 
     /// Sends `copy`'s records to the rebuild with `token`, in pages, as a desktop does.
     async fn send_pages(

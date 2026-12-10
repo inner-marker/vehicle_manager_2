@@ -55,7 +55,7 @@ fn failure(result: &Result<PlacesOutcome, ServerFnError>) -> Option<String> {
     }
 }
 
-/// The saved place for where a record is (#26, phase-6.md 2e): its coordinates as the Places
+/// The saved place for where a record is (#26, phaseplan-6.md 2e): its coordinates as the Places
 /// dialog writes them, and the place found there.
 fn form_here(
     name: String,
@@ -80,7 +80,7 @@ pub(super) const fn offers_saving(has_point: bool, in_saved_place: bool) -> bool
     has_point && !in_saved_place
 }
 
-/// **Save as a place** while logging (#26, phase-6.md 2e; sketch part 3): a name (the town
+/// **Save as a place** while logging (#26, phaseplan-6.md 2e; sketch part 3): a name (the town
 /// found there to start with) and a radius, for the point the record has. Added to the person's
 /// places, online or offline; then the record shows it as where it is.
 #[expect(

@@ -1,4 +1,4 @@
-//! The desktop's app lock (phase-3.md 3c, decision #074; `docs/ui-sketches/p3m3-lock-options.svg`
+//! The desktop's app lock (phaseplan-3.md 3c, decision #074; `docs/ui-sketches/p3m3-lock-options.svg`
 //! options 1B and 2B).
 //!
 //! [`LockGate`] stands in front of the whole app on the desktop:
@@ -11,7 +11,7 @@
 //!   sealed sign-in; after 5 wrong PINs only the password works, after 10 wrong tries the
 //!   desktop signs out and forgets it.
 //!
-//! [`LockSettings`] adds **Lock after**, **Lock now** (phase-6.md 1d), and **Change PIN** to
+//! [`LockSettings`] adds **Lock after**, **Lock now** (phaseplan-6.md 1d), and **Change PIN** to
 //! Settings → Lock and PIN (3e). The account menu has **Lock now** too.
 //!
 //! Unlocking runs Argon2 (about 0.3 s) on a blocking thread, so the window stays responsive.
@@ -392,7 +392,7 @@ mod desktop {
         Attempt::Wrong(step)
     }
 
-    /// Tells the household Admin of the wrong tries before an unlock (phase-3.md 3d, #074).
+    /// Tells the household Admin of the wrong tries before an unlock (phaseplan-3.md 3d, #074).
     async fn report(before: Option<(u32, i64)>) {
         if let Some((count, last)) = before {
             let last = domain::time::UnixMillis::from_millis(last);
@@ -817,7 +817,7 @@ mod desktop {
     }
 }
 
-/// Settings → Lock and PIN (phase-3.md 3e, option 3A): **Lock after**, **Lock now**, and
+/// Settings → Lock and PIN (phaseplan-3.md 3e, option 3A): **Lock after**, **Lock now**, and
 /// **Change PIN**, on a desktop with a sealed sign-in. Nothing on the web.
 #[component]
 pub(crate) fn LockSettings() -> Element {

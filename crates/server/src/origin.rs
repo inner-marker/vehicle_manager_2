@@ -1,4 +1,4 @@
-//! Where a change comes from (phase-3.md 5c, decision #076): an **online** request, or an
+//! Where a change comes from (phaseplan-3.md 5c, decision #076): an **online** request, or an
 //! **operation** a desktop made (offline, or online through its outbox) and pushed.
 //!
 //! Both run the same server function, with the same checks. Only what the server used to make

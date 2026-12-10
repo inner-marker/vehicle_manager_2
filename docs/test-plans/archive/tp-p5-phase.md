@@ -1,6 +1,6 @@
 # Test plan: Phase 5, maintenance intelligence
 
-*`docs/phase_plans/phase-5.md` · decisions #080, #081 · built up milestone by milestone, run at the end of the phase*
+*`docs/phase_plans/phaseplan-5.md` · decisions #080, #081 · built up milestone by milestone, run at the end of the phase*
 
 **How this plan works (#081):** each milestone adds its section here as its last step. Nothing is run until the end of Phase 5. Then the human runs the whole plan on the **test server**, before the `v0.5.0` release, as its regression pass. Its last part, **Earlier releases and the exit criteria**, checks `v0.2.0`'s and `v0.3.0`'s main paths and matches each exit criterion to its steps. A failure is fixed on `dev`, and its section is run again.
 
@@ -308,7 +308,7 @@
 | [x] | F.1 | **Mac browser**, Maintainer mode: add a vehicle with no schedule (or use one). **Templates** → a template's **Apply to…** → choose that vehicle | Nothing is copied yet: no "Copied …" line, and the vehicle's **Set up** still has no requirements. **Apply** is now on (it was off until a vehicle was chosen). |
 | [x] | F.2 | **Apply** | "Copied … onto …", and the vehicle has the template's requirements. The menu goes back to **Apply to…**, and that vehicle is no longer offered. |
 
-**The exit criteria** (`docs/phase_plans/phase-5.md`), and the steps that show each:
+**The exit criteria** (`docs/phase_plans/phaseplan-5.md`), and the steps that show each:
 
 | Exit criterion | Steps |
 |---|---|

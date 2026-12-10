@@ -1,4 +1,4 @@
-//! Tells a local build which commit it came from (phase-3.md 1c, GitHub #37).
+//! Tells a local build which commit it came from (phaseplan-3.md 1c, GitHub #37).
 //!
 //! The image workflows pass the commit, tag, and date as environment variables
 //! (`VEHICLEMANAGER_BUILD_COMMIT`, `VEHICLEMANAGER_BUILD_TAG`, `VEHICLEMANAGER_BUILD_DATE`),

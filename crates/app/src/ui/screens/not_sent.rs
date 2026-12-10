@@ -1,4 +1,4 @@
-//! This computer's own messages, at the top of Messages (phase-3.md 5e, decision #076; sketch
+//! This computer's own messages, at the top of Messages (phaseplan-3.md 5e, decision #076; sketch
 //! 2A): each change the server refused (amber, with what, why, **Open**, and **Discard**),
 //! changes waiting too long (a day, or 100), and why sending stopped. They're kept on the
 //! desktop, so they show offline too. Nothing on the web.

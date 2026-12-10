@@ -453,6 +453,24 @@ Everything is set in `.env` and read at startup; **the password is only ever in 
 | Is the container listening? | `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8410/` over SSH → `200` |
 | What Tailscale is serving | `sudo /var/packages/Tailscale/target/bin/tailscale serve status` |
 
+### Reading the log over SSH
+
+The container is `vehiclemanager` on the main server and `vehiclemanager-test` on the test server (its `VEHICLEMANAGER_PROJECT_NAME`). Swap the name in for the test server. Each line already starts with its time (UTC).
+
+| To see | Run |
+|---|---|
+| The last 50 lines | `sudo docker logs --tail 50 vehiclemanager` |
+| The last 30 minutes | `sudo docker logs --since 30m vehiclemanager` (also `2h`, or `45s`) |
+| Since a time (UTC) | `sudo docker logs --since 2026-12-06T02:00:00 vehiclemanager` |
+| Between two times (UTC) | `sudo docker logs --since 2026-12-06T02:00:00 --until 2026-12-06T02:30:00 vehiclemanager` |
+| New lines as they come (Ctrl-C to stop) | `sudo docker logs -f --tail 20 vehiclemanager` |
+| Only lines with a word | `sudo docker logs --since 1h vehiclemanager 2>&1 \| grep 'email'` |
+| The log file's last 50 lines (older than the container, kept 30 days) | `sudo tail -n 50 data/logs/current.jsonl`, in the Project folder |
+
+- The options can be combined, e.g. `--since 1h --tail 20` (the last 20 lines of the last hour).
+- `2>&1` before `| grep` also searches what went to the error stream (e.g. a crash's message), not only the log.
+- The container's own log starts again when it's re-created (`up -d` after an update). Use the log files for anything earlier.
+
 - **"Permission denied" writing logs:** `data/` isn't writable by `vehiclemanager`. Redo setup step 1's permissions. The server keeps running without file logs and says so in its log.
 - **Container exits at once with "set VEHICLEMANAGER_UID in .env":** `.env` is missing those lines, or isn't in the Project folder.
 - **`docker compose up` says "container name "/vehiclemanager" is already in use":** the `compose.yaml` in the Project folder is an old copy without the `name: vehiclemanager` line. Download it again (setup step 3), or add `-p vehiclemanager` to both update commands.

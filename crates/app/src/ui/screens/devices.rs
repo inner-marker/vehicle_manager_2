@@ -1,4 +1,4 @@
-//! Devices (phase-3.md 2e, decision #073; `docs/ui-sketches/p3m2-devices-options.svg`): the
+//! Devices (phaseplan-3.md 2e, decision #073; `docs/ui-sketches/p3m2-devices-options.svg`): the
 //! Settings → **Devices** tab (option 2B), where someone sees where they're signed in, renames
 //! this device, and signs others out; and the household Admin's **Devices** dialog for a
 //! person (option 3A, from the Users screen).

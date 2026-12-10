@@ -2427,7 +2427,7 @@ admin-pin-mismatch = The two PINs differ.
 admin-pin-confirm-password = Your password, to confirm
 admin-pin-saved = Saved.
 
-# Email (phase-6.md 4h)
+# Email (phaseplan-6.md 4h)
 email-not-an-address = That isn't an email address (like name@example.com).
 email-too-long = An email address is at most 254 characters.
 email-taken = Someone else has that email address.
@@ -2467,7 +2467,7 @@ reset-title = Choose a new password
 reset-subtitle = Then you're signed in. Your other devices are signed out.
 reset-link-wrong = This link has been used or has expired. Ask for a new one from Forgot your password?
 
-# A new person by email (phase-6.md 4i)
+# A new person by email (phaseplan-6.md 4i)
 email-new-user-subject = Vehicle Manager: create your password
 email-new-user-body =
     Hello { $name },
@@ -2486,12 +2486,12 @@ new-user-title = Create your password
 new-user-subtitle = Choose a password for your account. Then you're signed in.
 new-user-link-wrong = This link has been used or has expired. Ask your Admin to send another.
 
-# Charts (phase-6.md 5c)
+# Charts (phaseplan-6.md 5c)
 fuel-chart-last = { $value } last
 fuel-chart-best = { $value } best
 fuel-chart-gap = Not counted (a missed fill-up or a missing reading)
 
-# Reports (phase-6.md 5d)
+# Reports (phaseplan-6.md 5d)
 reports-costs = Household costs
 reports-years = Year
 reports-show-table = Table
@@ -2515,7 +2515,7 @@ reports-unavailable = Reports can't be loaded right now.
 reports-chart-label = Running costs by vehicle
 reports-segment = { $category }: { $amount }
 
-# A vehicle's reports (phase-6.md 5e)
+# A vehicle's reports (phaseplan-6.md 5e)
 reports-back = ← Household costs
 reports-costs-tab = Costs
 reports-fuel-trends = Fuel trends
@@ -2536,7 +2536,7 @@ reports-no-costs = Nothing recorded for this vehicle yet.
 reports-columns-label = Running costs by year
 reports-other-year = Also in { $currency } in { $year }: { $amount }
 
-# Fuel trends (phase-6.md 5f)
+# Fuel trends (phaseplan-6.md 5f)
 reports-period-year = 12 months
 reports-period-two-years = 2 years
 reports-period-all = All time
@@ -2558,7 +2558,7 @@ reports-fuel-other = { $count ->
    *[other] { $count } fill-ups in other currencies aren't in the price or the spend (never converted).
 }
 
-# Service history (phase-6.md 5g)
+# Service history (phaseplan-6.md 5g)
 reports-a-year = A year…
 reports-custom-dates = Custom dates
 reports-from = From

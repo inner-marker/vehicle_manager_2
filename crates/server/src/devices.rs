@@ -1,4 +1,4 @@
-//! Devices someone is signed in on (phase-3.md 2e, decision #073): Settings → Devices for your
+//! Devices someone is signed in on (phaseplan-3.md 2e, decision #073): Settings → Devices for your
 //! own, and the household Admin's view of anyone's (Users, in Admin mode).
 //!
 //! Signing a device out ends its sessions and stamps it (`storage::devices`); a desktop's key
@@ -198,7 +198,7 @@ pub async fn admin_sign_out(
 }
 
 /// Records that this desktop was just unlocked after `count` wrong PINs or passwords, the last
-/// at `last_at` (phase-3.md 3d, #074). A count over the limit can't be real (the desktop would
+/// at `last_at` (phaseplan-3.md 3d, #074). A count over the limit can't be real (the desktop would
 /// have signed out), so it's capped; a time in the future becomes now.
 pub async fn report_failed_unlocks(
     database: &Database,
@@ -258,7 +258,7 @@ pub async fn failed_unlock_messages(
 }
 
 /// A message for each desktop whose clock was found far ahead while it sent changes, for the
-/// household Admin (phase-3.md 5c, #076); it goes once that desktop's changes are accepted.
+/// household Admin (phaseplan-3.md 5c, #076); it goes once that desktop's changes are accepted.
 ///
 /// # Errors
 ///

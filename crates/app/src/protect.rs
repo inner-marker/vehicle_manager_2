@@ -1,4 +1,4 @@
-//! Protective mode, snapshots, and rebuilding (phase-3.md 7c, decision #078; plan §6).
+//! Protective mode, snapshots, and rebuilding (phaseplan-3.md 7c, decision #078; plan §6).
 //!
 //! The desktop's copy is the household's backup, so a damaged server must never damage it:
 //!

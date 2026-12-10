@@ -6,7 +6,7 @@
 //! corrected original stays, dimmed, beneath its correction:** only the correction's values
 //! count. The Fuel tab is the same list, fuel-ups only (fuel economy arrives in Phase 5); the
 //! Maintenance tab's Jobs view is maintenance and repairs only, drafts first (step 7g).
-//! **Each list pages** (phase-6.md 1g): 100 records a page by default (50, 100, or 250,
+//! **Each list pages** (phaseplan-6.md 1g): 100 records a page by default (50, 100, or 250,
 //! remembered on this device), with ‹ Newer, Older ›, and Jump to a date. A correction and
 //! the originals beneath it are one record, so they're never split across pages.
 //!
@@ -176,7 +176,7 @@ pub(super) fn by_month(entries: &[Entry]) -> Vec<(String, Vec<Row>)> {
 
 // --- Paging ------------------------------------------------------------------------------
 
-/// The page sizes offered (phase-6.md 1g).
+/// The page sizes offered (phaseplan-6.md 1g).
 pub(super) const PAGE_SIZES: [usize; 3] = [50, 100, 250];
 
 /// The page size until one is chosen on this device.
@@ -260,7 +260,7 @@ fn meter_abbr(unit: MeterUnit) -> String {
     tr(unit.abbr())
 }
 
-/// " ↺" after a reading that was a reset (phase-5.md milestone 1), otherwise nothing.
+/// " ↺" after a reading that was a reset (phaseplan-5.md milestone 1), otherwise nothing.
 pub(super) const fn reset_mark(reset: bool) -> &'static str {
     if reset { " ↺" } else { "" }
 }
@@ -374,7 +374,7 @@ pub(super) fn Timeline(view: AssetView, only: Option<Shown>) -> Element {
     // The Fuel tab says how each fuel-up counted for economy (#085).
     let economy = super::fuel_view::use_fuel_if(view.id, only == Some(Shown::FuelUps));
     let mut filter = use_signal(|| None::<EventKind>);
-    // Paging (phase-6.md 1g): the page shown, and the size remembered on this device.
+    // Paging (phaseplan-6.md 1g): the page shown, and the size remembered on this device.
     let mut page_number = use_signal(|| 0_usize);
     let mut page_size = use_signal(|| PAGE_SIZE);
     use_effect(move || {
@@ -473,7 +473,7 @@ pub(super) fn Timeline(view: AssetView, only: Option<Shown>) -> Element {
     }
 }
 
-/// The paging bar (phase-6.md 1g; part 6 of `docs/ui-sketches/p6m1-settings-options.svg`):
+/// The paging bar (phaseplan-6.md 1g; part 6 of `docs/ui-sketches/p6m1-settings-options.svg`):
 /// "Records 101–200 of 1,342", ‹ Newer and Older ›, and above the list, the page size and
 /// Jump to. The bar below the list scrolls back up to the top one.
 #[expect(

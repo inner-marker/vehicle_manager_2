@@ -45,7 +45,7 @@ services:
       # Optional: a place data file other than the one in the image (decisions.md #059), e.g.
       # a newer one copied to /data. Empty means the image's own.
       VEHICLEMANAGER_GEODATA_FILE: ${VEHICLEMANAGER_GEODATA_FILE:-}
-      # Optional email (phase-6.md 4h; docs/deploying-nas.md, "Email"): an empty host means
+      # Optional email (phaseplan-6.md 4h; docs/deploying-nas.md, "Email"): an empty host means
       # email is off and the app works without it. The password is never set here: it's read
       # from the file named by VEHICLEMANAGER_SMTP_PASSWORD_FILE (mounted below).
       VEHICLEMANAGER_SMTP_HOST: ${VEHICLEMANAGER_SMTP_HOST:-}

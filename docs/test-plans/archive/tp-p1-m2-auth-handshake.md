@@ -1,6 +1,6 @@
 # Manual test plan: auth stub and version handshake
 
-*Phase 1, milestone 2, step 7 · `docs/phase_plans/phase-1.md` · decision #024*
+*Phase 1, milestone 2, step 7 · `docs/phase_plans/phaseplan-1.md` · decision #024*
 
 ## 1. Intended behavior
 

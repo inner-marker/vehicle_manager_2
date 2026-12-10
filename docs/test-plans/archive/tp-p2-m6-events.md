@@ -1,6 +1,6 @@
 # Manual test plan: events, fuel-ups, and readings
 
-*Phase 2, milestone 6 · `docs/phase_plans/phase-2.md` · decisions #008, #030, #033, #034, #040; choices 1–12*
+*Phase 2, milestone 6 · `docs/phase_plans/phaseplan-2.md` · decisions #008, #030, #033, #034, #040; choices 1–12*
 
 **Part 1** is the halfway checkpoint (step 6i): logging, the readings check, an event's page, finalizing, and corrections. **Part 2** (step 6k) adds the Timeline, the Fuel tab, and Overview, and the desktop app.
 

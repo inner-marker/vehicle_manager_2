@@ -1,5 +1,5 @@
-//! The auth and API-version gate in front of every server function (phase-1.md step 7,
-//! phase-2.md milestone 2).
+//! The auth and API-version gate in front of every server function (phaseplan-1.md step 7,
+//! phaseplan-2.md milestone 2).
 //!
 //! One Axum middleware guards **every** path under [`API_PATH_PREFIX`], so a new server
 //! function is protected without anyone remembering to opt in. For each such request:
@@ -97,7 +97,7 @@ impl SessionSource {
 pub struct AuthConfig {
     /// Where sessions are checked; `None` refuses every protected request.
     sessions: Option<SessionSource>,
-    /// Request signatures already used (phase-3.md 2b).
+    /// Request signatures already used (phaseplan-3.md 2b).
     nonces: Arc<UsedNonces>,
 }
 
@@ -231,7 +231,7 @@ async fn require_auth(
 }
 
 /// The signed-in user behind the request's session token, if it has a valid one. For a paired
-/// device's session, the request's signature is checked first (phase-3.md 2b, #073).
+/// device's session, the request's signature is checked first (phaseplan-3.md 2b, #073).
 ///
 /// # Errors
 ///

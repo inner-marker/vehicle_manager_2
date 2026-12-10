@@ -1,6 +1,6 @@
 # Manual test plan: Phase 3 milestone 3, app lock and PIN
 
-*Phase 3 milestone 3 · branch `milestone/p3-m3-app-lock` · `docs/phase_plans/phase-3.md` · decision #074 · sketch `docs/ui-sketches/p3m3-lock-options.svg` (1B, 2B, 3A)*
+*Phase 3 milestone 3 · branch `milestone/p3-m3-app-lock` · `docs/phase_plans/phaseplan-3.md` · decision #074 · sketch `docs/ui-sketches/p3m3-lock-options.svg` (1B, 2B, 3A)*
 
 **Result (2026-11-12): all 21 steps passed** on `:milestone-p3-m3-app-lock`, after one fix: the failed-unlock report wasn't sent (§5, fixed in `81c07e5` and retested). Two notes went elsewhere: Lock now (Phase 6) and changing names (issue #44).
 

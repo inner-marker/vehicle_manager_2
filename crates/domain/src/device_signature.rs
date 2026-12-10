@@ -1,4 +1,4 @@
-//! A paired desktop's signed requests (phase-3.md 2b, decision #073; sub-plan 04 §6).
+//! A paired desktop's signed requests (phaseplan-3.md 2b, decision #073; sub-plan 04 §6).
 //!
 //! A paired desktop holds an Ed25519 key; the server has its public half. Each request carries
 //! [`HEADER`], so a copied session token is useless without the key. The format is our own,

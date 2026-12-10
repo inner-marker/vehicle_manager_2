@@ -15,8 +15,8 @@ sha2.workspace = true
 sqlx.workspace = true
 tracing.workspace = true
 
-# SQLCipher for the desktop's encrypted copy (phase-3.md 4a, decision #075), chosen per platform
-# as the spike measured (phase-3.md 1e): the platform's crypto on macOS (CommonCrypto) and Linux
+# SQLCipher for the desktop's encrypted copy (phaseplan-3.md 4a, decision #075), chosen per platform
+# as the spike measured (phaseplan-3.md 1e): the platform's crypto on macOS (CommonCrypto) and Linux
 # (the system OpenSSL); OpenSSL built in on Windows, which has none. The version is the one sqlx
 # uses, so this only picks its build. Off unless the `sqlcipher` feature is on: the server keeps
 # plain SQLite (until Phase 7, #071).

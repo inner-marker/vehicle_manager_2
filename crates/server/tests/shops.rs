@@ -1,4 +1,4 @@
-//! Shops and the household's labor rate on the server (phase-6.md 2f; decision #089): who may
+//! Shops and the household's labor rate on the server (phaseplan-6.md 2f; decision #089): who may
 //! see and change them, the checks, changing and removing a shop, and the rate being the
 //! household's alone.
 

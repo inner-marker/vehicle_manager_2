@@ -1,6 +1,6 @@
 # Manual test plan: photos, PDFs, official documents, and license plates
 
-*Phase 2, milestone 8 · `docs/phase_plans/phase-2.md` · decisions #036, #037, #065, #066; choices 1–8*
+*Phase 2, milestone 8 · `docs/phase_plans/phaseplan-2.md` · decisions #036, #037, #065, #066; choices 1–8*
 
 **Part 1** is the checkpoint (step 8g): photos and PDFs on vehicles, events, tasks, and squawks, the PDF viewer, keeping originals, and the nightly file check. **Part 2** (step 8i) adds the Documents tab, license plates, and the desktop app.
 

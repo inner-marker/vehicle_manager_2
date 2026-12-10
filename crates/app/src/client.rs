@@ -5,7 +5,7 @@
 //!   (decision #027): signing in sets it, signing out or a restart clears it. The web app
 //!   never has one: its session travels in an `HttpOnly` cookie its scripts can't read.
 //!
-//! - **A paired desktop's signature** (`x-device-signature`; phase-3.md 2c, #073): Dioxus keeps
+//! - **A paired desktop's signature** (`x-device-signature`; phaseplan-3.md 2c, #073): Dioxus keeps
 //!   one set of extra headers for all server-function calls, with no per-request hook, so they
 //!   carry a **session** signature, renewed every 30 seconds ([`apply_request_headers`], called
 //!   by the desktop's renewal loop); the app's own requests (files) get a **request**
@@ -24,7 +24,7 @@ use domain::device_signature::{self, DeviceSignature, Scope};
 use domain::secret::Secret;
 use domain::time::{Clock, UnixMillis};
 
-/// The longest a desktop waits for its session check (phase-3.md 4e): offline, with Tailscale
+/// The longest a desktop waits for its session check (phaseplan-3.md 4e): offline, with Tailscale
 /// still running, a request can wait minutes for an answer that never comes, which left the app
 /// on its loading screen. After this, the server counts as unreachable.
 pub const SESSION_WAIT: std::time::Duration = std::time::Duration::from_secs(8);
@@ -222,7 +222,7 @@ mod tests {
     use super::*;
 
     /// Offline, a request can hang: the desktop gives up after the wait, and that reads as
-    /// "can't reach the server" (phase-3.md 4e, the step 9 finding).
+    /// "can't reach the server" (phaseplan-3.md 4e, the step 9 finding).
     #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
     #[tokio::test]
     async fn a_request_with_no_answer_times_out_as_unreachable() {

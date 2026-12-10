@@ -13,7 +13,7 @@ The code must stay **human-readable and human-maintainable**, even though most o
 - **`docs/decisions.md`** records settled decisions (SQLite everywhere, HLC ordering, table per event type, etc.). Do not re-open a recorded decision; if you think one is wrong, say so and stop.
 - For any task larger than a small fix, **write a short plan and wait for approval** before writing code.
 - **New or redesigned screens:** the plan includes **SVG layout options** saved in `docs/ui-sketches/` for the human to choose from (usually two or three; one when only one makes sense). Build the chosen one (decision #040).
-- **`docs/phase_plans/`** holds the agreed plan for each roadmap phase (`phase-N.md`), so the human can follow along. Once a phase plan, or the detailed plan for one of its PRs, is agreed, **save it there** and keep its status column current as work progresses. When a new phase plan file is created, **link it from that phase's section** in `docs/plan.md` §9 Roadmap.
+- **`docs/phase_plans/`** holds the agreed plan for each roadmap phase (`phaseplan-N.md`), so the human can follow along. **File names** (the human, 2026-12-10): phase plans are `phaseplan-N.md` and every test plan starts `tp-p<phase>-` (e.g. `tp-p6-phase.md`), so open tabs are easy to tell apart. Once a phase plan, or the detailed plan for one of its PRs, is agreed, **save it there** and keep its status column current as work progresses. When a new phase plan file is created, **link it from that phase's section** in `docs/plan.md` §9 Roadmap.
 - **Estimated and actual agent work time** (the human, 2026-11-25): every phase plan's milestone table and every milestone's step table has a **Time** column.
   - **Before work starts,** each phase, milestone, and step gets an **estimate** of the agent's work time, e.g. `est. 2 h`. A milestone's is the sum of its steps', and a phase's the sum of its milestones'.
   - **What counts:** from the human's go-ahead (e.g. "next") to the step's report with its drafted commands. That includes check runs and fixing what they find. It leaves out time spent waiting for the human's answers, and any check run that hung or was stopped (say so in the step's notes).
@@ -116,7 +116,7 @@ If a helper doesn't fit an existing module, propose a new `xxx_utils.rs` in your
 - **Errors:** `thiserror` enums in the library crates (`domain`, `storage`, `server`); propagate with `?`.
 - **No `unwrap()`, `expect()`, or `panic!()` outside tests.** Handle the error or return it.
 - **Logging:** `tracing` only; never `println!` / `eprintln!` / `dbg!`. Always pass an area from `domain::log_area` as the target (e.g. `tracing::debug!(target: log_area::SYNC, ...)`), so the log viewer can filter by area and its level can be raised at runtime.
-- **What logs may contain** (phase-3.md 1d; `docs/sub-plans/04-security.md` §7.4). Logs are exported and shared for troubleshooting, so:
+- **What logs may contain** (phaseplan-3.md 1d; `docs/sub-plans/04-security.md` §7.4). Logs are exported and shared for troubleshooting, so:
   - **Never** a password, PIN, session token, key, temporary password, or the text of a record (notes, descriptions, names of places). Hold every password, code, and token in `domain::secret::Secret` (it prints as `[redacted]` and has no `Display`) from the moment it arrives, and call `.expose()` only where it's used (hashed, compared, sent). A new struct holding a secret uses `Secret` for that field, so its derived `Debug` stays safe.
   - **IDs, not contents:** log record and user IDs, counts, kinds, and outcomes ("sign-in refused: wrong password", `user = %id`), never what someone typed.
   - **Codes a person must read from the server log** (the setup code, #028; a recovery code, #047) are logged on purpose, at `warn`, with `console_only = true`: they reach the container's console but never the log files or the in-app log viewer (`app::logging::capture`).
@@ -157,11 +157,11 @@ See "Testing strategy" and "Manual testing by the human" in `docs/plan.md` for t
 
 **Manual test plans: one per phase, built up as it goes** (the human, 2026-11-16; decision #081)
 
-Anything only a person can verify (real devices, the NAS, Tailscale, camera, OBD adapter, UI behavior) goes into the phase's **cumulative test plan**, `docs/test-plans/p<phase>-phase.md`:
+Anything only a person can verify (real devices, the NAS, Tailscale, camera, OBD adapter, UI behavior) goes into the phase's **cumulative test plan**, `docs/test-plans/tp-p<phase>-phase.md`:
 
 - **Each milestone adds its own section** to it as the milestone's last step: what it changed, and the steps that check it. Nothing is run then.
 - **The whole plan is required at the end of the phase:** the human runs it on the test server before the release, as the release's regression pass (with the exit criteria and the earlier releases' main paths).
-- **A milestone's own test plan is optional:** written only when the human asks for one, or when the agent thinks something risky needs a person before it merges (say why, and ask). It's saved as `docs/test-plans/p<phase>m<milestone>-<feature>.md`.
+- **A milestone's own test plan is optional:** written only when the human asks for one, or when the agent thinks something risky needs a person before it merges (say why, and ask). It's saved as `docs/test-plans/tp-p<phase>-m<milestone>-<feature>.md`.
 
 Each plan, and each milestone's section, has:
 
@@ -227,7 +227,7 @@ Then confirm:
 - [ ] I searched for and reused existing helpers; no duplicated functions
 - [ ] New helpers went into the right `*_utils.rs` module (and the table in section 4 is updated)
 - [ ] Tests cover the change
-- [ ] If the human must verify anything, it's in the phase's cumulative test plan (`docs/test-plans/p<phase>-phase.md`)
+- [ ] If the human must verify anything, it's in the phase's cumulative test plan (`docs/test-plans/tp-p<phase>-phase.md`)
 - [ ] New code paths have debug-level `tracing` messages useful for troubleshooting
 - [ ] No personal information (names, places, equipment) in tracked files
 - [ ] No unrelated changes

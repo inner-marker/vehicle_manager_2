@@ -231,7 +231,7 @@ pub(crate) fn Shell() -> Element {
                         IconView { icon: Icon::Menu }
                     }
                     h1 { class: "page-title", {title} }
-                    // Changes waiting to be sent (the desktop; phase-3.md 5e, sketch 1A).
+                    // Changes waiting to be sent (the desktop; phaseplan-3.md 5e, sketch 1A).
                     super::outbox::SendChip {}
                     div { class: "topbar-theme", ThemeToggle {} }
                     if may_log {
@@ -256,7 +256,7 @@ pub(crate) fn Shell() -> Element {
                     ModeChip {}
                     AccountChip {}
                 }
-                // Protecting this computer's copy (phase-3.md 7d, sketch 1A).
+                // Protecting this computer's copy (phaseplan-3.md 7d, sketch 1A).
                 super::protective::ProtectedStrip {}
                 AdminBanner {}
                 AdminEndedNotice {}

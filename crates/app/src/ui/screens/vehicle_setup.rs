@@ -652,7 +652,7 @@ fn dimension_of(value: &str) -> MeterDimension {
     .unwrap_or(MeterDimension::Distance)
 }
 
-/// How a meter counts and resets, as typed in its dialog (sketch 1A, phase-5.md).
+/// How a meter counts and resets, as typed in its dialog (sketch 1A, phaseplan-5.md).
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct TypedCounting {
     /// Up or down.

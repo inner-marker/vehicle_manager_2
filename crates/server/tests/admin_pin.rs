@@ -1,4 +1,4 @@
-//! A PIN for Admin mode (phase-6.md 4e; sub-plan 04 §4.2): choosing one, entering with it,
+//! A PIN for Admin mode (phaseplan-6.md 4e; sub-plan 04 §4.2): choosing one, entering with it,
 //! wrong ones counting toward the sign-in limit, and going back to the password.
 
 mod common;

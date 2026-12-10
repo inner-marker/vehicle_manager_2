@@ -157,7 +157,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Trade-off:** commit messages on the branch aren't checked by CI (only the PR title is). Agents draft every commit message as a Conventional Commit.
 
 ### 022. Translation layer: `fluent-bundle` in `domain::i18n`, with typed message IDs
-*Decided: 2026-10-28 · Plan: §5 Extensibility groundwork · Phase plan: phase-1.md step 5*
+*Decided: 2026-10-28 · Plan: §5 Extensibility groundwork · Phase plan: phaseplan-1.md step 5*
 
 - **Decision:**
   - All user-facing text comes from Fluent catalogs (`crates/domain/locales/<language>/*.ftl`), embedded at compile time and looked up through `domain::i18n::Translator`.
@@ -189,7 +189,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - secret scanning and push protection turned on in repository settings.
 
 ### 024. Phase 1 test credential: from an environment variable, fail closed
-*Decided: 2026-10-29 · Plan: §9 Roadmap, Phase 1 milestone 2 · Phase plan: phase-1.md step 7 · Replaces the plan's "hardcoded test credential"*
+*Decided: 2026-10-29 · Plan: §9 Roadmap, Phase 1 milestone 2 · Phase plan: phaseplan-1.md step 7 · Replaces the plan's "hardcoded test credential"*
 
 - **Decision:**
   - The server reads the single Phase 1 test credential from `VEHICLEMANAGER_TEST_CREDENTIAL`. The name is built from `domain::identity::APP_ID`, never the display name. The credential is never in the repository.
@@ -217,7 +217,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - amd64 also builds natively on GitHub's standard runners, without cross-compiling or emulation.
 
 ### 026. `dev` is the repository's default branch; milestone branches get their own images
-*Decided: 2026-10-29 · Plan: §8 Repository & branches, CI/CD pipelines · Phase plan: phase-1.md step 9d*
+*Decided: 2026-10-29 · Plan: §8 Repository & branches, CI/CD pipelines · Phase plan: phaseplan-1.md step 9d*
 
 - **Decision:**
   - The GitHub default branch is **`dev`**. `main` keeps its role: released code only, changed only by release PRs from `dev`, with tags `vX.Y.Z` on `main`.
@@ -229,7 +229,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** tag-triggered releases, which run the workflow from the tagged commit, and the branch rules in plan §8.
 
 ### 027. First desktop platform is macOS; server address set at launch; credential in memory
-*Decided: 2026-10-29 · Plan: §9 Roadmap, Phase 1 milestone 4 · Phase plan: phase-1.md milestone 4 · Reverses the plan's "Linux first"*
+*Decided: 2026-10-29 · Plan: §9 Roadmap, Phase 1 milestone 4 · Phase plan: phaseplan-1.md milestone 4 · Reverses the plan's "Linux first"*
 
 - **Decision:**
   - **macOS is the first desktop platform** for Phase 1's first runs. Linux (WebKitGTK) and Windows follow; all three still build in the PR-to-`main` gate.
@@ -504,7 +504,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** covers a household with almost no setup, avoids building group screens in Phase 2, and keeps the door open for groups.
 
 ### 046. User management: list and detail; server-made temporary passwords; no orange sidebar edge
-*Decided: 2026-10-30 · Plan: §5 UI direction, §6 Users, roles & permissions · Phase plan: phase-2.md step 2g · Sketch: `docs/ui-sketches/p2m2-users-options.svg`, option A*
+*Decided: 2026-10-30 · Plan: §5 UI direction, §6 Users, roles & permissions · Phase plan: phaseplan-2.md step 2g · Sketch: `docs/ui-sketches/p2m2-users-options.svg`, option A*
 
 - **Decision:**
   - **The Users screen is a list and a detail page** (option A): users on the left, the selected person's roles and account actions on the right; on phones, the list then a page per person. Per-vehicle roles go under the person's **Roles** in milestone 4.
@@ -514,7 +514,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** one page per person has room for per-vehicle roles later and keeps destructive actions visible; server-made temporary passwords are never weak or reused; the banner and chip are enough to make Admin mode unmistakable.
 
 ### 047. Password recovery: a one-time code in the server log, for Admins
-*Decided: 2026-10-30 · Plan: §6 Users, roles & permissions · Phase plan: phase-2.md step 2h · Extends #028*
+*Decided: 2026-10-30 · Plan: §6 Users, roles & permissions · Phase plan: phaseplan-2.md step 2h · Extends #028*
 
 - **Decision:**
   - The sign-in screen has a **"Forgot your password?"** link for everyone. It asks for the username and always answers **"Ask your Admin for further instructions."**, whatever the username is.
@@ -527,7 +527,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - One generic answer for everyone reveals nothing about which usernames exist or which are Admins, and a real Admin knows to check the log.
 
 ### 048. Settings: tabs and buttons; the units, formats, and defaults offered
-*Decided: 2026-10-30 · Plan: §5 UI direction · Phase plan: phase-2.md step 2i · Sketch: `docs/ui-sketches/p2m2-settings-options.svg`, option B · Refines #029*
+*Decided: 2026-10-30 · Plan: §5 UI direction · Phase plan: phaseplan-2.md step 2i · Sketch: `docs/ui-sketches/p2m2-settings-options.svg`, option B · Refines #029*
 
 - **Decision:**
   - **Layout (option B):** two tabs, **You** and **Household** (the Household tab works only in Admin mode). Each setting is a row of buttons; on the You tab each has a **"Use household default"** switch. Currency and language use a list. The theme stays under **This device**. Changes save at once.
@@ -543,7 +543,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** the human preferred buttons and an explicit "use household default" switch; pressure and the day-month-name date were asked for; per-field records give #029's per-setting merging without a second kind of record ID.
 
 ### 049. Leave Admin mode and sign out when idle
-*Decided: 2026-10-30 · Phase plan: phase-2.md milestone 3 (its first step) · Refines #028 (sessions) and #048 (adds a setting)*
+*Decided: 2026-10-30 · Phase plan: phaseplan-2.md milestone 3 (its first step) · Refines #028 (sessions) and #048 (adds a setting)*
 
 - **Decision:**
   - **The app watches for inactivity** while someone is signed in. Only real input counts: pointer down, key down, wheel or scroll, touch. Background requests don't.
@@ -559,7 +559,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - Raised by the human during the milestone 2 NAS test.
 
 ### 050. Messages are derived from the current state; only read and dismissed are stored
-*Decided: 2026-10-31 · Plan: §5 In-app notifications · Phase plan: phase-2.md milestone 3 · Refines #040 (message center), #044 (job failures become Admin messages)*
+*Decided: 2026-10-31 · Plan: §5 In-app notifications · Phase plan: phaseplan-2.md milestone 3 · Refines #040 (message center), #044 (job failures become Admin messages)*
 
 - **Decision:**
   - **A message is worked out from what's true now,** not saved when something happens: "Last night's snapshot failed" exists while the snapshot job's latest result is a failure; later, "Oil change due soon" exists while the interval says so. When the cause is fixed, the message goes away by itself.
@@ -587,7 +587,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - Readiness depends on the intended use (IFR needs more than VFR), so a single yes/no would be wrong.
 
 ### 052. Groups: every asset in exactly one; roles can be granted per group
-*Decided: 2026-10-31 · Plan: §4 Asset, Asset lifecycle & components; §5 UI direction; §6 Users, roles & permissions · Phase plan: phase-2.md milestone 4 · Was idea 6 in ideas-to-discuss.md · Extends #045*
+*Decided: 2026-10-31 · Plan: §4 Asset, Asset lifecycle & components; §5 UI direction; §6 Users, roles & permissions · Phase plan: phaseplan-2.md milestone 4 · Was idea 6 in ideas-to-discuss.md · Extends #045*
 
 - **Decision:**
   - **Every asset is in exactly one group,** the place it lives ("Garage", "Hangar", "Boathouse", "Storage", …). Each group has a **name** and an **icon** from a built-in set; an uploaded logo can come after Phase 2 milestone 8 (images).
@@ -604,7 +604,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - Deciding before milestone 4 means the first asset is already in a group, with nothing to move later.
 
 ### 053. Messages screen: list and detail, with a divider; the badge and the urgent banner
-*Decided: 2026-10-31 · Plan: §5 In-app notifications · Phase plan: phase-2.md step 3e · Sketches: `docs/ui-sketches/p2m3-messages-options.svg` (option B), drawn as `docs/ui-sketches/p2m3-messages-chosen.svg` · Refines #040*
+*Decided: 2026-10-31 · Plan: §5 In-app notifications · Phase plan: phaseplan-2.md step 3e · Sketches: `docs/ui-sketches/p2m3-messages-options.svg` (option B), drawn as `docs/ui-sketches/p2m3-messages-chosen.svg` · Refines #040*
 
 - **Decision:**
   - **List and detail,** like the Users screen (#046): short rows on the left (severity stripe and word, title, time, an unread dot), the chosen message on the right (text, Admin-only details, one action, **Dismiss**). **Opening a message marks it read;** there's no Mark read button. Dismissing it chooses the next one.
@@ -616,7 +616,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** the human chose option B and asked for a stronger line between the columns on large screens. The list stays tidy as Phase 5 adds maintenance, squawk, and document messages, and it works like Users.
 
 ### 054. Test timers: minutes instead of hours, on test images only
-*Decided: 2026-11-01 · Phase plan: phase-2.md step 3i · Applies to #044 (jobs), #047 (recovery codes), #049 (idle)*
+*Decided: 2026-11-01 · Phase plan: phaseplan-2.md step 3i · Applies to #044 (jobs), #047 (recovery codes), #049 (idle)*
 
 - **Decision:**
   - **Two locks:** test timers are **built only into test images** (the `test-timers` build option, turned on only by the Dev image workflow for `dev` and `milestone-…` images; never in a release or the main gate's check build), and **switched on only by `VEHICLEMANAGER_TEST_MINUTES`** = N, from 1 to 5. Anything else, or the setting on a release, is ignored with a warning.
@@ -627,7 +627,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** manual test plans had steps of an hour or a night; the human asked for 1–5 minute timers on milestone test builds. Two locks make sure a real install can't run them.
 
 ### 055. Notes are a Markdown subset, shown as plain text until rendering arrives
-*Decided: 2026-11-01 · Plan: §3 Event, Squawks, Asset · Phase plan: phase-2.md milestone 4 · Was idea 8 in ideas-to-discuss.md*
+*Decided: 2026-11-01 · Plan: §3 Event, Squawks, Asset · Phase plan: phaseplan-2.md milestone 4 · Was idea 8 in ideas-to-discuss.md*
 
 - **Decision:**
   - Every free-text notes field (an asset's description first, then event notes, squawks, tasks, documents) is stored as **text in a small Markdown subset:** bold, italics, lists, and links.
@@ -636,7 +636,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** changing the format later would mean converting every note; a subset keeps notes readable as plain text today and renderable later, in reports too (the idea's own suggestion, chosen by the human).
 
 ### 056. Vehicles: groups in the sidebar, cards per group, a Sort menu, and adding a vehicle in two steps
-*Decided: 2026-11-01 · Plan: §5 UI direction (Home "Garage" screen) · Phase plan: phase-2.md step 4e · Sketches: `docs/ui-sketches/p2m4-garage-options.svg` (option A), drawn as `docs/ui-sketches/p2m4-garage-chosen.svg` · Refines #040*
+*Decided: 2026-11-01 · Plan: §5 UI direction (Home "Garage" screen) · Phase plan: phaseplan-2.md step 4e · Sketches: `docs/ui-sketches/p2m4-garage-options.svg` (option A), drawn as `docs/ui-sketches/p2m4-garage-chosen.svg` · Refines #040*
 
 - **Decision:**
   - **Each group is a sidebar item,** with its icon and name, opening that group's own page (only its vehicles; **+ Add vehicle** starts in it). Above them, **All vehicles** shows every group as a section; it appears only when the person can see more than one group, so a one-group household sees just **Garage**. The screen called "Garage" goes away: "Garage" only ever means the group. The sidebar shows the groups the person can see a vehicle in (every group, for the household's Admin in Admin mode), in name order; on the icon-only sidebar, each group shows its icon with its name as a tooltip. The lower "Vehicles" placeholder becomes **Groups** (managing groups, the household's Admin, step 4g).
@@ -648,7 +648,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** the human chose option A, asked for the common Sort-menu convention, and asked for the groups in the sidebar (which also ends "Garage" meaning both a screen and a group); cards are where the Garage is heading (#040), and choosing the kind first keeps the details form to that kind's identifiers.
 
 ### 057. A vehicle's page (header, tabs, Overview, Setup); stable field keys; calculations in Phase 5
-*Decided: 2026-11-01 · Plan: §3 Custom fields, §5 UI direction · Phase plan: phase-2.md step 4f · Sketch: `docs/ui-sketches/p2m4-vehicle-options.svg`, option A · Refines #040, #051*
+*Decided: 2026-11-01 · Plan: §3 Custom fields, §5 UI direction · Phase plan: phaseplan-2.md step 4f · Sketch: `docs/ui-sketches/p2m4-vehicle-options.svg`, option A · Refines #040, #051*
 
 - **Decision:**
   - **Layout (option A):** a header (name; kind, year, make, model, colour; identifiers and group as chips; status), then the tabs Overview, Timeline, Maintenance, Fuel, Documents, Setup across the top (scrolling sideways on phones). Tabs without content yet say which milestone fills them.
@@ -660,7 +660,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 
 
 ### 058. Groups screen (list and detail) and roles as a list with + Add role
-*Decided: 2026-11-01 · Plan: §6 Roles · Phase plan: phase-2.md step 4g · Sketch: `docs/ui-sketches/p2m4-groups-roles-options.svg` (Groups option B, roles option A) · Refines #046, #052*
+*Decided: 2026-11-01 · Plan: §6 Roles · Phase plan: phaseplan-2.md step 4g · Sketch: `docs/ui-sketches/p2m4-groups-roles-options.svg` (Groups option B, roles option A) · Refines #046, #052*
 
 - **Decision:**
   - **Groups** is a screen under Manage (the household's Admin, in Admin mode), laid out like Users: the groups on the left (icon, name, count; **+ Add group**), the chosen group on the right: its **name and icon** (saved when changed), its **vehicles** (each opens its page), **who sees it** (each person's role there and where it comes from: all vehicles, this group, or one of its vehicles), and **Delete group**, only for an empty group that isn't the last (otherwise greyed out with the reason). On phones: the list, then a page per group. Moving a vehicle stays on its own Setup tab, with its preview (#057).
@@ -669,7 +669,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** the human chose as recommended: seeing who can see a group belongs next to the group, and a short list of roles avoids menus that look like they lower a role but can't (the highest role always applies).
 
 ### 059. Location: our own geocoder on a GeoPackage built with GDAL; saved places are each person's aliases
-*Decided: 2026-11-02 · Plan: §3 Event location, Saved places, Reverse geocoding · Phase plan: phase-2.md milestone 5 · Refines #038*
+*Decided: 2026-11-02 · Plan: §3 Event location, Saved places, Reverse geocoding · Phase plan: phaseplan-2.md milestone 5 · Refines #038*
 
 - **Decision:**
   - **The geocoder is our own,** with only what's needed: the containing country and state or province, the nearest boundary when a point is outside every polygon (#038), and the nearest city with its **IANA time zone** (milestone 6 needs one on every event). **Lookups go through a spatial index** (R-tree), never a scan.
@@ -686,7 +686,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - Saved places as each person's aliases: the human's choice; copying keeps events unchanged when places change.
 
 ### 060. Places: one list with a place dialog that puts "where" first
-*Decided: 2026-11-02 · Plan: §3 Event location, Saved places · Phase plan: phase-2.md step 5f · Sketch: `docs/ui-sketches/p2m5-places-options.svg` (Places A, dialog A) · Refines #059*
+*Decided: 2026-11-02 · Plan: §3 Event location, Saved places · Phase plan: phaseplan-2.md step 5f · Sketch: `docs/ui-sketches/p2m5-places-options.svg` (Places A, dialog A) · Refines #059*
 
 - **Decision:**
   - **Places** (under Manage, for everyone): one list of the person's saved places, each with its name, city, state, and country, its radius, **Edit**, and **Remove**; **+ Add place**. Phones show the same list; tapping a place edits it.
@@ -697,7 +697,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** the human chose as recommended: places are short lists, one dialog serves adding, editing, and later events, and putting "where" first follows the plan's fallback order and shows where each value came from.
 
 ### 061. The location picker offers nearby places, with their distance, direction, and type
-*Decided: 2026-11-02 · Plan: §3 Reverse geocoding · Phase plan: phase-2.md step 5f.2 · Refines #059, #060*
+*Decided: 2026-11-02 · Plan: §3 Reverse geocoding · Phase plan: phaseplan-2.md step 5f.2 · Refines #059, #060*
 
 - **Decision:**
   - After **Use my location** or typed coordinates, the picker lists **up to 5 nearby places** in the point's country, **within 25 km**, each with its **name**, **distance and compass direction** (eight points: N, NE, E, …, in the person's miles or kilometers), and **type**. Choosing one fills **City or town**; the state or province and country still come from the boundaries at the point. Typing any city still works.
@@ -709,7 +709,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** the human asked for choices on "my location"; the nearest GeoNames place can be a district in a big city or a small locality, and seeing the few nearest, labelled, lets the person pick the name they use.
 
 ### 062. A test server beside the everyday ("main") server; migrations freeze in `dev`
-*Decided: 2026-11-03 · Plan: §7 Deployment · Phase plan: phase-2.md, between milestones 6 and 7 · Closes idea 20 · Refines #026, #054*
+*Decided: 2026-11-03 · Plan: §7 Deployment · Phase plan: phaseplan-2.md, between milestones 6 and 7 · Closes idea 20 · Refines #026, #054*
 
 - **Decision:**
   - **Two servers on the NAS, each its own Container Manager Project with its own data folder:**
@@ -726,7 +726,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** releases (`:<version>`, `:latest`) and the release process; `main` still holds released code only.
 
 ### 063. Squawks have a severity: Low, Medium, or High; High keeps the asset out of use
-*Decided: 2026-11-03 · Plan: §3 Squawks, Readiness · Phase plan: phase-2.md milestone 7, choice 1 · Refines #051 · Raised by sub-plan 02 (voice capture)*
+*Decided: 2026-11-03 · Plan: §3 Squawks, Readiness · Phase plan: phaseplan-2.md milestone 7, choice 1 · Refines #051 · Raised by sub-plan 02 (voice capture)*
 
 - **Decision:**
   - **Every squawk has a severity: Low, Medium, or High.** **A new squawk starts at Low**: a squawk doesn't keep an asset out of use unless someone says so.
@@ -737,7 +737,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** the required disposition at every maintenance or repair (plan §3), and deferrals not carrying over.
 
 ### 064. The household chooses what squawks are called: Issues (the default), Squawks, Faults, or Write-ups
-*Decided: 2026-11-03 · Plan: §3 Squawks, §5 Preferences · Phase plan: phase-2.md milestone 7, choice 13 · Refines #051, #063*
+*Decided: 2026-11-03 · Plan: §3 Squawks, §5 Preferences · Phase plan: phaseplan-2.md milestone 7, choice 13 · Refines #051, #063*
 
 - **Decision:**
   - **The Admin chooses one word for the whole household,** in Settings' household section: **Issues** (the default for a new household), **Squawks**, **Faults**, or **Write-ups**. People can't choose their own; every screen, message, and button uses the household's word.
@@ -747,7 +747,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** what squawks are and do (#051, #063).
 
 ### 065. Photos and documents are files on disk, each named by its SHA-256; the database holds what they are
-*Decided: 2026-11-04 · Plan: §4 Asset, Attachment; §7 Data & operations · Phase plan: phase-2.md milestone 8, question 1 · Closes idea 3 · Refines #035, #036*
+*Decided: 2026-11-04 · Plan: §4 Asset, Attachment; §7 Data & operations · Phase plan: phaseplan-2.md milestone 8, question 1 · Closes idea 3 · Refines #035, #036*
 
 - **Decision:**
   - **Every stored file** (a photo's JPEG and thumbnail, a kept original, a PDF and its first-page thumbnail) **is a file in `data/files/`,** named by the SHA-256 of its contents (`data/files/ab/cdef…`), behind a small storage interface in `storage`. It's written once and **never changed**; the same file attached twice is stored once.
@@ -759,7 +759,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** the photo sizes, originals, and metadata (#036); the PDF limit and viewer (#037); lazy blob sync (Phase 3).
 
 ### 066. License plates are their own records, with an issuing authority and a history
-*Decided: 2026-11-04 · Plan: §3 Official asset documents; §4 Asset · Phase plan: phase-2.md milestone 8, question 5*
+*Decided: 2026-11-04 · Plan: §3 Official asset documents; §4 Asset · Phase plan: phaseplan-2.md milestone 8, question 5*
 
 - **Decision:**
   - **A plate is a record on the vehicle:** an issuing authority (a US state or Canadian province from a list, a country, or other text), a number, and from / until dates. **The current plate** shows on the vehicle's page; **earlier ones are its history,** e.g. after a move to another state.
@@ -770,7 +770,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** the other typed identifiers (#030).
 
 ### 067. Lifecycle events: Acquired, Sent out, Returned, and Disposed; a disposed vehicle takes corrections but nothing new
-*Decided: 2026-11-05 · Plan: §3 Asset lifecycle & components · Phase plan: phase-2.md milestone 9, questions 1–4 · Refines #034*
+*Decided: 2026-11-05 · Plan: §3 Asset lifecycle & components · Phase plan: phaseplan-2.md milestone 9, questions 1–4 · Refines #034*
 
 - **Decision:**
   - **Four new kinds of event** on a vehicle's Timeline, from **+ Log**, each with attachments and the normal draft, finalize, and correction rules (#034):
@@ -785,7 +785,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** the five statuses and archiving (milestone 4); delete for mistakes.
 
 ### 068. Reference documents (recalls and bulletins); requirements get a compliance mode and an applicability
-*Decided: 2026-11-05 · Plan: §3 Requirements & compliance; §4 Requirement, ReferenceDocument · Phase plan: phase-2.md milestone 9, questions 5–6*
+*Decided: 2026-11-05 · Plan: §3 Requirements & compliance; §4 Requirement, ReferenceDocument · Phase plan: phaseplan-2.md milestone 9, questions 5–6*
 
 - **Decision:**
   - **A reference document** is a shared household record: type and issuing authority, reference numbers, title, description, remedy, issued and effective dates, a revision, applicability as written, a URL, and attachments. A Maintainer adds one from a vehicle's Maintenance › Set up, which also makes that vehicle's requirement for it; other vehicles can link the same record. A household-wide list waits.
@@ -797,7 +797,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** interval rules and service bundles (#031).
 
 ### 069. Everything shows only if the person's role, capped by their current mode, allows it
-*Decided: 2026-11-05 · Plan: §5 UI direction; §6 Users, roles & permissions · Phase plan: phase-2.md milestone 9, questions 7–8 · Refines #045, #046*
+*Decided: 2026-11-05 · Plan: §5 UI direction; §6 Users, roles & permissions · Phase plan: phaseplan-2.md milestone 9, questions 7–8 · Refines #045, #046*
 
 - **Decision:**
   - **A screen, tab, button, menu item, or field shows only if the person may use it** with their role capped by their current mode (on that vehicle, where roles are per vehicle). This holds for every role and mode, not just the Admin's. Nothing is shown only to be refused.
@@ -807,7 +807,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Unaffected:** the vehicle page's "view only" note; the mode rules and timeouts (#049).
 
 ### 070. From `v0.2.0` on, the main server runs release images; the test server runs the others
-*Decided: 2026-11-07 · Plan: §7 Deployment, §8 Versioning · Phase plan: phase-2.md, the `v0.2.0` release plan, question 1 · Refines #062*
+*Decided: 2026-11-07 · Plan: §7 Deployment, §8 Versioning · Phase plan: phaseplan-2.md, the `v0.2.0` release plan, question 1 · Refines #062*
 
 - **Decision:**
   - **Main runs a release's image** (`:0.2.0`, then each new release's `:X.Y.Z`), set in its `.env` as `VEHICLEMANAGER_IMAGE_TAG`. It moves to a new release by changing that tag; it never runs `:dev` again.
@@ -836,7 +836,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
   - A failed sign-in logs the counted client address at `info` (no username or password), the start of the fail2ban format planned for Phase 6.
 
 ### 072. Phase 3: the desktop goes local-first; signing in pairs it; tombstones are kept forever
-*Decided: 2026-11-08 · Plan: §3 Sync protocol, §6 Security, §9 Phase 3, §10 Phase 3 questions · Phase plan: `phase-3.md` · Builds on #027, #043, #065, #071*
+*Decided: 2026-11-08 · Plan: §3 Sync protocol, §6 Security, §9 Phase 3, §10 Phase 3 questions · Phase plan: `phaseplan-3.md` · Builds on #027, #043, #065, #071*
 
 - **Decision:**
   - **Scope:** Phase 3 builds the full sync engine (encrypted local database, outbox, push and pull, loss detection) for the **desktop app**. The web app stays online-only (#071); the phone apps (post-MVP, #041) reuse the engine.
@@ -851,7 +851,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Later, with email** (sub-plan 03): a new user gets an emailed "Create your new password" link, valid 10 minutes, from the Admin, instead of a temporary password.
 
 ### 073. Desktop pairing: device keys in the OS keychain, signed requests, and a Devices list
-*Decided: 2026-11-09 · Plan: §6 Security → Application · Phase plan: phase-3.md milestone 2 · Sub-plan: 04 §4.3, §6 · Replaces #027's memory-only desktop credential · Builds on #071, #072*
+*Decided: 2026-11-09 · Plan: §6 Security → Application · Phase plan: phaseplan-3.md milestone 2 · Sub-plan: 04 §4.3, §6 · Replaces #027's memory-only desktop credential · Builds on #071, #072*
 
 - **Decision:**
   - **Signing in on a desktop pairs it:** the desktop makes an Ed25519 key pair, sends the public key and a name (the computer's name, renameable) with the sign-in, and gets a token tied to that device. The private key and the token are kept in the **OS keychain**, so the desktop stays signed in across restarts (milestone 3's PIN then protects it). **Debug builds** keep them in a file in the data folder instead, so development rebuilds don't set off Keychain prompts.
@@ -863,7 +863,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** the human, 2026-11-09, choosing the recommended options except "quit and reopen" (over restarting itself). A copied token is useless without the device's key (sub-plan 04 §6); the desktop must stay signed in to work offline (Phase 3), which the memory-only token (#027) couldn't.
 
 ### 074. The desktop's app lock: a required PIN that encrypts its sign-in
-*Decided: 2026-11-11 · Phase plan: phase-3.md milestone 3 · Sub-plan: 04 §4.1 · Builds on #071, #073*
+*Decided: 2026-11-11 · Phase plan: phaseplan-3.md milestone 3 · Sub-plan: 04 §4.1 · Builds on #071, #073*
 
 - **Decision:**
   - **A PIN is required** on every paired desktop, chosen right after pairing: 6 digits or more, no repeats or runs. It never leaves the computer.
@@ -877,7 +877,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 
 
 ### 075. The desktop's local copy: household records, encrypted, pulled by change number; screens read it through one data layer
-*Decided: 2026-11-11 · Phase plan: phase-3.md milestone 4 · Sub-plan: 04 §7.1 · Builds on #005, #043, #072, #074*
+*Decided: 2026-11-11 · Phase plan: phaseplan-3.md milestone 4 · Sub-plan: 04 §7.1 · Builds on #005, #043, #072, #074*
 
 - **Decision:**
   - **What's copied:** the household's records (vehicles, groups, events, squawks, documents, references, schedules, users' names and roles), and the person's own preferences, saved places, garage order, and message marks. **Never** server-only tables (passwords, sessions, devices, jobs, applied commands) or other people's private rows. Screens hide what the person's role can't see with the same checks the server uses (#069).
@@ -891,7 +891,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** the desktop build grows (it now includes the server and storage crates and SQLCipher); sign-ins sealed by milestone 3 (before the database key) are forgotten once, and the desktop signs in again.
 
 ### 076. Offline changes: operations applied to the copy, an outbox pushed before every pull, and the server re-running each one
-*Decided: 2026-11-12 · Phase plan: phase-3.md milestone 5 · Sketch: `docs/ui-sketches/p3m5-outbox-options.svg` (1A, 2A, 3B) · Builds on #005, #043, #072, #075*
+*Decided: 2026-11-12 · Phase plan: phaseplan-3.md milestone 5 · Sketch: `docs/ui-sketches/p3m5-outbox-options.svg` (1A, 2A, 3B) · Builds on #005, #043, #072, #075*
 
 - **Decision:**
   - **What works offline:** every change Driver mode allows the person online: events (log, edit, finish, correct, the kinds their role allows), squawks (open, edit, remove, sign off or defer as their role allows), and their own preferences, saved places, and garage order (message marks aren't needed: Messages stay online-only on the desktop). Admin work stays online-only (Admin mode needs the server); files are milestone 6.
@@ -904,7 +904,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** a refused change is only on the desktop that made it; its other operations still go (each stands alone); the server functions for Driver-mode writes change shape to take their IDs and stamp from either an online request or a pushed operation.
 
 ### 077. Files on the desktop: a second encrypted database, downloaded as needed, added offline and uploaded first
-*Decided: 2026-11-12 · Phase plan: phase-3.md milestone 6 · Sketch: `docs/ui-sketches/p3m6-files-options.svg` (1A, 2A, 3B) · Sub-plan: 04 §7.2 · Builds on #036, #037, #065, #072, #075, #076*
+*Decided: 2026-11-12 · Phase plan: phaseplan-3.md milestone 6 · Sketch: `docs/ui-sketches/p3m6-files-options.svg` (1A, 2A, 3B) · Sub-plan: 04 §7.2 · Builds on #036, #037, #065, #072, #075, #076*
 
 - **Decision:**
   - **Where:** the desktop keeps photos and PDFs in a second SQLCipher database, `files.sqlite`, beside its copy and under the same key, by SHA-256. Separate from the records, so downloading them again (#076) keeps the files; deleted with the copy (signing out, the 10th wrong PIN).
@@ -915,7 +915,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** a large PDF still reaches the webview as Base64; if the desktop's processing ever differs from the server's (another version), the server's file wins and the desktop downloads it once more.
 
 ### 078. Loss detection: protective mode on every pull, suspicious pulls wait, encrypted snapshots of the copy, and rebuilding a fresh server from the Admin's desktop
-*Decided: 2026-11-13 · Phase plan: phase-3.md milestone 7 · Sketch: `docs/ui-sketches/p3m7-loss-detection-options.svg` (1A, 2A, 3B) · Plan §6 "Data integrity & loss detection" · Builds on #035, #065, #072, #075, #076, #077*
+*Decided: 2026-11-13 · Phase plan: phaseplan-3.md milestone 7 · Sketch: `docs/ui-sketches/p3m7-loss-detection-options.svg` (1A, 2A, 3B) · Plan §6 "Data integrity & loss detection" · Builds on #035, #065, #072, #075, #076, #077*
 
 - **Decision:**
   - **Detecting, on every pull:** a database ID other than the copy's means "the server changed" (reset, or another server); a newest change number below the copy's cursor means "the server went back in time" (restored from an older snapshot); both put the desktop in **protective mode**. The handshake never overwrites a remembered database ID. An **unhealthy server refuses pulls and pushes**, and the desktop waits, resuming by itself.
@@ -929,7 +929,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 
 
 ### 079. `v0.3.0`: the server image only (desktop packages later), and third-party notices made by `cargo-about` and committed
-*Decided: 2026-11-14 · Phase plan: phase-3.md "The `v0.3.0` release plan" · `docs/releasing.md` · Builds on #041, #070*
+*Decided: 2026-11-14 · Phase plan: phaseplan-3.md "The `v0.3.0` release plan" · `docs/releasing.md` · Builds on #041, #070*
 
 - **Decision:**
   - **No desktop packages in `v0.3.0`.** The release publishes the server image, as `v0.2.0` did (#070: the main server runs release tags). The desktop app is built locally with `dx bundle`. Published packages, and whether to sign them (#041), are decided in Phase 6.
@@ -938,7 +938,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** a new dependency in the notices needs `cargo about generate` run again before the Main gate passes; the desktop's local bundles carry the notices only through the app's Licenses link until packages exist.
 
 ### 080. Phase 5: new meter kinds, three due steps, snooze by time or distance, specs that pre-fill parts, honest fuel stretches, and strict readiness
-*Decided: 2026-11-15 · Phase plan: phase-5.md · Plan §3 Meters, Fuel-ups & fuel economy, Recurring maintenance, Readiness; §10 Phase 5 open questions · Builds on #031, #051, #057, #063*
+*Decided: 2026-11-15 · Phase plan: phaseplan-5.md · Plan §3 Meters, Fuel-ups & fuel economy, Recurring maintenance, Readiness; §10 Phase 5 open questions · Builds on #031, #051, #057, #063*
 
 - **Decision:**
   - **Meters:** any meter can be a **percentage**. A meter **counts up or down**, and can be **resettable** in either direction, with a reset value (e.g. **Oil life remaining**, back to 100%). It can't be resettable if it's a distance meter used for fuel economy. A counting-down meter's readings must go down; a reset explains a jump either way. An interval rule can be **"when a meter reaches X"**, beside the others (whichever comes first), and the job that does the work offers **"Reset … to 100%"**. **Derived meters** (worked out from other meters) come in Phase 5 too.
@@ -957,17 +957,17 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** fractions of the interval warn very early on long intervals and very late on short ones; per-requirement changes are the answer. A partial fill has no figure until the next full fill. Formulas are worked out when shown, so a calculated field can't be searched or sorted on the server.
 
 ### 081. Manual test plans: one cumulative plan per phase, run at its end; a milestone's own plan is optional
-*Decided: 2026-11-16 · Plan §9 Manual testing by the human · AGENTS.md "Manual test plans" · Phase plan: phase-5.md (from milestone 1) · Changes the practice of Phases 1–3*
+*Decided: 2026-11-16 · Plan §9 Manual testing by the human · AGENTS.md "Manual test plans" · Phase plan: phaseplan-5.md (from milestone 1) · Changes the practice of Phases 1–3*
 
 - **Decision:**
-  - **One test plan per phase,** `docs/test-plans/p<phase>-phase.md`, built up as the phase goes: each milestone's last step adds its section (what it changed, and the steps that check it). Nothing is run then.
+  - **One test plan per phase,** `docs/test-plans/tp-p<phase>-phase.md`, built up as the phase goes: each milestone's last step adds its section (what it changed, and the steps that check it). Nothing is run then.
   - **Required at the end of the phase:** the human runs the whole plan on the test server before the release, as its regression pass, with the phase's exit criteria and the earlier releases' main paths.
   - **A milestone's own plan is optional:** when the human asks, or when the agent thinks something risky needs a person before it merges (and says why).
 - **Why:** the human, 2026-11-16: "test plans will be optional for milestones, required for end of phase only. Cumulative test plan for end of phase." Through Phase 3, every milestone had a plan run before it merged, which took much of each milestone's time. The automated tests now cover most of what those plans checked.
 - **Limits, accepted:** a problem only a person can see (a screen's layout, the desktop offline, the NAS) may sit on `dev` until the end of the phase, and several may surface together. The household isn't affected: the main server runs only release tags (#070), and a release comes after the phase's plan has been run.
 
 ### 082. What's due: counted from "last done before these records", projected from 90 days, dates warned 60/30/14 days ahead; the airworthiness modes wait for the aircraft phase
-*Decided: 2026-11-16 · Phase plan: phase-5.md milestone 2 · Sketch: `docs/ui-sketches/p5m2-due-options.svg` (1A, 2A, 3A, 4A) · Builds on #031, #040, #080*
+*Decided: 2026-11-16 · Phase plan: phaseplan-5.md milestone 2 · Sketch: `docs/ui-sketches/p5m2-due-options.svg` (1A, 2A, 3A, 4A) · Builds on #031, #040, #080*
 
 - **Decision:**
   - **Never done:** a requirement can say when it was **last done before these records** (a date and the readings then), and its first due counts from that. Without it, it shows **Not done yet** and counts from the vehicle's first reading of that meter (or, for months, the day it was added).
@@ -980,7 +980,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** a projected date is an estimate, and a vehicle used in bursts (a trailer, a summer car) may see it move. A requirement set up without "last done before" can warn too early or too late until its first job is logged.
 
 ### 083. Due messages: from Due soon (a household choice), one per cycle plus one for Overdue, snoozed per person by time or a meter; the fleet strip and Due & squawks
-*Decided: 2026-11-16 · Phase plan: phase-5.md milestone 3 · Sketch: `docs/ui-sketches/p5m3-messages-options.svg` (1A, 2A, 3A, 4A) · Builds on #040, #050, #080, #082*
+*Decided: 2026-11-16 · Phase plan: phaseplan-5.md milestone 3 · Sketch: `docs/ui-sketches/p5m3-messages-options.svg` (1A, 2A, 3A, 4A) · Builds on #040, #050, #080, #082*
 
 - **Decision:**
   - **Due messages** are worked out from the records, like every other message (#050), so the desktop makes them offline from its own copy. They start at **Due soon** by default. The Admin can make that **Coming up** or **Due very soon** on the Household tab, beside the due warnings. Overdue always sends one.
@@ -993,7 +993,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** a snooze lives on one person's mark, so it doesn't hide the message from anyone else. Moving from Due soon to Due very soon doesn't make the message unread again. Snooze by meter needs a counting-up meter; Oil life items snooze by time, or by the odometer if a rule uses it.
 
 ### 084. Specs: typed amounts kept as entered, linked from requirements, pre-filling a job's parts; household templates on their own screen; "Log this service" on a bundle
-*Decided: 2026-11-17 · Phase plan: phase-5.md milestone 4 · Sketch: `docs/ui-sketches/p5m4-specs-options.svg` (1A, 2A, 3A, 4B, 5A) · Builds on #031, #032, #080*
+*Decided: 2026-11-17 · Phase plan: phaseplan-5.md milestone 4 · Sketch: `docs/ui-sketches/p5m4-specs-options.svg` (1A, 2A, 3A, 4B, 5A) · Builds on #031, #032, #080*
 
 - **Decision:**
   - **A spec** (a vehicle's own list, #080) has a name, an optional **amount in a unit of its own kind**, a detail ("5W-30 full synthetic"), a part number, and a note. The kinds: **volume** (qt, L, US and imperial gal, fl oz), **torque** (ft-lb, in-lb, N·m), **pressure** (psi, kPa, bar), and **length** (in, mm). A spec can also be just a name and a part number.
@@ -1006,7 +1006,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** a spec's amount converts for show only; it isn't checked against what a job used. A template's meter rules need meters of the same name and kind on the vehicle; any that don't match are left out and listed, as with Copy schedule.
 
 ### 085. Fuel economy: stretches from full fill to full fill, averages as distance over fuel, three bands per condition, and a line chart with gaps
-*Decided: 2026-11-17 · Phase plan: phase-5.md milestone 5 · Sketch: `docs/ui-sketches/p5m5-fuel-options.svg` (1A, 2A, 3A, 4A, 5A) · Builds on #033, #080*
+*Decided: 2026-11-17 · Phase plan: phaseplan-5.md milestone 5 · Sketch: `docs/ui-sketches/p5m5-fuel-options.svg` (1A, 2A, 3A, 4A, 5A) · Builds on #033, #080*
 
 - **Decision:**
   - **A stretch** runs from one full fill to the next on the vehicle's fuel odometer (its first distance meter that fuel-ups require). Its figure is that distance over all the fuel bought after the first fill, up to and including the last: partial fills add in and have no figure of their own (#080).
@@ -1019,7 +1019,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** one wrong reading or volume makes one wrong stretch, which shows plainly in the chart and the list; nothing is hidden as an outlier. A partial fill before the first full one counts in nothing.
 
 ### 086. Readiness: usages per vehicle, each standing alone; requirements tick the usages they're needed for; documents by type, missing ones blocking; High issues block every usage
-*Decided: 2026-11-18 · Phase plan: phase-5.md milestone 6 · Sketch: `docs/ui-sketches/p5m6-readiness-options.svg` (1A, 2A, 3A, 4A) · Builds on #051, #063, #080 · Replaces #080's "operation types in the profiles"*
+*Decided: 2026-11-18 · Phase plan: phaseplan-5.md milestone 6 · Sketch: `docs/ui-sketches/p5m6-readiness-options.svg` (1A, 2A, 3A, 4A) · Builds on #051, #063, #080 · Replaces #080's "operation types in the profiles"*
 
 - **Decision:**
   - **Usages per vehicle** ("ready for what?", #051's operation types): every vehicle has a **default usage** named for its kind (**Drivable** for a car, truck, or motorcycle; **Towable** for a trailer; **Usable** for a generator or other equipment; aircraft later **Airworthy**). Admins and Maintainers add more per vehicle (e.g. Local, Highway, Towing; for aircraft later VFR, IFR, oceanic, ETOPS). **Each usage stands alone:** it lists exactly what it needs, and an item needed for several is ticked for each.
@@ -1033,7 +1033,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** every existing requirement counting for the default usage may make vehicles "not ready" for something minor that's overdue (a tire rotation) until a Maintainer unticks it. Readiness is computed from the records, so a wrong or missing record gives a wrong answer, plainly shown with its reason.
 
 ### 087. Formulas: our own small language with units checked by dimension; calculated fields per event, with history; derived meters at every input reading
-*Decided: 2026-11-18 · Phase plan: phase-5.md milestone 7 · Sketch: `docs/ui-sketches/p5m7-formulas-options.svg` (1 combined, 2A, 3B, 4A, 5A) · Builds on #057, #080 · Refines #057's calculated fields*
+*Decided: 2026-11-18 · Phase plan: phaseplan-5.md milestone 7 · Sketch: `docs/ui-sketches/p5m7-formulas-options.svg` (1 combined, 2A, 3B, 4A, 5A) · Builds on #057, #080 · Refines #057's calculated fields*
 
 - **Decision:**
   - **The language is our own,** in `domain`: numbers with units, `+ − × ÷`, parentheses, values by stable key, and the functions `mean`, `median`, `geometric_mean`, `harmonic_mean`, `min`, `max`, `sum`, `count`, `stddev`, `round`, and `abs`. **Meters get stable keys** too, from their names. Formulas are kept as typed and worked out when shown, never stored as values.
@@ -1046,14 +1046,14 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 
 
 ### 088. SQLCipher's sources come from `sqlcipher-src`, whose SQLite and libtomcrypt licenses are allowed for it alone
-*Decided: 2026-11-19 · Phase plan: phase-5.md, the `v0.5.0` release plan (R.a) · Builds on #079 · Closes GitHub issue #41's blocker*
+*Decided: 2026-11-19 · Phase plan: phaseplan-5.md, the `v0.5.0` release plan (R.a) · Builds on #079 · Closes GitHub issue #41's blocker*
 
 - **Decision:** the desktop app's SQLCipher build moves to `libsqlite3-sys` 0.40 (with sqlx 0.9.1), which fixes RUSTSEC-2026-0459. From 0.39, `libsqlite3-sys` takes SQLCipher's C sources from a separate crate, **`sqlcipher-src`** (MIT), which declares the licenses of what it carries: SQLCipher (BSD-3-Clause), SQLite (public domain, `blessing`), and libtomcrypt (public domain or `WTFPL`). `deny.toml` allows `blessing` and `WTFPL` **for `sqlcipher-src` only** (a `[[licenses.exceptions]]` entry); every other crate still needs the allow list. The advisory's ignore is removed. The third-party notices read SQLCipher's license from `sqlcipher-src`.
 - **Why:** the human, 2026-11-19. These are the same SQLite sources the app already shipped (before, inside `libsqlite3-sys`, declared MIT). libtomcrypt is only compiled for targets without a system crypto library; `libsqlite3-sys` 0.40 never compiles it for ours (macOS uses CommonCrypto, Windows and Linux OpenSSL).
 - **Limits, accepted:** a new crate in the desktop's build, published by one person outside the rusqlite project, though it's what `libsqlite3-sys`'s own SQLCipher feature uses. It's a build dependency, so `cargo-about` doesn't list it among the Rust crates; its SQLCipher license is in the notices' own section.
 
 ### 089. Phase 6: labor rates per household and shop, signed desktop packages, a JSON archive and CSV, four reports, standalone mode with daily snapshots, and optional email
-*Decided: 2026-11-20 · Phase plan: phase-6.md · Plan §10 Phase 6 open questions · Builds on #041, #071, #072*
+*Decided: 2026-11-20 · Phase plan: phaseplan-6.md · Plan §10 Phase 6 open questions · Builds on #041, #071, #072*
 
 - **Decision:**
   - **Labor rates:** one rate for the household (Maintainers and Admins set it), which a **shop** (the "done by" performer, e.g. a dealer) can override with its own. Typed labor time fills in the cost, which can still be changed. A job keeps the cost it was saved with, so a later rate change never touches old jobs.
@@ -1067,7 +1067,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 
 
 ### 090. Pinned vehicles per person, chained intervals from zero or the in-service date, a catalogue of fields copied onto the vehicle, and household vehicle types built on a kind
-*Decided: 2026-11-24 · Phase plan: phase-6.md milestone 3 · Sketch: `docs/ui-sketches/p6m3-vehicles-schedules-options.svg` (1A, 5A) · Builds on #030, #056, #084, #086 · Closes ideas 15, 16, 21, 23*
+*Decided: 2026-11-24 · Phase plan: phaseplan-6.md milestone 3 · Sketch: `docs/ui-sketches/p6m3-vehicles-schedules-options.svg` (1A, 5A) · Builds on #030, #056, #084, #086 · Closes ideas 15, 16, 21, 23*
 
 - **Decision:**
   - **Pinned vehicles** (idea 15) are **each person's own**, kept with their Garage order. Pinned ones come first **in their own group** whatever the sort, and among themselves follow it. A pinned card shows 📌 before its name; **Pin / Unpin** is in the card's ⋯ menu and in Arrange mode (1A). It works offline, as the Garage order does.
@@ -1078,7 +1078,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** a type's later changes never reach the vehicles already made from it. A used vehicle bought past a first interval shows it overdue until its In service since date or "last done before" is entered.
 
 ### 091. Custom roles as permission sets, names changed by the Admin (or by each person when allowed), email set only in .env, and the rate limits as proposed
-*Decided: 2026-11-27 · Phase plan: phase-6.md milestone 4 · Sketch: `docs/ui-sketches/p6m4-people-security-options.svg` · Sub-plans: 05 (new), 03 (confirmed), 04 · Builds on #019, #045, #046, #047, #069, #071, #072 · Closes idea 13; issues #27, #44, and #29's code items once built*
+*Decided: 2026-11-27 · Phase plan: phaseplan-6.md milestone 4 · Sketch: `docs/ui-sketches/p6m4-people-security-options.svg` · Sub-plans: 05 (new), 03 (confirmed), 04 · Builds on #019, #045, #046, #047, #069, #071, #072 · Closes idea 13; issues #27, #44, and #29's code items once built*
 
 - **Decision:**
   - **Custom roles** (#27; sub-plan 05) are **permission sets**: a name and ticked vehicle permissions, each at the Driver or Maintainer level, granted on all vehicles, a group, or one vehicle like the built-in roles. The mode picker stays **Driver / Maintainer / Admin**; in a mode, a custom role gives its ticked permissions at or below it. The built-in Viewer, Driver, and Maintainer stay fixed, and **Admin always has every permission**. Made by the Admin in Admin mode, server only; synced so the desktop checks them offline (API version 4).
@@ -1090,7 +1090,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Limits, accepted:** a custom role can't hold Admin-only actions or household-wide powers beyond shops and rates; changing email settings means editing `.env` and restarting; an email link works only where the base URL is reachable (on Tailscale, by default).
 
 ### 092. Reports on the Reports screen: running costs per year and per mile, fuel trends, a service history printed through the browser, and better charts
-*Decided: 2026-11-28 · Phase plan: phase-6.md milestone 5 · Sketch: `docs/ui-sketches/p6m5-reports-options.svg` · Builds on #089*
+*Decided: 2026-11-28 · Phase plan: phaseplan-6.md milestone 5 · Sketch: `docs/ui-sketches/p6m5-reports-options.svg` · Builds on #089*
 
 - **Decision:**
   - **Where:** the **Reports** screen (main menu) holds the reports; the vehicle tabs stay as they are. It opens on **Household costs**: each vehicle's running costs in a year, as a **table** (fuel, maintenance and repairs, send-outs, total, distance, per mile), with a **Chart** toggle showing a stacked bar per vehicle. A vehicle's own reports: **Costs** (stacked columns by year, Ownership, a table by year), **Fuel trends**, and **Service history**.

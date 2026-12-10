@@ -1,6 +1,6 @@
 # Manual test plan: database foundation on the NAS
 
-*Phase 2, milestone 1 · `docs/phase_plans/phase-2.md` · `docs/deploying-nas.md` "Database, backups, and snapshots" · decisions #035, #042–#044*
+*Phase 2, milestone 1 · `docs/phase_plans/phaseplan-2.md` · `docs/deploying-nas.md` "Database, backups, and snapshots" · decisions #035, #042–#044*
 
 ## 1. Intended behavior
 

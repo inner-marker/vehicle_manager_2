@@ -1,4 +1,4 @@
-//! Snapshots of a desktop's copy (phase-3.md 7a, decision #078).
+//! Snapshots of a desktop's copy (phaseplan-3.md 7a, decision #078).
 //!
 //! The copy is the household's backup (plan §6), so before anything that could cost it records
 //! (a big delete from the server, using a changed server, downloading it again) and once a day,

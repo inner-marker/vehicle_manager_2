@@ -29,7 +29,7 @@ pub type UserId = Id<User>;
 pub const USERNAME_MIN_CHARS: usize = 3;
 /// The most characters a username may have.
 pub const USERNAME_MAX_CHARS: usize = 32;
-/// The fewest characters a password may have (decision #028, phase-2.md milestone 2).
+/// The fewest characters a password may have (decision #028, phaseplan-2.md milestone 2).
 pub const PASSWORD_MIN_CHARS: usize = 12;
 /// The most characters a password may have: well above any real password, and it keeps
 /// hashing a submitted password cheap enough that it can't be used to slow the server.

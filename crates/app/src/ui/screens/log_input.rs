@@ -119,7 +119,7 @@ pub(super) type Problem = (Target, MessageId);
 pub(super) struct Typed {
     /// Each meter's reading as typed.
     pub readings: Vec<(MeterId, String)>,
-    /// The meters whose reading is a reset (↺ Reset ticked; phase-5.md milestone 1).
+    /// The meters whose reading is a reset (↺ Reset ticked; phaseplan-5.md milestone 1).
     pub resets: Vec<MeterId>,
     /// Each custom field's value as typed.
     pub fields: Vec<(CustomFieldId, String)>,

@@ -1,4 +1,4 @@
-//! Devices (phase-3.md 2a, decision #073; migration 0016): every session belongs to one.
+//! Devices (phaseplan-3.md 2a, decision #073; migration 0016): every session belongs to one.
 //!
 //! A device is listed (Settings → Devices) while it has a session that hasn't ended. Signing a
 //! device out ([`Database::sign_out_device`]) ends its sessions and stamps it; its row stays,
@@ -184,7 +184,7 @@ impl Database {
     }
 
     /// Records a desktop's report of `count` wrong unlock tries, the last at `at` (migration
-    /// 0017, phase-3.md 3d): replaces any earlier report.
+    /// 0017, phaseplan-3.md 3d): replaces any earlier report.
     ///
     /// # Errors
     ///
@@ -237,7 +237,7 @@ impl Database {
     }
 }
 
-/// A device's latest failed-unlock report (phase-3.md 3d).
+/// A device's latest failed-unlock report (phaseplan-3.md 3d).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FailedUnlockReport {
     /// The device.

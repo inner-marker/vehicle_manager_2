@@ -17,7 +17,7 @@ fn main() {
             None
         }
     };
-    // The exact build too (phase-3.md 1c), so the log says which image is running.
+    // The exact build too (phaseplan-3.md 1c), so the log says which image is running.
     let build = app::build_info::this_build().label("local build", "uncommitted changes");
     tracing::info!(target: log_area::APP, version = env!("CARGO_PKG_VERSION"), build = %build, "app starting");
 
@@ -81,7 +81,7 @@ fn launch(log_handles: Option<LogHandles>) {
     // Before the router: the auth layer names the session cookie after it.
     server::startup::set_instance(server_instance());
     server::client_address::set_proxy_hops(server_proxy_hops());
-    // Optional email (phase-6.md 4h): from `.env` and the password file, read once.
+    // Optional email (phaseplan-6.md 4h): from `.env` and the password file, read once.
     server::startup::set_email(server::email::from_environment());
     // Called again on every hot reload in development, so it rebuilds the router each time.
     dioxus::serve(move || {
@@ -111,7 +111,7 @@ fn launch(log_handles: Option<LogHandles>) {
             // Size and time limits outside the auth layer, so an oversized request is
             // refused before anything else (decision #071).
             // Rate limits inside the auth layer, which has found who is signed in
-            // (phase-6.md 4f).
+            // (phaseplan-6.md 4f).
             let app = server::rate_limit::apply(app, std::sync::Arc::clone(&rate_limiter));
             let app = server::auth::protect(app, auth);
             Ok(server::limits::apply(app, server::limits::Limits::SERVER))
@@ -222,7 +222,7 @@ fn launch(log_handles: Option<LogHandles>) {
     #[cfg(feature = "desktop")]
     use_saved_server_address();
     // A paired desktop's sign-in is sealed with its PIN (#074): it's opened on the lock screen
-    // (phase-3.md 3c), not here.
+    // (phaseplan-3.md 3c), not here.
 
     let mut launcher = dioxus::LaunchBuilder::new();
     // The log viewer reads the handles from context.
@@ -250,7 +250,7 @@ const WINDOW_MIN_SIZE: (f64, f64) = (400.0, 600.0);
 
 /// The desktop window: its title and icon, its saved place (or the starting size), its
 /// smallest size, and whether it stays on top (off unless chosen in Settings; Dioxus would
-/// keep a debug build's window on top by default; phase-3.md 1b). No right-click menu, so no
+/// keep a debug build's window on top by default; phaseplan-3.md 1b). No right-click menu, so no
 /// Reload or Inspect, and no developer tools (Dioxus turns them on only with that menu). No
 /// menu bar on Windows and Linux, where Dioxus's default one shows inside the window; macOS
 /// keeps the default, whose Edit menu makes copy and paste work in text fields.
@@ -289,7 +289,7 @@ fn desktop_config() -> dioxus::desktop::Config {
     let mut config = Config::new()
         .with_window(window)
         .with_disable_context_menu(true);
-    // The app icon (phase-3.md 1a) as the window's icon: the taskbar on Windows and Linux.
+    // The app icon (phaseplan-3.md 1a) as the window's icon: the taskbar on Windows and Linux.
     // macOS ignores window icons; its Dock icon comes from the app bundle (`Dioxus.toml`).
     match dioxus::desktop::icon_from_memory::<dioxus::desktop::tao::window::Icon>(APP_ICON_PNG) {
         Ok(icon) => config = config.with_icon(icon),

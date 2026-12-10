@@ -1,6 +1,6 @@
 # Manual test plan: skeleton UI and navigation
 
-*Phase 1, milestone 1, step 6 · `docs/phase_plans/phase-1.md`*
+*Phase 1, milestone 1, step 6 · `docs/phase_plans/phaseplan-1.md`*
 
 ## 1. Intended behavior
 

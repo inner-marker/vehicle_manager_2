@@ -1,5 +1,5 @@
 //! Whether this computer has no network at all, asked before the session check so a desktop
-//! with no network opens its copy at once instead of waiting `SESSION_WAIT` (phase-6.md 1f).
+//! with no network opens its copy at once instead of waiting `SESSION_WAIT` (phaseplan-6.md 1f).
 //!
 //! Asking sends nothing: a UDP socket "connects" to an address, which only asks the system
 //! for a route to it. The computer counts as having **no network** when:

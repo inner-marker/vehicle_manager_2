@@ -1,4 +1,4 @@
-//! People's email addresses and the links sent by email (phase-6.md 4h; sub-plan 03): the
+//! People's email addresses and the links sent by email (phaseplan-6.md 4h; sub-plan 03): the
 //! `user_emails` and `email_links` tables. The server's own; never synced.
 
 use domain::email::EmailAddress;

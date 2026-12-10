@@ -172,7 +172,7 @@ pub fn count_pages(bytes: &[u8]) -> Result<u32, AttachmentProblem> {
     }
 }
 
-/// A scan's pages joined into one PDF (phase-6.md 2c).
+/// A scan's pages joined into one PDF (phaseplan-6.md 2c).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JoinedPages {
     /// The PDF.
@@ -338,7 +338,7 @@ pub struct UploadContext<'a> {
     /// The database (to list the stored files).
     pub database: &'a Database,
     /// Where the files go: the server's folder, or, for one added on a desktop, its files
-    /// database (as uploads waiting to be sent, phase-3.md 6d).
+    /// database (as uploads waiting to be sent, phaseplan-3.md 6d).
     pub files: &'a Files,
     /// Who is uploading.
     pub user: &'a SignedIn,
@@ -376,7 +376,7 @@ async fn store_bytes(
 }
 
 /// Joins a scan's packed pages into one PDF and stores it, with its first page's thumbnail
-/// (phase-6.md 2c).
+/// (phaseplan-6.md 2c).
 async fn upload_scan(
     context: &UploadContext<'_>,
     bytes: Vec<u8>,
@@ -774,7 +774,7 @@ impl AssetsContext<'_> {
     }
 
     /// `file`, if it was uploaded with that size: listed by the server's store, or, on a
-    /// desktop's copy, in its files database (phase-3.md 6b).
+    /// desktop's copy, in its files database (phaseplan-3.md 6b).
     async fn uploaded(&self, files: &Files, file: &StoredFile) -> Result<(), AttachmentsOutcome> {
         let here = match files {
             Files::Folder(_) => {
@@ -872,7 +872,7 @@ async fn list_attachments(
 /// Adds an attachment from files already uploaded.
 ///
 /// `files` is where the files are: the server's folder, or, for a change applied to a
-/// desktop's copy, its files database (phase-3.md 6b).
+/// desktop's copy, its files database (phaseplan-3.md 6b).
 pub async fn add(
     context: &AssetsContext<'_>,
     files: &Files,
@@ -1061,7 +1061,7 @@ async fn remove_attachment(
 }
 
 /// Records who removed attachment `id`, and when, for the audit record of its erased files
-/// (phase-3.md 6b, #072).
+/// (phaseplan-3.md 6b, #072).
 ///
 /// # Errors
 ///

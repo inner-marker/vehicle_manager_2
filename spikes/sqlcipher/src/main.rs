@@ -1,4 +1,4 @@
-//! The `SQLCipher` spike (phase-3.md 1e): opens an encrypted SQLite database through sqlx and
+//! The `SQLCipher` spike (phaseplan-3.md 1e): opens an encrypted SQLite database through sqlx and
 //! checks what milestone 4 relies on. Prints one line per check and exits non-zero if any
 //! fails. Build with one of the features (`system-crypto` or `vendored-openssl`).
 

@@ -1,4 +1,4 @@
-//! Where the desktop window was, so it reopens there (phase-3.md 1b, GitHub #19).
+//! Where the desktop window was, so it reopens there (phaseplan-3.md 1b, GitHub #19).
 //!
 //! Saved in `settings.json` (`crate::settings`) in **logical** pixels, so a window keeps its
 //! size on a screen with a different scale. Pure: the desktop app reads the window and the
@@ -74,7 +74,7 @@ impl WindowPlacement {
 
 /// The size of a window's content, from its outer frame: the frame's size, less how far the
 /// content's top-left corner sits inside the frame's (the title bar). For macOS, where tao's
-/// `inner_size` keeps reporting the size the window opened at (tao #889; phase-6.md 1e) and a
+/// `inner_size` keeps reporting the size the window opened at (tao #889; phaseplan-6.md 1e) and a
 /// macOS window has no border on its other sides. In logical pixels, as (width, height).
 #[must_use]
 pub fn content_size(

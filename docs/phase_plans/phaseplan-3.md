@@ -16,7 +16,7 @@
 - **Loss detection:** restore the server from an old snapshot; the laptop goes into **protective mode**, loses nothing, and can rebuild the server from its copy.
 - **Old and new apps:** an app one API version behind still syncs; two behind is told to update and keeps its unsent changes.
 
-**How this file works:** the same as `phase-2.md` (decision #021).
+**How this file works:** the same as `phaseplan-2.md` (decision #021).
 - One branch and **one PR into `dev` per milestone** (`milestone/p3-mN-<slug>`), merged with a merge commit.
 - Each **step** is one Conventional Commit. Steps are planned in detail, and approved, when their milestone starts.
 - Screens get **SVG layout options** in `docs/ui-sketches/` before they're built (#040).
@@ -38,7 +38,7 @@
 | 6 | **Files** | ✅ | **Downloads:** thumbnails and PDFs automatically; photos when opened, then kept; originals only on request (#072). **Uploads:** photos and PDFs added offline are queued and uploaded before the change that uses them. **Erased files keep an audit record** on the server: the file's and thumbnail's SHA-256, size, type, name, the record it belonged to, who removed it and when, and when the file was erased (#072) | Open a registration PDF offline; add a photo offline and see it on the web after reconnecting | none expected |
 | 7 | **Loss detection** | ✅ | **Protective mode** when the server looks reset, rolled back, or unhealthy (database ID changed, sequence lower than the device's cursor, or an unhealthy handshake); **suspicious-pull confirmation** (a pull that would delete much more than usual waits for a person); **snapshots before each sync** on the desktop; **"Rebuild the server from this device"**; sync alerts (rejections, protective mode, server unhealthy) in Messages (plan §6, Data integrity & loss detection) | Restore the test server from an old snapshot; the Mac goes into protective mode and keeps everything; rebuild the server from the Mac | none expected |
 
-**Milestones complete (2026-11-14):** all seven are in `dev` (the last, #48 and #49). Their test plans are in `docs/test-plans/archive/`. **Phase 3 complete (2026-11-15):** `v0.3.0` is tagged on `main` and the main server runs it; its regression pass (`docs/test-plans/archive/v0.3.0-regression.md`) passed all 32 steps, including the exit criteria.
+**Milestones complete (2026-11-14):** all seven are in `dev` (the last, #48 and #49). Their test plans are in `docs/test-plans/archive/`. **Phase 3 complete (2026-11-15):** `v0.3.0` is tagged on `main` and the main server runs it; its regression pass (`docs/test-plans/archive/tp-p3-v0.3.0-regression.md`) passed all 32 steps, including the exit criteria.
 
 **Releases:** **`v0.3.0` at the end of Phase 3** (`docs/releasing.md`), with the same regression pass as `v0.2.0` plus the exit criteria above. The first **desktop packages** may come with it, which raises the Phase 6 question of signing them (#041); asked when the release is planned. Packages and the server image must also ship the **third-party notices** (Lucide icons, pdf.js, the Rust crates; `docs/releasing.md`).
 
@@ -87,7 +87,7 @@
 | **1c** `feat:` exact build (#37) | ☑️ | The image workflows pass the commit, image tag, and build date as Docker build arguments, declared just before the Rust build so dependency layers stay cached; the binary keeps them. Local builds take the commit from `git` (marked "modified" with uncommitted changes), or "local build". The handshake carries the server's build; Diagnostics → About shows it, and on the desktop the app's own build too. Tests for the fallbacks. |
 | **1d** `feat:` secret types and log tiers | ☑️ | Passwords, tokens, PINs, and codes held in `secrecy::SecretString` (or the token's own type) from the moment a server function receives them, printing as `[redacted]`. A logging rule in AGENTS.md: what each level may contain. A test captures the logs through setup, sign-in, a failed sign-in, a password change, and a recovery, and checks no secret appears (the setup and recovery codes stay in the log on purpose, #028, #047). Sub-plan 04 §7.4. |
 | **1e** `ci:` SQLCipher spike | ☑️ | `spikes/sqlcipher/`, **outside the workspace** so its SQLCipher build never mixes into the server's: creates an encrypted database through sqlx, reopens it with the right key, and checks that a wrong key fails and the file isn't plain SQLite. A manually started workflow runs it on macOS, Windows, and Linux, with the system's crypto and with bundled OpenSSL, recording build time and size. The results are written here for milestone 4. Sub-plan 04 §7.1. |
-| **1f** `docs:` | ☑️ | The test plan (`docs/test-plans/archive/p3m1-groundwork.md`), run on the test server with the desktop app. |
+| **1f** `docs:` | ☑️ | The test plan (`docs/test-plans/archive/tp-p3-m1-groundwork.md`), run on the test server with the desktop app. |
 
 **New dependencies (approved with this plan):** `resvg` (dev only), `secrecy`; SQLCipher in the spike only; `objc2-app-kit` only if the Dock icon needs it (already in the build through Dioxus).
 
@@ -135,7 +135,7 @@
 - **Recommendation for milestone 4** (to settle when it's planned): **macOS: system crypto** (Apple's CommonCrypto, part of the OS, almost no cost); **Windows: bundled OpenSSL** (self-contained: no DLLs to ship or keep patched; the slow build only hits CI and Windows developers); **Linux: system crypto** (OpenSSL is on every desktop distribution, and `.deb` and `.rpm` packages can name it as a dependency), or bundled if a self-contained binary matters more than 5 MB. Cargo can choose per platform: an optional `libsqlite3-sys` with different SQLCipher features in `[target.'cfg(...)'.dependencies]` tables, switched on only by the desktop build, so the server (and its Linux image) keeps plain SQLite until Phase 7.
 - **Not tested yet (for Phase 7):** that a SQLCipher build opens an existing plain database with no key (SQLCipher documents that it does), and SQLCipher's `sqlcipher_export` for encrypting an existing database in place.
 
-**Milestone 1 test (2026-11-09):** `docs/test-plans/archive/p3m1-groundwork.md` passed on the test server, except the desktop window's **size** isn't restored (its place and a maximized state are) and the second-monitor step wasn't run; both moved to the Polish phase with the human's request to reorganize Settings (`docs/plan.md` §9 Phase 6).
+**Milestone 1 test (2026-11-09):** `docs/test-plans/archive/tp-p3-m1-groundwork.md` passed on the test server, except the desktop window's **size** isn't restored (its place and a maximized state are) and the second-monitor step wasn't run; both moved to the Polish phase with the human's request to reorganize Settings (`docs/plan.md` §9 Phase 6).
 
 ### Milestone 2 plan: devices and pairing
 
@@ -159,7 +159,7 @@
 | **2c** `feat(app):` pairing | ☑️ | Desktop sign-in sends a new device's public key and name (the computer's name); the token and key kept in the OS keychain (`keyring`; a file in debug builds), so the desktop stays signed in across restarts; every request signed with the server's time (offset from the handshake); signing out removes them. **API version 2**; version-1 apps (today's desktop) still sign in, without a key, shown as "Desktop app (older version)". |
 | **2d** `feat(app):` recent servers | ☑️ | `settings.json`'s list of servers (address, name, TEST tag, database ID, last used); the desktop sign-in shows them (1A) with "+ Another server…"; another server than this run's: "Quit and reopen to switch". |
 | **2e** `feat:` Devices | ☑️ | Settings → **Devices** tab (2B): your devices and browsers, "This device", Rename (desktops), Sign out, Sign out everywhere else. Users → **Devices (n)** dialog (3A) in Admin mode: a person's devices, Sign out, sign out all. Signing out a desktop removes its key: it must pair again. |
-| **2f** `docs:` | ☑️ | The test plan (`docs/test-plans/archive/p3m2-pairing.md`), on the test server with the desktop app. |
+| **2f** `docs:` | ☑️ | The test plan (`docs/test-plans/archive/tp-p3-m2-pairing.md`), on the test server with the desktop app. |
 
 **New dependencies (approved with this plan):** `ed25519-dalek` (signatures), `keyring` (the OS keychain), `gethostname` (the default device name).
 
@@ -195,7 +195,7 @@
 - **Settings → Devices** (option 2B): its own tab for everyone (You | Devices, plus Household in Admin mode); this device first, with Rename; the others with Sign out; "Sign out everywhere else" asks first. **Users → a person → Devices (n)** (option 3A) opens their devices in a dialog. The Users screen opens a person's detail view rather than having buttons on each row, so the button sits in their Account section beside Reset password.
 - **Checked in headless Chrome:** three browsers named from their user agents; rename, sign out one, and everywhere else (with its confirmation); the phone layout; the Admin's dialog (Devices (3), one signed out, no button on the Admin's own browser).
 
-**Milestone 2 test (2026-11-11):** `docs/test-plans/archive/p3m2-pairing.md` passed on the test server, all 16 steps, no findings.
+**Milestone 2 test (2026-11-11):** `docs/test-plans/archive/tp-p3-m2-pairing.md` passed on the test server, all 16 steps, no findings.
 
 ### Milestone 3 plan: app lock and PIN
 
@@ -220,7 +220,7 @@
 | **3c** `feat(app):` lock and choose-PIN screens | ☑️ | **Choose a PIN** after pairing (1B); **Locked** (2B) at launch and after the idle time, forgetting the key and token from memory while locked; the password instead; sign out of this computer; the wrong-try steps. |
 | **3d** `feat:` failed-unlock reports | ☑️ | Migration 0017: each device's count of failed unlocks and the last one; a server function the desktop calls after unlocking (and before forgetting itself); a Messages entry for the household Admin, cleared when read. |
 | **3e** `feat(app):` lock settings | ☑️ | Settings → You → This device (3A): **Lock after** and **Change PIN** (the current PIN or the password, then a new one twice). |
-| **3f** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/p3m3-app-lock.md`](../test-plans/archive/p3m3-app-lock.md)), on the test server with the desktop app. |
+| **3f** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/tp-p3-m3-app-lock.md`](../test-plans/archive/tp-p3-m3-app-lock.md)), on the test server with the desktop app. |
 
 **New dependency (approved with this plan):** `chacha20poly1305` (RustCrypto). `argon2` is already in the workspace.
 
@@ -250,7 +250,7 @@
 - **Change PIN** opens a small form under the row: the current PIN (or "Use your password instead"), the new PIN, and the new PIN again. The new PIN's rules and the match are checked first, so a typo there costs no try. A wrong current PIN or password counts as a wrong unlock (it's the same check): after 5 wrong PINs the form asks for the password, and the 10th wrong try signs the desktop out as the lock screen does. Wrong tries before a successful change are reported to the Admin as after an unlock. The password's seal is kept; the new PIN clears the count.
 
 
-**Milestone 3 test (2026-11-12):** `docs/test-plans/archive/p3m3-app-lock.md` passed on the test server, all 21 steps, after one fix (the failed-unlock report was cancelled with the lock screen; `81c07e5`). Notes: Lock now in the account menu (Phase 6); changing a person's name and username (issue #44).
+**Milestone 3 test (2026-11-12):** `docs/test-plans/archive/tp-p3-m3-app-lock.md` passed on the test server, all 21 steps, after one fix (the failed-unlock report was cancelled with the lock screen; `81c07e5`). Notes: Lock now in the account menu (Phase 6); changing a person's name and username (issue #44).
 
 ### Milestone 4 plan: local database and pull
 
@@ -272,7 +272,7 @@
 | **4c** `feat(app):` the desktop's copy | ☑️ | The **database key** sealed with the sign-in (format version 3; older seals are forgotten and the desktop signs in again). The copy opens at unlock and closes at lock. **The puller:** a full download in pages, then every minute, after each change, and at unlock; each page applied in one transaction with the cursor. Deleted with sign-out and the 10th wrong try. |
 | **4d** `feat(app):` one data layer | ☑️ | `app::data`: the reads screens use (garage, vehicle, events, squawks, attachments' lists, documents, references, schedule, preferences, places). On the desktop, each runs the server crate's read function against the copy, with the person's grants from it; on the web, the server function as now. Writes still go to the server, and the desktop pulls before the screen reloads. The screens switch from `api::` reads to `data::`. |
 | **4e** `feat(app):` offline | ☑️ | Unlocking with no connection opens the copy in **Driver mode** (Admin mode needs the server). The **OFFLINE** tag (1A); saving turned off (3A); the **Offline copy** section on Diagnostics (2B). |
-| **4f** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/p3m4-local-copy.md`](../test-plans/archive/p3m4-local-copy.md)), on the test server with the desktop app. |
+| **4f** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/tp-p3-m4-local-copy.md`](../test-plans/archive/tp-p3-m4-local-copy.md)), on the test server with the desktop app. |
 
 **Step 4a notes (2026-11-12):**
 - **Migration 0018:** `<table>_by_sequence` on the 18 record tables (users, role grants, preferences, message marks, groups, assets, meters, custom fields, garage orders, saved places, events, squawks, requirements, bundles, license plates, asset documents, attachments, reference documents), and `pull_state` (the server's database ID and instance, the cursor, the server's newest change number at the last pull, the last pull's time). Empty on the server.
@@ -319,7 +319,7 @@
 - **Squawks offline:** the squawk sheet opens outside the screens, so its Save wasn't turned off; it is now. The buttons that only start a change (the top bar's Log, the phone's **+**, **+ Squawk**, a squawk's Edit and Remove) are disabled while offline, with "Can't reach the server (offline). Changes need it until offline saving arrives." as their tooltip. Adding a squawk offline comes with milestone 5's offline changes.
 - **A Diagnostics warning:** the auth state's signal belonged to the root component, but `spawn_forever` tasks (the unlock's session check) run in the root scope above it; it now belongs to the root scope.
 
-**Milestone 4 test (2026-11-12):** `docs/test-plans/archive/p3m4-local-copy.md` passed on the test server, all 20 steps, after one fix (an offline unlock waited on "Loading"; `36f5aaf`) and the follow-ups above (`0a1f538`). Merged in PR #46. Notes: timeline paging, and asking the OS whether there's any network (Phase 6, `docs/plan.md` §9).
+**Milestone 4 test (2026-11-12):** `docs/test-plans/archive/tp-p3-m4-local-copy.md` passed on the test server, all 20 steps, after one fix (an offline unlock waited on "Loading"; `36f5aaf`) and the follow-ups above (`0a1f538`). Merged in PR #46. Notes: timeline paging, and asking the OS whether there's any network (Phase 6, `docs/plan.md` §9).
 
 ### Milestone 5 plan: outbox and push
 
@@ -353,7 +353,7 @@
 | **5c** `feat(server):` push | ☑️ | The server functions take their IDs and stamp from either the online request or a pushed operation (one code path); `server::sync::push`; `POST /api/v1/sync/push`; the version check; refused answers with the reason; the clock flag and its Admin message. Tests: applied, resent, refused (the lower reading), a role removed, two devices editing different fields of one event, an old format, a clock ahead. |
 | **5d** `feat(app):` saving through the copy | ☑️ | On the desktop, the Driver writes go through the copy and the outbox; send at once or later; push before pull; after a refusal, the copy's records downloaded again. The web is unchanged. Offline, saving turns back on for these (Admin's and files' buttons stay off). |
 | **5e** `feat(app):` what you see | ☑️ | The count (1A), refused changes in Messages with Open and Discard (2A), the 24 h / 100 message, the sign-out warning (3B), and Diagnostics → Offline copy: waiting, refused, oldest. |
-| **5f** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/p3m5-outbox.md`](../test-plans/archive/p3m5-outbox.md)), on the test server with the desktop (offline by turning Tailscale off; the web side on a phone): log offline, reconnect, see it on the web; the lower-reading conflict resolved from Messages; two devices editing one event; sign out with changes waiting; a clock ahead (optional). |
+| **5f** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/tp-p3-m5-outbox.md`](../test-plans/archive/tp-p3-m5-outbox.md)), on the test server with the desktop (offline by turning Tailscale off; the web side on a phone): log offline, reconnect, see it on the web; the lower-reading conflict resolved from Messages; two devices editing one event; sign out with changes waiting; a clock ahead (optional). |
 
 **Open questions, settled in the steps:** none expected. Risks: the server functions' signatures change (5c touches every Driver write, carefully, with the existing tests as the guard); a correction with photos copies attachment records (files themselves are milestone 6).
 
@@ -402,7 +402,7 @@
 - **The outbox's count** (`local_copy::OUTBOX`) is kept current after every save, push, discard, and when the copy opens or closes.
 - **Tests:** the 24 hours / 100 rule; which saved change settles a reopened one. The screens can't be driven here; the test plan (5f) covers them.
 
-**Milestone 5 test (2026-11-12):** `docs/test-plans/archive/p3m5-outbox.md` passed on the test server, every required step (1–18, 21, 22), with no fixes. The optional clock-ahead steps (19–20) weren't run; the server's push tests cover them. Merged in PR #47.
+**Milestone 5 test (2026-11-12):** `docs/test-plans/archive/tp-p3-m5-outbox.md` passed on the test server, every required step (1–18, 21, 22), with no fixes. The optional clock-ahead steps (19–20) weren't run; the server's push tests cover them. Merged in PR #47.
 
 ### Milestone 6 plan: files
 
@@ -433,7 +433,7 @@
 | **6c** `feat(app):` downloads | ☑️ | `app::files` reads the files database first; the background fetcher; photos kept when opened; the limit and its setting; dropping the oldest. |
 | **6d** `feat(app):` adding, removing, moving offline | ☑️ | The photo and PDF processing on the desktop; uploads waiting; push uploads first; the buttons on offline (originals stay off). |
 | **6e** `feat(app):` what you see | ☑️ | 1A (the enlarged thumbnail offline), 2A (the ↑ badge), 3B (Diagnostics → Offline copy: files and their size, photos kept of the limit, and the limit's setting). |
-| **6f** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/p3m6-files.md`](../test-plans/archive/p3m6-files.md)), on the test server with the desktop (offline by turning Tailscale off; the web side on a phone): files encrypted beside the copy; thumbnails and PDFs offline; a photo opened online then offline (1A for one never opened); adding a photo and a PDF offline (2A) and seeing them on the web; removing and moving offline; the limit (3B); sign-out deleting the files; the erased-files audit (optional, with test timers). |
+| **6f** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/tp-p3-m6-files.md`](../test-plans/archive/tp-p3-m6-files.md)), on the test server with the desktop (offline by turning Tailscale off; the web side on a phone): files encrypted beside the copy; thumbnails and PDFs offline; a photo opened online then offline (1A for one never opened); adding a photo and a PDF offline (2A) and seeing them on the web; removing and moving offline; the limit (3B); sign-out deleting the files; the erased-files audit (optional, with test timers). |
 
 **Risks:** large PDFs travel to the webview as Base64 (as now); the desktop's processing must match the server's version for the hashes to agree, and when they don't, the server's hashes win and the desktop downloads its version (nothing breaks, it's just a second download).
 
@@ -473,7 +473,7 @@
 - **Not seen running:** the desktop window can't be driven or captured here; the test plan (6f) covers the three.
 
 
-**Milestone 6 test (2026-11-14):** `docs/test-plans/archive/p3m6-files.md` steps 1–11 passed. Steps 12–23 ran as part A of milestone 7's test plan (`docs/test-plans/archive/p3m7-loss-detection.md`) and passed. The reason: the desktop running the plan was milestone 7's build, which milestone 6's server (schema 20) rightly refused to take changes from. Merged in PR #48.
+**Milestone 6 test (2026-11-14):** `docs/test-plans/archive/tp-p3-m6-files.md` steps 1–11 passed. Steps 12–23 ran as part A of milestone 7's test plan (`docs/test-plans/archive/tp-p3-m7-loss-detection.md`) and passed. The reason: the desktop running the plan was milestone 7's build, which milestone 6's server (schema 20) rightly refused to take changes from. Merged in PR #48.
 
 ### Milestone 7 plan: loss detection
 
@@ -506,7 +506,7 @@
 | **7b** `feat(server):` unhealthy refuses, and rebuild | ☑️ | Pull and push refuse while unhealthy; `POST /api/v1/rebuild` (setup code; pages in; default group replaced; the household's settings re-keyed; temporary passwords; this desktop paired; files). Tests: a rebuild from a copy reads the same as the server it came from. |
 | **7c** `feat(app):` protective mode | ☑️ | Detecting (pull, handshake, signed out keeps the copy and its key carries over); holding a suspicious pull; snapshots daily and before risky steps; the choices; the rebuild flow; sync alerts. |
 | **7d** `feat(app):` what you see | ☑️ | 1A (the PROTECTED tag and red strip), 2A (the suspicious-pull dialog), 3B (the rebuild dialog); Diagnostics → snapshots and restore. |
-| **7e** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/p3m7-loss-detection.md`](../test-plans/archive/p3m7-loss-detection.md)), on the test server with the desktop (test timers, for snapshots every 2 minutes): snapshots encrypted; a big delete (a vehicle and its history) held, kept, then applied; the test server restored from an older snapshot (gone back in time), saving while protected, then Use this server; the Mac signed out by the server, its copy kept, signing in again; a fresh test server rebuilt from the Mac; a desktop snapshot restored. An unhealthy server is left to the automated tests. |
+| **7e** `docs:` | ☑️ | The test plan ([`docs/test-plans/archive/tp-p3-m7-loss-detection.md`](../test-plans/archive/tp-p3-m7-loss-detection.md)), on the test server with the desktop (test timers, for snapshots every 2 minutes): snapshots encrypted; a big delete (a vehicle and its history) held, kept, then applied; the test server restored from an older snapshot (gone back in time), saving while protected, then Use this server; the Mac signed out by the server, its copy kept, signing in again; a fresh test server rebuilt from the Mac; a desktop snapshot restored. An unhealthy server is left to the automated tests. |
 
 **Risks:** rebuild is the largest piece (a new import path, and every person's password resets); the SQLCipher snapshot method is untested (7a's spike first); a desktop that never pulled since a reset can't tell "reset" from "another server" (both are "the server changed", and both offer the same choices).
 
@@ -554,7 +554,7 @@
 - **From the test (2026-11-14):** two snapshots taken in the same minute (the daily one after signing in, then Take one now) read the same in Diagnostics. The time now shows seconds (`2026-11-14 01:44:31 UTC`); the human chose that over showing why each was taken.
 - **Found while writing the rebuild runbook (2026-11-14):** once the server accepted a rebuild, a failure in signing in, uploading the files, or settling them either lost the temporary passwords (sign-in failed: an error, with no passwords shown) or was hidden (settle failed: "rebuilt", with nothing left out, while the server still listed attachments whose files never came). Now, after the server finishes, the passwords are always shown. If the files didn't settle, the result says so, with **Send the files**. A mark in the copy's folder (`rebuild-unsettled`) keeps the same button in Diagnostics across restarts until it works, and the desktop uses the rebuilt server only after settling. Test: `an_unsettled_rebuild_is_marked_until_settled`. Also, `docs/deploying-nas.md` now has "Rebuilding the server from a desktop", and "Restoring a snapshot" now says what desktops do when the server goes back in time.
 
-**Milestone 7 test (2026-11-14):** `docs/test-plans/archive/p3m7-loss-detection.md` passed on the test server, all 32 steps (part A finishing milestone 6, part B loss detection), after the fixes above: snapshot times with seconds (`c72b9c5`), and a rebuild always showing its passwords, with files that can be sent later (`5716544`). The unhealthy server is covered by the automated tests only. A note for Phase 6: make the text to type stand out in type-to-confirm dialogs (`docs/plan.md` §9). Merged in PR #49, after #48.
+**Milestone 7 test (2026-11-14):** `docs/test-plans/archive/tp-p3-m7-loss-detection.md` passed on the test server, all 32 steps (part A finishing milestone 6, part B loss detection), after the fixes above: snapshot times with seconds (`c72b9c5`), and a rebuild always showing its passwords, with files that can be sent later (`5716544`). The unhealthy server is covered by the automated tests only. A note for Phase 6: make the text to type stand out in type-to-confirm dialogs (`docs/plan.md` §9). Merged in PR #49, after #48.
 
 ---
 
@@ -614,7 +614,7 @@
   - building it with `dioxus-cli` 0.7.10 (`dx bundle`, unsigned) or running it with `dx serve`;
   - the Desktop database workflow, and the Main gate's notices check;
   - the third-party notices under License.
-- **R.d:** `docs/test-plans/archive/v0.3.0-regression.md`, 32 steps on the test server with `:dev` after the release PR merges into `dev`, the desktop app **bundled from `dev`** (as the household will run it).
+- **R.d:** `docs/test-plans/archive/tp-p3-v0.3.0-regression.md`, 32 steps on the test server with `:dev` after the release PR merges into `dev`, the desktop app **bundled from `dev`** (as the household will run it).
   - **Part A, the web (14 steps):** `v0.2.0`'s pass, shortened: the startup log at schema 21, the version, the **Licenses** dialog, sign-in and modes, Sam's fuel-up with a photo and an issue, a repair signing it off and its correction, a recall with a PDF, a document renewal, a send-out and return, Messages, and the sweep as Sam and the Viewer.
   - **Part B, the desktop (18 steps):** Phase 3's exit criteria. These are an offline fuel-up with a photo sent on reconnecting, edits to one draft merging (different fields both kept; the same field, the later wins), a refused reading kept in Messages, the lock and a wrong PIN, a lost laptop signed out from the web (its copy kept and encrypted), and a server restored from a snapshot (PROTECTED, then Use this server). Then the Licenses dialog on the desktop, and the nightly jobs. "Old and new apps" is left to the server's tests.
 - **R.e:** the version is `0.3.0` (root `Cargo.toml`; `Cargo.lock` follows), and `CHANGELOG.md` has its `## [0.3.0]` section from `git cliff --tag v0.3.0`: 33 features, 6 fixes, and the docs, tests, build, CI, and chores since `v0.2.0`. The 16 commits git-cliff skips are all merges (decision #021). Accepted as they are: "V0.2.0 released" and "V0.3.0 regression checklist", capitalized by the changelog's formatting (as in `v0.2.0`), and the `v0.2.0` release's own closing commit, listed here because it came after that tag. The third-party notices were already current (`scripts/notices.sh --check`).

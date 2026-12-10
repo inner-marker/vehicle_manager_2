@@ -57,7 +57,7 @@ use theme::ThemeChoice;
 /// The app's single stylesheet: theme colors and the three layouts.
 const MAIN_CSS: Asset = asset!("/assets/main.css");
 
-/// The app icon (phase-3.md 1a): the master SVG, for browsers that take an SVG favicon.
+/// The app icon (phaseplan-3.md 1a): the master SVG, for browsers that take an SVG favicon.
 const ICON_SVG: Asset = asset!("/assets/app-icon/icon.svg");
 
 /// The app icon at 32 px, for browsers without SVG favicons.
@@ -66,7 +66,7 @@ const ICON_32: Asset = asset!("/assets/app-icon/icon-32.png");
 /// The app icon at 180 px: an iPhone's home screen, when the web app is added to it.
 const ICON_180: Asset = asset!("/assets/app-icon/icon-180.png");
 
-/// A test server's icon (phase-6.md 5h): the same gauge on an orange tile, as an SVG.
+/// A test server's icon (phaseplan-6.md 5h): the same gauge on an orange tile, as an SVG.
 const TEST_ICON_SVG: Asset = asset!("/assets/app-icon/icon-test.svg");
 
 /// A test server's icon at 32 px.
@@ -76,7 +76,7 @@ const TEST_ICON_32: Asset = asset!("/assets/app-icon/icon-test-32.png");
 const TEST_ICON_180: Asset = asset!("/assets/app-icon/icon-test-180.png");
 
 /// The page's icons (the SVG, 32 px, and 180 px) for a server named `instance`: a second
-/// server's (a test server's) are orange, the household's own blue (phase-6.md 5h).
+/// server's (a test server's) are orange, the household's own blue (phaseplan-6.md 5h).
 fn icons(instance: Option<&str>) -> [String; 3] {
     match instance {
         Some(_) => [TEST_ICON_SVG, TEST_ICON_32, TEST_ICON_180],
@@ -112,7 +112,7 @@ pub fn App() -> Element {
     // the screen that started them (`spawn_forever`, which runs in the root scope).
     use_context_provider(|| Signal::new_in_scope(auth::AuthState::Loading, ScopeId::ROOT));
     idle::provide_idle_context();
-    // A test server's pages wear the orange icon (phase-6.md 5h); the links start blue, as the
+    // A test server's pages wear the orange icon (phaseplan-6.md 5h); the links start blue, as the
     // page is drawn before the session check says which server this is.
     use_effect(move || {
         let script = icon_script(&icons(auth::SERVER_INSTANCE().as_deref()));
@@ -129,7 +129,7 @@ pub fn App() -> Element {
         div {
             class: "app",
             "data-theme": theme().attribute(),
-            // Offline on the desktop: the stylesheet turns saving off (phase-3.md 4e).
+            // Offline on the desktop: the stylesheet turns saving off (phaseplan-3.md 4e).
             "data-offline": if offline::is_offline_now() { "true" } else { "false" },
             style: offline::saving_note(),
             lock::LockGate {
@@ -139,7 +139,7 @@ pub fn App() -> Element {
     }
 }
 
-/// The page's (and the desktop window's) title: always the app's name (phase-3.md 1b, GitHub
+/// The page's (and the desktop window's) title: always the app's name (phaseplan-3.md 1b, GitHub
 /// #19), with a second server's tag in front, e.g. "test server · Vehicle Manager" (#062).
 fn page_title(instance: Option<String>) -> String {
     let name = domain::identity::DISPLAY_NAME;
@@ -155,8 +155,8 @@ fn page_title(instance: Option<String>) -> String {
     )
 }
 
-/// The desktop window's keeper (its place remembered; phase-3.md 1b), its signature renewer
-/// (phase-3.md 2c), and its copy's puller (phase-3.md 4c).
+/// The desktop window's keeper (its place remembered; phaseplan-3.md 1b), its signature renewer
+/// (phaseplan-3.md 2c), and its copy's puller (phaseplan-3.md 4c).
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
 #[component]
 fn DesktopWindow() -> Element {

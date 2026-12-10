@@ -236,7 +236,7 @@ html {
     font-size: 1.25rem;
 }
 
-/* "↑ 3 to send" (phase-3.md 5e, sketch 1A): changes on this computer waiting to be sent; it
+/* "↑ 3 to send" (phaseplan-3.md 5e, sketch 1A): changes on this computer waiting to be sent; it
    opens Diagnostics. The OFFLINE tag's shape, in blue. */
 .send-chip {
     flex-shrink: 0;
@@ -605,7 +605,7 @@ html {
     letter-spacing: 0.05em;
 }
 
-/* Type-to-confirm: the exact text to type, in a highlighted chip (phase-6.md 1c). */
+/* Type-to-confirm: the exact text to type, in a highlighted chip (phaseplan-6.md 1c). */
 .confirm-text {
     align-self: flex-start;
     max-width: 100%;
@@ -1442,7 +1442,7 @@ body:has(.dialog-scrim) {
     font-weight: 700;
 }
 
-/* The meter dialog's "to [100] %" (phase-5.md milestone 1). */
+/* The meter dialog's "to [100] %" (phaseplan-5.md milestone 1). */
 .reset-to {
     display: flex;
     align-items: center;
@@ -4210,7 +4210,7 @@ a.squawk-history-job {
     font-weight: 800;
 }
 
-/* 2A (phase-3.md 6e): a photo added on this computer, not yet uploaded: a small blue ↑ in the
+/* 2A (phaseplan-3.md 6e): a photo added on this computer, not yet uploaded: a small blue ↑ in the
    tile's corner, the tooltip says why. */
 .attachment-tile-upload {
     position: absolute;
@@ -4445,7 +4445,7 @@ body:has(.photo-viewer) {
     z-index: 1;
 }
 
-/* 1A (phase-3.md 6e): offline, a photo whose full size isn't here: its thumbnail, enlarged,
+/* 1A (phaseplan-3.md 6e): offline, a photo whose full size isn't here: its thumbnail, enlarged,
    with a note under it. */
 .photo-viewer-preview {
     display: flex;
@@ -4947,7 +4947,7 @@ body:has(.photo-viewer) {
     overflow-wrap: anywhere;
 }
 
-/* ---------- Offline on the desktop (phase-3.md 4e; sketch options 1A and 3A) ---------- */
+/* ---------- Offline on the desktop (phaseplan-3.md 4e; sketch options 1A and 3A) ---------- */
 
 /* "OFFLINE · copy 10:42": the TEST SERVER tag's shape, outlined in amber so the two differ. */
 .offline-tag {
@@ -4992,7 +4992,7 @@ body:has(.photo-viewer) {
     text-align: right;
 }
 
-/* ---------- Changes not yet on the server (phase-3.md 5e; sketch options 1A, 2A, 3B) ---------- */
+/* ---------- Changes not yet on the server (phaseplan-3.md 5e; sketch options 1A, 2A, 3B) ---------- */
 
 /* 2A: this computer's own messages at the top of Messages: amber, like a warning. */
 .not-sent-card {
@@ -5035,7 +5035,7 @@ body:has(.photo-viewer) {
     margin: 2px 0;
 }
 
-/* ---------- Protecting this computer's copy (phase-3.md 7d; sketch options 1A, 2A, 3B) ---------- */
+/* ---------- Protecting this computer's copy (phaseplan-3.md 7d; sketch options 1A, 2A, 3B) ---------- */
 
 /* 1A: "PROTECTED" in the top bar, the OFFLINE tag's shape in red. */
 .protected-tag {
@@ -5130,7 +5130,7 @@ body:has(.photo-viewer) {
     color-scheme: light;
 }
 
-/* What's due (phase-5.md milestone 2, #082): each step's colour, always beside its word. */
+/* What's due (phaseplan-5.md milestone 2, #082): each step's colour, always beside its word. */
 .app[data-theme="light"],
 .app[data-theme="system"] {
     --due-coming-up: #9a6700;
@@ -5253,7 +5253,7 @@ body:has(.photo-viewer) {
     margin-left: 0;
 }
 
-/* Due messages and snooze (phase-5.md milestone 3, #083; p5m3 sketch 1A and 4A). */
+/* Due messages and snooze (phaseplan-5.md milestone 3, #083; p5m3 sketch 1A and 4A). */
 .message-title-row {
     display: flex;
     flex-wrap: wrap;
@@ -5406,7 +5406,7 @@ body:has(.photo-viewer) {
     font-size: 0.9rem;
 }
 
-/* Specs (phase-5.md milestone 4, #084; p5m4 sketch 1A and 2A). */
+/* Specs (phaseplan-5.md milestone 4, #084; p5m4 sketch 1A and 2A). */
 button.spec-row {
     width: 100%;
     min-height: 48px;
@@ -5468,7 +5468,7 @@ button.spec-row:focus-visible {
     min-width: 10rem;
 }
 
-/* Fuel economy (phase-5.md milestone 5, #085; p5m5 sketch 1A, 2A, 3A, 4A, 5A). One series in
+/* Fuel economy (phaseplan-5.md milestone 5, #085; p5m5 sketch 1A, 2A, 3A, 4A, 5A). One series in
    the accent colour; text in text colours; hairline, solid, recessive grid. */
 .fuel-economy {
     display: grid;
@@ -5912,7 +5912,7 @@ button.spec-row:focus-visible {
     font-family: ui-monospace, Menlo, monospace;
 }
 
-/* Labor rates (phase-6.md 2g; #089): the household's rate, and a rate's box with "/ hour". */
+/* Labor rates (phaseplan-6.md 2g; #089): the household's rate, and a rate's box with "/ hour". */
 .household-rate {
     flex-direction: column;
     align-items: stretch;
@@ -5963,7 +5963,7 @@ button.spec-row:focus-visible {
     margin-top: -4px;
 }
 
-/* A vehicle's main photo (#24, phase-6.md 2h): a square thumbnail, or its kind's icon. */
+/* A vehicle's main photo (#24, phaseplan-6.md 2h): a square thumbnail, or its kind's icon. */
 .vehicle-photo {
     display: inline-flex;
     flex: none;
@@ -6107,7 +6107,7 @@ button.main-star:disabled {
     align-items: flex-end;
 }
 
-/* ---------- Reports (phase-6.md 5d; decision #092) ---------- */
+/* ---------- Reports (phaseplan-6.md 5d; decision #092) ---------- */
 
 .report {
     display: grid;
@@ -6320,7 +6320,7 @@ button.main-star:disabled {
     fill-opacity: 0.4;
 }
 
-/* Service history (phase-6.md 5g) */
+/* Service history (phaseplan-6.md 5g) */
 
 .report-controls {
     display: grid;
@@ -6401,7 +6401,7 @@ button.main-star:disabled {
     border-top: 2px solid var(--divider);
 }
 
-/* Printing (phase-6.md 5g): only the page's content, black on white; the app's chrome and a
+/* Printing (phaseplan-6.md 5g): only the page's content, black on white; the app's chrome and a
    report's controls are left out; a record isn't split across pages where it fits on one.
    The browser adds page numbers in its headers and footers where it offers them. */
 @page {

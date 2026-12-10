@@ -1,6 +1,6 @@
 # Manual test plan: squawks, the maintenance schedule, and maintenance and repairs
 
-*Phase 2, milestone 7 · `docs/phase_plans/phase-2.md` · decisions #031, #032, #034, #051, #063, #064; choices 1–15*
+*Phase 2, milestone 7 · `docs/phase_plans/phaseplan-2.md` · decisions #031, #032, #034, #051, #063, #064; choices 1–15*
 
 **Part 1** is the checkpoint (step 7h): what squawks are called, opening and changing squawks, and the Maintenance tab's schedule (requirements, bundles, copying a schedule). **Part 2** (step 7k) adds the maintenance and repair work log, **Finish**, corrections, the forgotten job, and the desktop app.
 

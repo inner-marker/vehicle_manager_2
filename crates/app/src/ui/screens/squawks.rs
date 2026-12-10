@@ -56,7 +56,7 @@ struct SheetTarget {
     found_on: Option<EventId>,
     /// The squawk being changed, if it isn't a new one.
     editing: Option<(SquawkId, Squawk)>,
-    /// A new squawk's values to start from (a refused one opened again, phase-3.md 5e).
+    /// A new squawk's values to start from (a refused one opened again, phaseplan-3.md 5e).
     prefill: Option<Squawk>,
 }
 
@@ -98,7 +98,7 @@ impl SquawkSheet {
     }
 
     #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
-    /// Opens the sheet with a refused squawk's values (Messages' **Open**, phase-3.md 5e):
+    /// Opens the sheet with a refused squawk's values (Messages' **Open**, phaseplan-3.md 5e):
     /// changing `squawk` (`editing`), or a new one.
     pub(crate) fn reopen(mut self, editing: Option<SquawkId>, squawk: Squawk, asset: &Asset) {
         let serial = self.next_serial();

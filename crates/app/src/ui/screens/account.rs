@@ -82,7 +82,7 @@ pub(crate) fn Field(
     }
 }
 
-/// Type-to-confirm (phase-6.md 1c, `p6m1-settings-options.svg` part 4): "To confirm, type:",
+/// Type-to-confirm (phaseplan-6.md 1c, `p6m1-settings-options.svg` part 4): "To confirm, type:",
 /// then the exact text in a monospace, highlighted chip (spaces and case shown as they are),
 /// then the box to type it in. The chip is inside the label, so it's read out with the box.
 // rsx! expands event handlers to fully qualified `dioxus_elements::events::on*` calls,
@@ -153,7 +153,7 @@ enum SignInStage {
         username: String,
         email: bool,
     },
-    /// From an emailed link: a reset (phase-6.md 4h), or a new person's (`new_user`, 4i).
+    /// From an emailed link: a reset (phaseplan-6.md 4h), or a new person's (`new_user`, 4i).
     Reset {
         token: String,
         new_user: bool,
@@ -343,7 +343,7 @@ fn RecoverWithCode(username: String, email: bool, on_back: EventHandler<()>) -> 
     }
 }
 
-/// Choosing a new password from an emailed reset link (phase-6.md 4h), or a new person's first
+/// Choosing a new password from an emailed reset link (phaseplan-6.md 4h), or a new person's first
 /// one (`new_user`, 4i): then signed in here, and signed out everywhere else.
 #[expect(
     unused_qualifications,

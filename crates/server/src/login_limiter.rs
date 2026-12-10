@@ -1,4 +1,4 @@
-//! Limits failed sign-ins (phase-2.md milestone 2; lasting lockouts in phase-6.md 4f, sub-plan
+//! Limits failed sign-ins (phaseplan-2.md milestone 2; lasting lockouts in phaseplan-6.md 4f, sub-plan
 //! 04 §5.1): after [`MAX_FAILURES`] failures within [`WINDOW_MILLIS`] for one key, the key is
 //! **locked**: for [`FIRST_LOCKOUT_MILLIS`] the first time, then twice as long each time it
 //! locks again, up to [`LONGEST_LOCKOUT_MILLIS`]. A day without failures or a lockout starts

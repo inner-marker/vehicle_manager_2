@@ -1,4 +1,4 @@
-//! Pull (phase-3.md 4b, decision #075): a paired desktop asks for the changes after its cursor,
+//! Pull (phaseplan-3.md 4b, decision #075): a paired desktop asks for the changes after its cursor,
 //! one page at a time, to keep its encrypted copy (`storage::local`).
 //!
 //! Only a **paired desktop** pulls (a browser never keeps a copy, #071), and only when its
@@ -7,7 +7,7 @@
 //! (`storage::sync::PullScope`); everything else of the household's comes, and the desktop's
 //! screens hide what the person's role can't see with the server's own read code (#069).
 //!
-//! **Push** (phase-3.md 5c, decision #076): a paired desktop on the same schema sends the
+//! **Push** (phaseplan-3.md 5c, decision #076): a paired desktop on the same schema sends the
 //! operations in its outbox, oldest first. Each runs through the **same server function as an
 //! online save** (`crate::origin`), as the person is now (their role and mode), so every check
 //! runs again; its answer is kept (`applied_operations`), so a resent operation gets the same

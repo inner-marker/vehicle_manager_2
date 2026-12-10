@@ -1,4 +1,4 @@
-//! What the desktop shows about changes not yet on the server (phase-3.md 5e, decision #076;
+//! What the desktop shows about changes not yet on the server (phaseplan-3.md 5e, decision #076;
 //! `docs/ui-sketches/p3m5-outbox-options.svg` options 1A, 2A, 3B).
 //!
 //! - [`SendChip`]: **↑ 3 to send** in the top bar's sync spot (1A), while changes wait; its

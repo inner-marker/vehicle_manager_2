@@ -1,4 +1,4 @@
-//! The audit record of erased files (phase-3.md 6a, decisions #072, #077; migration 0020).
+//! The audit record of erased files (phaseplan-3.md 6a, decisions #072, #077; migration 0020).
 //!
 //! A removed attachment records who removed it and when
 //! ([`Database::record_attachment_removal`]). When the nightly file check erases a file

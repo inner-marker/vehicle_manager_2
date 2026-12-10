@@ -1,4 +1,4 @@
-//! The desktop's encrypted copy (phase-3.md 4a, decision #075).
+//! The desktop's encrypted copy (phaseplan-3.md 4a, decision #075).
 //!
 //! A plain build (the server's) must refuse to open a copy. With the `sqlcipher` feature (the
 //! desktop's build; CI's "Desktop database" workflow on macOS, Windows, and Linux), a copy

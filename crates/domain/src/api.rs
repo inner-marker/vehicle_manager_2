@@ -5,7 +5,7 @@
 //! [`API_PATH_PREFIX`] carries the client's API version in [`API_VERSION_HEADER`]
 //! and is made by a signed-in session: the session cookie (web) or `Authorization: Bearer
 //! <session token>` (desktop).
-//! The server checks both before any server function runs (phase-1.md step 7).
+//! The server checks both before any server function runs (phaseplan-1.md step 7).
 //!
 //! # Examples
 //!
@@ -20,9 +20,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::i18n::{MessageId, messages};
 
-/// The API version this build speaks. 2 (phase-3.md 2c, #073): a desktop pairs at sign-in
-/// and signs its requests. 3 (phase-6.md 3b, #090): a desktop sends pinned vehicles
-/// (`SetGaragePins`) with its offline changes. 4 (phase-6.md 4c, #091): grants may name a
+/// The API version this build speaks. 2 (phaseplan-3.md 2c, #073): a desktop pairs at sign-in
+/// and signs its requests. 3 (phaseplan-6.md 3b, #090): a desktop sends pinned vehicles
+/// (`SetGaragePins`) with its offline changes. 4 (phaseplan-6.md 4c, #091): grants may name a
 /// household's custom role, whose permissions a desktop checks offline.
 pub const API_VERSION: u32 = 4;
 
@@ -57,9 +57,9 @@ pub enum ApiError {
     /// The client's API version is newer than the server's: update the server first.
     ClientTooNew,
     /// A paired device's request had no valid signature (missing, out of time, reused, or not
-    /// its key; phase-3.md 2b, #073).
+    /// its key; phaseplan-3.md 2b, #073).
     DeviceSignature,
-    /// Too many requests from this client or account (phase-6.md 4f): try again after the
+    /// Too many requests from this client or account (phaseplan-6.md 4f): try again after the
     /// response's `Retry-After` seconds.
     TooManyRequests,
 }
@@ -176,11 +176,11 @@ pub struct Handshake {
     /// server refuses changes. Missing from servers before Phase 2, which counts as healthy.
     #[serde(default = "healthy_by_default")]
     pub healthy: bool,
-    /// The server's exact build (phase-3.md 1c). Missing from older servers, which reads as
+    /// The server's exact build (phaseplan-3.md 1c). Missing from older servers, which reads as
     /// unknown.
     #[serde(default)]
     pub build: crate::build_info::BuildInfo,
-    /// The server's database ID (phase-3.md 2d): the same server even at a new address. Missing
+    /// The server's database ID (phaseplan-3.md 2d): the same server even at a new address. Missing
     /// from older servers.
     #[serde(default)]
     pub database_id: Option<String>,
@@ -217,13 +217,13 @@ pub struct SessionState {
     /// from servers before it existed.
     #[serde(default)]
     pub instance: Option<String>,
-    /// The server sends password reset links by email (phase-6.md 4h), so **Forgot your
+    /// The server sends password reset links by email (phaseplan-6.md 4h), so **Forgot your
     /// password?** asks for a username or email address. Missing from older servers.
     #[serde(default)]
     pub email_reset: bool,
 }
 
-/// What a desktop sends with its sign-in to pair (phase-3.md 2c, #073): its public key and a
+/// What a desktop sends with its sign-in to pair (phaseplan-3.md 2c, #073): its public key and a
 /// name. Browsers send none.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pairing {
@@ -325,16 +325,16 @@ pub struct UserSummary {
     pub is_you: bool,
     /// They're the last enabled Admin: they can't be disabled or lose the Admin role.
     pub is_last_admin: bool,
-    /// How many devices they're signed in on (phase-3.md 2e).
+    /// How many devices they're signed in on (phaseplan-3.md 2e).
     #[serde(default)]
     pub devices: u32,
-    /// Their email address, if they have one (phase-6.md 4h). Missing from older servers.
+    /// Their email address, if they have one (phaseplan-6.md 4h). Missing from older servers.
     #[serde(default)]
     pub email: Option<String>,
 }
 
 /// A device someone is signed in on, for Settings → Devices and the Admin's view of a person's
-/// devices (phase-3.md 2e, #073).
+/// devices (phaseplan-3.md 2e, #073).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeviceView {
     /// Its ID.
@@ -416,7 +416,7 @@ pub enum UserAdminOutcome {
     NotFound,
     /// The server couldn't do it right now.
     Unavailable,
-    /// A "Create your password" link was emailed to the new person (phase-6.md 4i, #072).
+    /// A "Create your password" link was emailed to the new person (phaseplan-6.md 4i, #072).
     LinkSent {
         /// Where.
         address: String,
@@ -990,12 +990,12 @@ pub enum UploadPurpose {
     /// A PDF's first page as a JPEG, which the app draws.
     DocumentThumbnail,
     /// Photos of a document's pages, packed together ([`crate::attachment::pack_pages`]), which
-    /// the server prepares like photos at `size` and joins into one PDF (phase-6.md 2c).
+    /// the server prepares like photos at `size` and joins into one PDF (phaseplan-6.md 2c).
     ScannedPages {
         /// The size picked for the pages.
         size: crate::attachment::PhotoSize,
     },
-    /// A file a rebuilt server's records name, stored exactly as sent (phase-3.md 7b, #078):
+    /// A file a rebuilt server's records name, stored exactly as sent (phaseplan-3.md 7b, #078):
     /// only the household Admin, only right after a rebuild.
     Restore,
 }
@@ -1649,7 +1649,7 @@ pub enum ScheduleOutcome {
     Unavailable,
 }
 
-/// Settings → Labor rates (phase-6.md 2f, #089): the household's rate and its shops.
+/// Settings → Labor rates (phaseplan-6.md 2f, #089): the household's rate and its shops.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ShopsView {
     /// The household's labor rate, if it has one.
@@ -1662,7 +1662,7 @@ pub struct ShopsView {
     pub may_manage: bool,
 }
 
-/// The answer to a shops or labor rate request (phase-6.md 2f).
+/// The answer to a shops or labor rate request (phaseplan-6.md 2f).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "kebab-case")]
 pub enum ShopsOutcome {
@@ -1702,7 +1702,7 @@ pub struct RoleSummary {
     pub holders: usize,
 }
 
-/// Manage → Roles (phase-6.md 4d, #091): the household's custom roles.
+/// Manage → Roles (phaseplan-6.md 4d, #091): the household's custom roles.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RolesView {
     /// The custom roles, by name.
@@ -1711,7 +1711,7 @@ pub struct RolesView {
     pub may_manage: bool,
 }
 
-/// The answer to a custom roles request (phase-6.md 4c).
+/// The answer to a custom roles request (phaseplan-6.md 4c).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "kebab-case")]
 pub enum RolesOutcome {
@@ -1740,7 +1740,7 @@ pub enum RolesOutcome {
     Unavailable,
 }
 
-/// Manage → Vehicle types (phase-6.md 3e, #090): the household's types, and what the editor
+/// Manage → Vehicle types (phaseplan-6.md 3e, #090): the household's types, and what the editor
 /// offers.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TypesView {
@@ -1755,7 +1755,7 @@ pub struct TypesView {
     pub may_manage: bool,
 }
 
-/// The answer to a vehicle types request (phase-6.md 3e).
+/// The answer to a vehicle types request (phaseplan-6.md 3e).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "kebab-case")]
 pub enum TypesOutcome {
@@ -1939,7 +1939,7 @@ pub enum SwitchModeOutcome {
     NotAllowed,
     /// Admin mode needs the password, and it was wrong.
     WrongPassword,
-    /// Admin mode needs the person's PIN (they chose one; phase-6.md 4e), and it was wrong.
+    /// Admin mode needs the person's PIN (they chose one; phaseplan-6.md 4e), and it was wrong.
     WrongPin,
     /// Too many wrong passwords or PINs (they count toward the sign-in limit); try again
     /// after this many seconds.
@@ -1954,7 +1954,7 @@ pub enum SwitchModeOutcome {
 }
 
 /// The answer about an Admin's way into Admin mode: their password, or a PIN (sub-plan 04
-/// §4.2; phase-6.md 4e).
+/// §4.2; phaseplan-6.md 4e).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "kebab-case")]
 pub enum AdminPinOutcome {
@@ -1980,7 +1980,7 @@ pub enum AdminPinOutcome {
     Unavailable,
 }
 
-/// The answer to asking for a password reset or recovery code (phase-6.md 4h): the same
+/// The answer to asking for a password reset or recovery code (phaseplan-6.md 4h): the same
 /// whatever was typed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RecoveryAsked {
@@ -1989,7 +1989,7 @@ pub struct RecoveryAsked {
     pub email: bool,
 }
 
-/// The answer about the server's email (Settings → Household, phase-6.md 4h).
+/// The answer about the server's email (Settings → Household, phaseplan-6.md 4h).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "kebab-case")]
 pub enum EmailOutcome {
@@ -2016,7 +2016,7 @@ pub enum EmailOutcome {
     Unavailable,
 }
 
-/// The answer about a person's email address (phase-6.md 4h).
+/// The answer about a person's email address (phaseplan-6.md 4h).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "outcome", rename_all = "kebab-case")]
 pub enum EmailAddressOutcome {

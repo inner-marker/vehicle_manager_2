@@ -1,6 +1,6 @@
 # Manual test plan: web UI on the NAS
 
-*Phase 1, milestone 3 · `docs/phase_plans/phase-1.md` · `docs/deploying-nas.md` · decisions #023–#026*
+*Phase 1, milestone 3 · `docs/phase_plans/phaseplan-1.md` · `docs/deploying-nas.md` · decisions #023–#026*
 
 ## 1. Intended behavior
 

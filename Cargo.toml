@@ -32,55 +32,55 @@ server = { path = "crates/server" }
 
 # External crates
 dioxus = "=0.7.10"              # exact pin: must match the installed Dioxus CLI (`dx --version`)
-# Server-side HTTP: auth middleware in `server` (phase-1.md step 7). Same versions Dioxus uses.
+# Server-side HTTP: auth middleware in `server` (phaseplan-1.md step 7). Same versions Dioxus uses.
 axum = { version = "0.8.9", default-features = false }
-# Password hashing (argon2id; decision #028, phase-2.md milestone 2). Default features: salts
+# Password hashing (argon2id; decision #028, phaseplan-2.md milestone 2). Default features: salts
 # come from the OS through `getrandom`, which the server already uses.
 argon2 = "0.6.0"
 dirs = "6.0.0"                   # per-user data folder on desktop; already used by dioxus-desktop
-getrandom = "0.4.3"             # OS randomness for new IDs on the server (approved, phase-2.md 1d)
+getrandom = "0.4.3"             # OS randomness for new IDs on the server (approved, phaseplan-2.md 1d)
 fluent-bundle = "0.16.0"        # translation engine (Project Fluent); see decisions.md #022
 # SQLite with bundled SQLite (same version everywhere), embedded migrations, and the
 # tokio runtime the server already uses. Runtime-checked queries: no `query!` macros
-# (phase-2.md milestone 1 plan); `macros` is only for `sqlx::migrate!`.
+# (phaseplan-2.md milestone 1 plan); `macros` is only for `sqlx::migrate!`.
 sqlx = { version = "0.9.1", default-features = false, features = ["sqlite-bundled", "runtime-tokio", "migrate", "macros"] }
 serde = { version = "1.0.229", features = ["derive"] }
-# Asset profiles as RON seed files compiled into domain (decision #030; approved, phase-2.md 4b).
+# Asset profiles as RON seed files compiled into domain (decision #030; approved, phaseplan-2.md 4b).
 ron = "0.12.3"
-# Time zones and dates (approved, phase-2.md milestone 6). The zone database is built in, so
+# Time zones and dates (approved, phaseplan-2.md milestone 6). The zone database is built in, so
 # the NAS image (no tzdata), the desktop app, and the browser all use the same rules.
 jiff = { version = "0.2.39", default-features = false, features = ["std", "tzdb-bundle-always"] }
-# Quantities and unit conversions in the domain (approved, phase-2.md milestone 6, #007).
+# Quantities and unit conversions in the domain (approved, phaseplan-2.md milestone 6, #007).
 uom = { version = "0.38.0", default-features = false, features = ["std", "si", "f64"] }
-sha2 = "0.11.1"                   # session tokens are stored only as their SHA-256 (phase-2.md 2c)
-# A paired desktop's device key and its signed requests (phase-3.md 2b, decision #073). Pure
+sha2 = "0.11.1"                   # session tokens are stored only as their SHA-256 (phaseplan-2.md 2c)
+# A paired desktop's device key and its signed requests (phaseplan-3.md 2b, decision #073). Pure
 # Rust (builds for the browser too); no randomness here: the desktop makes its own key.
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["zeroize"] }
-# The desktop's device key and token in the OS keychain (phase-3.md 2c, #073): macOS Keychain,
+# The desktop's device key and token in the OS keychain (phaseplan-3.md 2c, #073): macOS Keychain,
 # Windows Credential Manager, Linux Secret Service (through zbus, pure Rust).
 keyring = "4.2.0"
-# Seals the desktop's stored sign-in with a key made from its PIN or password (phase-3.md 3b,
+# Seals the desktop's stored sign-in with a key made from its PIN or password (phaseplan-3.md 3b,
 # #074): XChaCha20-Poly1305. No `getrandom` feature: the app draws its own nonces.
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
-# The desktop's default device name: the computer's name (phase-3.md 2c).
+# The desktop's default device name: the computer's name (phaseplan-3.md 2c).
 gethostname = "1.1.0"
 serde_json = "1.0.154"
 subtle = "2.6.1"                # constant-time credential comparison
-# Photos: JPEG and PNG only, pure Rust (phase-2.md 8d, #036; approved 2026-11-04).
+# Photos: JPEG and PNG only, pure Rust (phaseplan-2.md 8d, #036; approved 2026-11-04).
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
-# Photo metadata (time, GPS, camera) read in the app before resizing (phase-2.md 8e, #036;
+# Photo metadata (time, GPS, camera) read in the app before resizing (phaseplan-2.md 8e, #036;
 # approved 2026-11-04). Pure Rust, so it works in the browser too.
 kamadak-exif = "0.6.1"
-# PDFs: checked and their pages counted (phase-2.md 8d, #037; approved 2026-11-04).
+# PDFs: checked and their pages counted (phaseplan-2.md 8d, #037; approved 2026-11-04).
 lopdf = { version = "0.47.0", default-features = false }
 tower = { version = "0.5.3", default-features = false }
-# Optional email (phase-6.md 4h, sub-plan 03; approved 2026-11-27, #091): SMTP with STARTTLS or
+# Optional email (phaseplan-6.md 4h, sub-plan 03; approved 2026-11-27, #091): SMTP with STARTTLS or
 # TLS, through rustls with ring and the bundled Mozilla roots (both already in the tree), so
 # the image needs no system certificates or OpenSSL.
 lettre = { version = "0.11.24", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls-tls"] }
 tracing = "0.1.44"
 # No env-filter: per-area levels use the lighter `Targets` filter. No ansi: colored
-# terminal output would add nu-ansi-term (phase-1.md step 4).
+# terminal output would add nu-ansi-term (phaseplan-1.md step 4).
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["std", "registry", "fmt"] }
 tracing-wasm = "0.2.1"          # browser devtools console output (web only)
 # UUIDv7 record IDs (decisions.md #042). No features: domain supplies the time and
@@ -93,7 +93,7 @@ web-time = "1.1.0"              # SystemTime that also works on wasm32 (std's pa
 proptest = "1"                    # property-based tests (AGENTS.md §7)
 http-body-util = "0.1.5"        # body size limits; reading response bodies in middleware tests
 tempfile = "3.27.0"
-# Draws the app icon's PNGs from its SVG, in an ignored test (phase-3.md 1a); no text or
+# Draws the app icon's PNGs from its SVG, in an ignored test (phaseplan-3.md 1a); no text or
 # fonts needed.
 resvg = { version = "0.49.0", default-features = false }
 
@@ -160,7 +160,7 @@ wildcard_enum_match_arm = "warn"    # `_ =>` hides new enum variants (matters fo
 # Build profiles
 # ---------------------------------------------------------------------------
 # Argon2 (and its BLAKE2 hash) optimized even in debug builds: unoptimized, the desktop's
-# unlock (256 MiB, phase-3.md 3b) takes about 5 s instead of 0.3 s, and the server's password
+# unlock (256 MiB, phaseplan-3.md 3b) takes about 5 s instead of 0.3 s, and the server's password
 # checks are slow too. Only these crates; everything else keeps normal debug builds.
 [profile.dev.package.argon2]
 opt-level = 3

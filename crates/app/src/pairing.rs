@@ -1,9 +1,9 @@
-//! Pairing a desktop with its server (phase-3.md 2c, decision #073): the screens' side.
+//! Pairing a desktop with its server (phaseplan-3.md 2c, decision #073): the screens' side.
 //!
 //! Signing in on a desktop pairs it: [`new_pairing`] makes a device key and names the device
 //! (the computer's name), the sign-in sends the public half, and [`finish_sign_in`] keeps the
 //! key and token for this run. They're kept for the next run sealed with a PIN (and the
-//! password; `crate::sealed`, phase-3.md 3b), opened on the lock screen (3c). [`forget`] undoes
+//! password; `crate::sealed`, phaseplan-3.md 3b), opened on the lock screen (3c). [`forget`] undoes
 //! it (signing out, or the server no longer accepts it).
 //! Browsers never pair: these do nothing there but keep the token.
 
@@ -65,7 +65,7 @@ pub fn finish_sign_in(token: Option<Secret>, key: Option<[u8; 32]>, password: &S
 }
 
 /// At launch: whether this desktop has a sealed sign-in for its server. It's opened by the PIN
-/// or password on the lock screen (phase-3.md 3c); until then nothing is in memory.
+/// or password on the lock screen (phaseplan-3.md 3c); until then nothing is in memory.
 #[must_use]
 pub fn has_sealed_sign_in() -> bool {
     #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]

@@ -1,7 +1,7 @@
 //! Settings: display preferences (decisions #029, #048), this device's own settings, and the
 //! devices signed in.
 //!
-//! Option 1 of `docs/ui-sketches/p6m1-settings-options.svg` (phase-6.md 1b): a column of
+//! Option 1 of `docs/ui-sketches/p6m1-settings-options.svg` (phaseplan-6.md 1b): a column of
 //! sections down the left, under **You**, **This device**, and **Household** (the household
 //! Admin, in Admin mode only, #069). On a narrow window the column is a list that opens each
 //! section, with ← Settings to go back. The last section open is remembered on the device.
@@ -205,7 +205,7 @@ enum Section {
     Appearance,
     /// Lock after and Change PIN (a desktop with a PIN).
     Lock,
-    /// Where you're signed in (phase-3.md 2e).
+    /// Where you're signed in (phaseplan-3.md 2e).
     Devices,
     /// The household's labor rate and shops (#089), for Maintainers and Admins in that mode.
     LaborRates,
@@ -979,7 +979,7 @@ fn OwnNamesRow(view: PreferencesView, on_save: EventHandler<PreferencesPatch>) -
 }
 
 /// Household: how the server's email is set up (never the password), and a test email to the
-/// Admin's own address (phase-6.md 4h; sketch part 4). Set only in `.env`.
+/// Admin's own address (phaseplan-6.md 4h; sketch part 4). Set only in `.env`.
 #[expect(
     unused_qualifications,
     reason = "false positive in rsx! event-handler expansion"
@@ -1295,7 +1295,7 @@ mod tests {
     }
 }
 
-/// The desktop's "Keep window on top" row (phase-3.md 1b).
+/// The desktop's "Keep window on top" row (phaseplan-3.md 1b).
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
 #[component]
 fn KeepOnTop() -> Element {

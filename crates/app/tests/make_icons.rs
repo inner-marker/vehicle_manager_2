@@ -1,5 +1,5 @@
-//! Makes the app icon's PNGs from its master SVG (phase-3.md 1a), and the test server's orange
-//! icon's from `icon-test.svg` (phase-6.md 5h), and checks they're current.
+//! Makes the app icon's PNGs from its master SVG (phaseplan-3.md 1a), and the test server's orange
+//! icon's from `icon-test.svg` (phaseplan-6.md 5h), and checks they're current.
 //!
 //! The PNGs are committed, so builds need no SVG renderer. After changing either SVG, write
 //! them again with:

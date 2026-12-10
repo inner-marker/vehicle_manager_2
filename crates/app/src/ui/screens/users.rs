@@ -81,17 +81,17 @@ enum Dialog {
     Add,
     ConfirmDisable(UserSummary),
     ConfirmReset(UserSummary),
-    /// A person's devices (phase-3.md 2e; sketch option 3A).
+    /// A person's devices (phaseplan-3.md 2e; sketch option 3A).
     Devices(UserSummary),
     /// A person's name and username (#44).
     Rename(UserSummary),
-    /// A person's email address (phase-6.md 4h).
+    /// A person's email address (phaseplan-6.md 4h).
     Email(UserSummary),
     TemporaryPassword {
         name: String,
         password: domain::secret::Secret,
     },
-    /// A "Create your password" link went to a new person (phase-6.md 4i).
+    /// A "Create your password" link went to a new person (phaseplan-6.md 4i).
     LinkSent {
         address: String,
     },
@@ -563,7 +563,7 @@ pub(crate) fn RenameForm(
 }
 
 /// An email address to set or clear: someone's (`user`, by the Admin) or the person's own
-/// (`None`; phase-6.md 4h).
+/// (`None`; phaseplan-6.md 4h).
 #[expect(
     unused_qualifications,
     reason = "false positive in rsx! event-handler expansion"

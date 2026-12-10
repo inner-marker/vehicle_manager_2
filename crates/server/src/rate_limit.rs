@@ -1,4 +1,4 @@
-//! Rate limits on the whole API (phase-6.md 4f; sub-plan 04 §5.1; decision #071): a small
+//! Rate limits on the whole API (phaseplan-6.md 4f; sub-plan 04 §5.1; decision #071): a small
 //! limiter of our own, one token bucket per key, kept in memory.
 //!
 //! - **Every `/api/` request:** [`GENERAL`] (300 a minute, in bursts of up to 100), counted

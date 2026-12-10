@@ -1,4 +1,4 @@
-//! Shops and the household's labor rate on the server (phase-6.md 2f; decision #089).
+//! Shops and the household's labor rate on the server (phaseplan-6.md 2f; decision #089).
 //!
 //! Who may do what:
 //! - **See** them: anyone signed in (a job's "Done by" suggests the shops, and a typed labor

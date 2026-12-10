@@ -1,4 +1,4 @@
-//! Pulling the server's records to a desktop's copy (phase-3.md 4b, decision #075; plan §6).
+//! Pulling the server's records to a desktop's copy (phaseplan-3.md 4b, decision #075; plan §6).
 //!
 //! The server numbers every accepted change (`sequence`). A desktop keeps a **cursor** (the
 //! highest number it has) and asks for the next **page**: the rows of every synced table
@@ -7,7 +7,7 @@
 //! plain column values ([`SqlValue`]), because the desktop's copy has the same schema (the
 //! same migrations) and only a server with the desktop's schema version is pulled from.
 //!
-//! **Pushing** (phase-3.md 5c, decision #076) goes the other way: a desktop sends the
+//! **Pushing** (phaseplan-3.md 5c, decision #076) goes the other way: a desktop sends the
 //! operations in its outbox, oldest first ([`PUSH_LIMIT`] at a time), and the server answers
 //! each ([`OperationAnswer`]) until it has to stop ([`PushStop`]); the rest wait for the next
 //! push.
@@ -221,7 +221,7 @@ pub enum PullOutcome {
     Unavailable,
 }
 
-// --- Rebuild (phase-3.md 7b, decision #078) -------------------------------------------------
+// --- Rebuild (phaseplan-3.md 7b, decision #078) -------------------------------------------------
 
 /// A person's new temporary password after a rebuild, for the Admin to give them (shown once).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

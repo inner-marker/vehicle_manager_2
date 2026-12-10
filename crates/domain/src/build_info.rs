@@ -1,4 +1,4 @@
-//! Which exact build is running (phase-3.md 1c, GitHub #37): the commit, the image tag it was
+//! Which exact build is running (phaseplan-3.md 1c, GitHub #37): the commit, the image tag it was
 //! built for, and when, beside the version (which only changes at a release).
 //!
 //! The values come in at compile time as environment variables ([`COMMIT_ENV`] and the

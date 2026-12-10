@@ -1,4 +1,4 @@
-//! This computer's photos and PDFs (phase-3.md 6c, decision #077).
+//! This computer's photos and PDFs (phaseplan-3.md 6c, decision #077).
 //!
 //! The files database (`storage::local_files`, `files.sqlite`) sits beside the copy, opens and
 //! closes with it under the same key, and goes with it at sign-out.

@@ -23,7 +23,7 @@ subtle.workspace = true
 tracing.workspace = true
 # Cutting request bodies off at their size limit (`limits`).
 http-body-util.workspace = true
-# Optional email (phase-6.md 4h): the password reset link and the test email.
+# Optional email (phaseplan-6.md 4h): the password reset link and the test email.
 lettre.workspace = true
 # One-time async startup (`OnceCell`) and the job scheduler's task and timers; the runtime
 # itself comes from Dioxus/axum.

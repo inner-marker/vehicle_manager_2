@@ -1,4 +1,4 @@
-# The SQLCipher spike (phase-3.md 1e; docs/sub-plans/04-security.md 7.1): builds
+# The SQLCipher spike (phaseplan-3.md 1e; docs/sub-plans/04-security.md 7.1): builds
 # spikes/sqlcipher on macOS, Windows, and Linux, with plain SQLite (for comparison), with
 # SQLCipher on the platform's crypto, and with SQLCipher on OpenSSL built in; runs its checks;
 # and writes each build's time and size to the run's summary. Runs when the spike or this

@@ -1,4 +1,4 @@
-//! The desktop's stored sign-in, sealed with its PIN and its password (phase-3.md 3b,
+//! The desktop's stored sign-in, sealed with its PIN and its password (phaseplan-3.md 3b,
 //! decision #074; sub-plan 04 §4.1).
 //!
 //! The device key, session token, and the key of this computer's copy of the server's records
@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::device_credential::Credential;
 
-/// The format's version (a new one is a new kind of seal). 3 added the copy's key (phase-3.md
+/// The format's version (a new one is a new kind of seal). 3 added the copy's key (phaseplan-3.md
 /// 4c); an older seal is forgotten, and the desktop signs in once more.
 const VERSION: u32 = 3;
 
@@ -60,12 +60,12 @@ pub struct SealedCredential {
     /// whose computer this is.
     #[serde(default)]
     pub person: Option<String>,
-    /// Their username, to open the app as them with no connection (phase-3.md 4e). Not sealed,
+    /// Their username, to open the app as them with no connection (phaseplan-3.md 4e). Not sealed,
     /// like `person`.
     #[serde(default)]
     pub username: Option<String>,
     /// When the last wrong try was (Unix milliseconds), for the report after unlocking
-    /// (phase-3.md 3d).
+    /// (phaseplan-3.md 3d).
     #[serde(default)]
     pub last_wrong_ms: Option<i64>,
 }
