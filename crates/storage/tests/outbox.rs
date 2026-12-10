@@ -1,4 +1,4 @@
-//! Offline changes against a real database (phase-3.md 5b, decision #076; migration 0019):
+//! Offline changes against a real database (phaseplan-3.md 5b, decision #076; migration 0019):
 //! the desktop's outbox and clock, and the server's record of pushed operations.
 
 // In a `#[cfg(test)]` module so clippy treats the helpers as test code too (unwrap allowed).

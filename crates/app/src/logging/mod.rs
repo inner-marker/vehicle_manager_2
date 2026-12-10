@@ -14,7 +14,7 @@
 //!                                                                    └─▶ log file (native, with a log directory)
 //! ```
 //!
-//! See plan §5 "Debug log" and `docs/phase_plans/phase-1.md` step 4.
+//! See plan §5 "Debug log" and `docs/phase_plans/phaseplan-1.md` step 4.
 
 mod capture;
 mod clock;

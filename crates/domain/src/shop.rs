@@ -1,4 +1,4 @@
-//! Shops and labor rates (phase-6.md 2f; decision #089).
+//! Shops and labor rates (phaseplan-6.md 2f; decision #089).
 //!
 //! - **The household's labor rate:** one rate an hour, set by Maintainers and Admins (kept with
 //!   the household's preferences, [`crate::preferences::Preferences::labor_rate`]).

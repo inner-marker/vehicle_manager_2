@@ -22,7 +22,7 @@ pub(crate) enum Icon {
     Dark,
     System,
     Refresh,
-    /// A browser, in Settings → Devices (phase-3.md 2e).
+    /// A browser, in Settings → Devices (phaseplan-3.md 2e).
     Browser,
     /// All vehicles (#056).
     AllVehicles,

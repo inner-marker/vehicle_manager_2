@@ -1,6 +1,6 @@
 # Regression checklist: `v0.3.0`
 
-*The `v0.3.0` release plan (`docs/phase_plans/phase-3.md`), question 3 · plan §9 "Before a release, the relevant plans are re-run as a manual regression checklist" · decisions #062, #070, #079*
+*The `v0.3.0` release plan (`docs/phase_plans/phaseplan-3.md`), question 3 · plan §9 "Before a release, the relevant plans are re-run as a manual regression checklist" · decisions #062, #070, #079*
 
 A short pass on the **test server** with the **`:dev`** image, **after the release PR (`chore: release v0.3.0`) has merged into `dev`** and before the PR from `dev` into `main`. **Part A** is `v0.2.0`'s web pass, shortened. **Part B** is Phase 3's exit criteria, on the desktop app built from `dev`. It doesn't re-run the milestone plans; it checks that each milestone's main path still works together. A failure is fixed on `dev`, and the pass is run again, before anything reaches `main`.
 

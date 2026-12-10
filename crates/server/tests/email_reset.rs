@@ -1,4 +1,4 @@
-//! Optional email (phase-6.md 4h; sub-plan 03): people's addresses, the reset link (once, for 30
+//! Optional email (phaseplan-6.md 4h; sub-plan 03): people's addresses, the reset link (once, for 30
 //! minutes, never saying who exists), the Admin's test email, and nothing at all without email.
 
 mod common;

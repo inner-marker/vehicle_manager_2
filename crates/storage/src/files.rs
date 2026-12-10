@@ -145,7 +145,7 @@ impl FileStore {
     }
 }
 
-/// Where one side keeps its files (phase-3.md 6a, #077): the server's folder, or a desktop's
+/// Where one side keeps its files (phaseplan-3.md 6a, #077): the server's folder, or a desktop's
 /// files database. The server's code reads and writes through it, so the same code runs on
 /// the server and, for a change made on a desktop, on its copy.
 #[derive(Debug, Clone)]

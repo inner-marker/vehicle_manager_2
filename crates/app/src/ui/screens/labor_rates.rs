@@ -1,9 +1,9 @@
-//! Settings → HOUSEHOLD → Labor rates (phase-6.md 2g; sketch part 4 of
+//! Settings → HOUSEHOLD → Labor rates (phaseplan-6.md 2g; sketch part 4 of
 //! `docs/ui-sketches/p6m2-faster-logging-options.svg`; decision #089): the household's labor
 //! rate, then its shops, each with a contact and its own rate if it differs.
 //!
 //! Shown in Maintainer mode and above. They're read from the desktop's copy offline (so a job
-//! logged offline is priced from them), but changed on the server only (phase-6.md 2f).
+//! logged offline is priced from them), but changed on the server only (phaseplan-6.md 2f).
 
 use dioxus::prelude::*;
 use domain::api::{ShopsOutcome, ShopsView};

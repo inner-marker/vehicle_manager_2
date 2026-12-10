@@ -344,7 +344,7 @@ async fn live_main_photo(
         .then_some(photo))
 }
 
-/// Makes `photo` vehicle `id`'s main photo, or leaves it with none (#24, phase-6.md 2h): whoever
+/// Makes `photo` vehicle `id`'s main photo, or leaves it with none (#24, phaseplan-6.md 2h): whoever
 /// may change the vehicle's own photos. Changed on the server only (the human's choice,
 /// 2026-11-23), as the vehicle's setup is.
 pub async fn set_main_photo(

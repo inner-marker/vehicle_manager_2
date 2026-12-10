@@ -1,4 +1,4 @@
-//! One data layer for screens' reads (phase-3.md 4d, decision #075).
+//! One data layer for screens' reads (phaseplan-3.md 4d, decision #075).
 //!
 //! Each function here has the same name and answer as the server function in `crate::api`
 //! that it stands in for. **On the web** it is that server function. **On a desktop** with a
@@ -8,7 +8,7 @@
 //! server shows. Without a complete copy (the first download hasn't finished, or the server's
 //! schema version differs), the desktop asks the server as before.
 //!
-//! **Writes** (phase-3.md 5d, decision #076): the changes Driver mode allows (events, squawks,
+//! **Writes** (phaseplan-3.md 5d, decision #076): the changes Driver mode allows (events, squawks,
 //! the person's preferences, saved places, and Garage order) are made the same way. On a
 //! desktop with a complete copy, each becomes an operation: added to the outbox, applied to
 //! the copy with the server's own write code (so a mistake shows in the form at once, offline
@@ -960,7 +960,7 @@ pub(crate) async fn list_templates() -> ServerFnResult<domain::api::TemplatesOut
     read!(reader => ::server::templates::list(&reader.assets()).await, api::list_templates())
 }
 
-/// Manage → Vehicle types (`api::list_vehicle_types`, phase-6.md 3e): read from the copy on a
+/// Manage → Vehicle types (`api::list_vehicle_types`, phaseplan-6.md 3e): read from the copy on a
 /// desktop that has one, offline too, so adding a vehicle offers them. Changing them needs the
 /// server.
 ///
@@ -971,7 +971,7 @@ pub(crate) async fn list_vehicle_types() -> ServerFnResult<domain::api::TypesOut
     read!(reader => ::server::vehicle_types::list(&reader.assets()).await, api::list_vehicle_types())
 }
 
-/// Manage → Roles (`api::list_custom_roles`, phase-6.md 4d): read from the copy on a desktop
+/// Manage → Roles (`api::list_custom_roles`, phaseplan-6.md 4d): read from the copy on a desktop
 /// that has one, offline too, as everyone's permissions are checked there. Changing them needs
 /// the server.
 ///
@@ -982,7 +982,7 @@ pub(crate) async fn list_custom_roles() -> ServerFnResult<domain::api::RolesOutc
     read!(reader => ::server::custom_roles::list(&reader.admin()).await, api::list_custom_roles())
 }
 
-/// Settings → Labor rates (`api::list_shops`, phase-6.md 2f): read from the copy on a desktop
+/// Settings → Labor rates (`api::list_shops`, phaseplan-6.md 2f): read from the copy on a desktop
 /// that has one, offline too, so a job logged offline is priced from the rates. Changing them
 /// needs the server.
 ///

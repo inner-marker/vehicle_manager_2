@@ -8,7 +8,7 @@
 //! 4. a **forced password change** after an Admin set a temporary password;
 //! 5. otherwise, the app itself.
 //!
-//! **Offline** (a desktop that can't reach its server but has a complete copy; phase-3.md
+//! **Offline** (a desktop that can't reach its server but has a complete copy; phaseplan-3.md
 //! 4e), the app opens as the person the desktop is sealed for, in Driver mode, reading the
 //! copy; the copy's puller asks again once the server answers.
 //!
@@ -50,7 +50,7 @@ pub(crate) fn use_auth() -> Signal<AuthState> {
 /// last session check. Shown as the **TEST SERVER** tag.
 pub(crate) static SERVER_INSTANCE: GlobalSignal<Option<String>> = Signal::global(|| None);
 
-/// Whether the server sends password reset links by email (phase-6.md 4h), from the last
+/// Whether the server sends password reset links by email (phaseplan-6.md 4h), from the last
 /// session check.
 pub(crate) static EMAIL_RESET: GlobalSignal<bool> = Signal::global(|| false);
 
@@ -126,7 +126,7 @@ pub(crate) async fn refresh(mut state: Signal<AuthState>) {
         expect(unused_mut, reason = "only the desktop opens offline")
     )]
     let mut offline = false;
-    // No connection: a desktop with a complete copy opens it, in Driver mode (phase-3.md 4e),
+    // No connection: a desktop with a complete copy opens it, in Driver mode (phaseplan-3.md 4e),
     // with the server's instance (its TEST SERVER tag) as last remembered.
     #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
     if matches!(next, AuthState::Unreachable(_))
@@ -152,7 +152,7 @@ pub(crate) async fn refresh(mut state: Signal<AuthState>) {
         tracing::debug!(target: log_area::AUTH, signed_in, "session state changed");
         state.set(next);
     }
-    // The desktop remembers this server (its recent servers; phase-3.md 2d), once per run;
+    // The desktop remembers this server (its recent servers; phaseplan-3.md 2d), once per run;
     // not offline, when the handshake can't say what it is.
     if signed_in && !offline {
         crate::ui::recent_servers::remember_once(SERVER_INSTANCE.peek().clone()).await;

@@ -1,4 +1,4 @@
-//! Sign-in lockouts kept in the database (phase-6.md 4f): they survive a restart, a good
+//! Sign-in lockouts kept in the database (phaseplan-6.md 4f): they survive a restart, a good
 //! sign-in clears them, and old ones are forgotten.
 
 #[cfg(test)]

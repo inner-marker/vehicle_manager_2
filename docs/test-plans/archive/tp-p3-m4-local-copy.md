@@ -1,6 +1,6 @@
 # Manual test plan: Phase 3 milestone 4, local database and pull
 
-*Phase 3 milestone 4 · branch `milestone/p3-m4-local-copy` · `docs/phase_plans/phase-3.md` · decision #075 · sketch `docs/ui-sketches/p3m4-offline-options.svg` (1A, 2B, 3A)*
+*Phase 3 milestone 4 · branch `milestone/p3-m4-local-copy` · `docs/phase_plans/phaseplan-3.md` · decision #075 · sketch `docs/ui-sketches/p3m4-offline-options.svg` (1A, 2B, 3A)*
 
 ## 1. Intended behavior
 

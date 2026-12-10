@@ -1,6 +1,6 @@
 # Manual test plan: vehicles, groups, meters, custom fields, and roles on a group or vehicle
 
-*Phase 2, milestone 4 · `docs/phase_plans/phase-2.md` · decisions #052, #055, #056, #057, #058*
+*Phase 2, milestone 4 · `docs/phase_plans/phaseplan-2.md` · decisions #052, #055, #056, #057, #058*
 
 ## 1. Intended behavior
 

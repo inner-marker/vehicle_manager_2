@@ -1,4 +1,4 @@
-//! A household's custom roles on the server (phase-6.md 4c; sub-plan 05; decision #091).
+//! A household's custom roles on the server (phaseplan-6.md 4c; sub-plan 05; decision #091).
 //!
 //! Who may do what:
 //! - **See** them: anyone signed in (a person sees the roles they hold and what they allow).

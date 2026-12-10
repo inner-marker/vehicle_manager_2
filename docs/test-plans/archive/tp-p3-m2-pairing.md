@@ -1,6 +1,6 @@
 # Manual test plan: Phase 3 milestone 2, devices and pairing
 
-*Phase 3 milestone 2 · branch `milestone/p3-m2-pairing` · `docs/phase_plans/phase-3.md` · decision #073 · sketch `docs/ui-sketches/p3m2-devices-options.svg` (1A, 2B, 3A)*
+*Phase 3 milestone 2 · branch `milestone/p3-m2-pairing` · `docs/phase_plans/phaseplan-3.md` · decision #073 · sketch `docs/ui-sketches/p3m2-devices-options.svg` (1A, 2B, 3A)*
 
 **Result (2026-11-11): all 16 steps passed** on `:milestone-p3-m2-pairing` (commit `a4749cd`), with no findings.
 

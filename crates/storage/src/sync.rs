@@ -1,4 +1,4 @@
-//! Pull pages (phase-3.md 4b, decision #075): read on the server, applied to a desktop's copy.
+//! Pull pages (phaseplan-3.md 4b, decision #075): read on the server, applied to a desktop's copy.
 //!
 //! **What's synced:** the record tables ([`RECORD_TABLES`], each with a `sequence`), the
 //! children of the events in the page ([`EVENT_CHILD_TABLES`], rewritten whole with their
@@ -161,7 +161,7 @@ pub struct PullState {
 
 impl PullState {
     /// Whether the copy was complete at its last pull (the first download has finished, and
-    /// no page was left): only then do screens read it (phase-3.md 4d).
+    /// no page was left): only then do screens read it (phaseplan-3.md 4d).
     #[must_use]
     pub const fn complete(&self) -> bool {
         self.last_pull.is_some() && self.cursor >= self.server_sequence
@@ -373,7 +373,7 @@ impl Database {
     }
 }
 
-/// What a pulled page would do to this copy, checked before it's applied (phase-3.md 7a,
+/// What a pulled page would do to this copy, checked before it's applied (phaseplan-3.md 7a,
 /// decision #078).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PageCheck {
@@ -402,7 +402,7 @@ pub struct Deletions {
 
 impl Database {
     /// Checks `page` against this copy before applying it: is it this copy's server, has the
-    /// server gone back in time, and what would it delete (phase-3.md 7a).
+    /// server gone back in time, and what would it delete (phaseplan-3.md 7a).
     ///
     /// # Errors
     ///
@@ -504,7 +504,7 @@ impl Database {
     }
 
     /// Empties this copy of everything pulled (every synced table, field clocks, tombstones)
-    /// and starts its pull again from the beginning, keeping its outbox and clock (phase-3.md
+    /// and starts its pull again from the beginning, keeping its outbox and clock (phaseplan-3.md
     /// 5d, decision #076): after the server refuses a change the copy already shows, so it
     /// downloads the server's records again. Until that finishes the copy isn't complete
     /// ([`PullState::complete`]), so screens read from the server.

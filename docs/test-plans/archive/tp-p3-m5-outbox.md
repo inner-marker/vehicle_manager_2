@@ -1,6 +1,6 @@
 # Manual test plan: Phase 3 milestone 5, outbox and push
 
-*Phase 3 milestone 5 · branch `milestone/p3-m5-outbox` · `docs/phase_plans/phase-3.md` · decision #076 · sketch `docs/ui-sketches/p3m5-outbox-options.svg` (1A, 2A, 3B)*
+*Phase 3 milestone 5 · branch `milestone/p3-m5-outbox` · `docs/phase_plans/phaseplan-3.md` · decision #076 · sketch `docs/ui-sketches/p3m5-outbox-options.svg` (1A, 2A, 3B)*
 
 ## 1. Intended behavior
 

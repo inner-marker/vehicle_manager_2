@@ -1,12 +1,12 @@
 //! Device settings saved in `settings.json` in the data folder (`crate::data_folder`).
 //!
 //! It holds the desktop app's server address (decision #027), and where its window was and
-//! whether it stays on top (phase-3.md 1b): things about this computer, never synced. The app
+//! whether it stays on top (phaseplan-3.md 1b): things about this computer, never synced. The app
 //! must always start, so a missing, unreadable, or invalid file means "nothing saved",
 //! with a warning in the log; it never stops the app.
 //!
 //! **Never put the session token here:** the desktop app keeps it in memory only (#027;
-//! phase-2.md milestone 2).
+//! phaseplan-2.md milestone 2).
 //! Native-only; the web app has no files.
 
 use std::io;
@@ -32,15 +32,15 @@ pub struct Settings {
     pub window: Option<WindowPlacement>,
     /// Whether the desktop window stays on top of other windows (off by default).
     pub keep_on_top: bool,
-    /// Servers this desktop has signed in to, most recently used first (phase-3.md 2d).
+    /// Servers this desktop has signed in to, most recently used first (phaseplan-3.md 2d).
     pub servers: Vec<KnownServer>,
-    /// How long the desktop may sit idle before it locks (phase-3.md milestone 3, #074).
+    /// How long the desktop may sit idle before it locks (phaseplan-3.md milestone 3, #074).
     pub lock_after: domain::pin::LockAfter,
-    /// How much disk downloaded photos may use (phase-3.md 6c, #077).
+    /// How much disk downloaded photos may use (phaseplan-3.md 6c, #077).
     pub photo_limit: domain::attachment::PhotoLimit,
 }
 
-/// A server this desktop has signed in to, shown on the sign-in screen (phase-3.md 2d, #073).
+/// A server this desktop has signed in to, shown on the sign-in screen (phaseplan-3.md 2d, #073).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KnownServer {
     /// Its address, as the app uses it (normalized; also what its pairing is filed under).

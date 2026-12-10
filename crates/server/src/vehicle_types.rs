@@ -1,4 +1,4 @@
-//! Household vehicle types on the server (phase-6.md 3e; decision #090).
+//! Household vehicle types on the server (phaseplan-6.md 3e; decision #090).
 //!
 //! Who may do what:
 //! - **See** them: anyone signed in (adding a vehicle offers them, and a vehicle of a type shows

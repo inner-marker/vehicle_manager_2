@@ -1,4 +1,4 @@
-//! Pinch to zoom a photo in the viewer (phase-6.md 2d; sketch part 6 of
+//! Pinch to zoom a photo in the viewer (phaseplan-6.md 2d; sketch part 6 of
 //! `docs/ui-sketches/p6m2-faster-logging-options.svg`).
 //!
 //! The viewer handles the gestures itself, so only the photo zooms, not the page (iOS Safari

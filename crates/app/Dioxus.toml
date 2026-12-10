@@ -1,6 +1,6 @@
 # Settings for `dx` (the Dioxus CLI). Only what differs from its defaults.
 
-# The release packages (`dx bundle`; phase-3.md 1a). The identifier is the app's bundle ID,
+# The release packages (`dx bundle`; phaseplan-3.md 1a). The identifier is the app's bundle ID,
 # which never changes once packages are installed (`domain::identity::BUNDLE_ID`, decision
 # #016); the icons are made from `assets/app-icon/icon.svg`. Both are checked by
 # `tests/make_icons.rs`.
@@ -20,6 +20,6 @@ icon = [
 [bundle.macos]
 bundle_name = "Vehicle Manager"
 
-# The browser tab's title before the app loads; the app then sets it itself (phase-3.md 1b).
+# The browser tab's title before the app loads; the app then sets it itself (phaseplan-3.md 1b).
 [web.app]
 title = "Vehicle Manager"

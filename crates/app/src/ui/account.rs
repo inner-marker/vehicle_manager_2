@@ -162,7 +162,7 @@ fn AdminDialog(on_close: EventHandler<()>) -> Element {
     let mut password = use_signal(String::new);
     let mut error = use_signal(|| None::<String>);
     let mut busy = use_signal(|| false);
-    // A PIN instead of the password, if the person chose one (phase-6.md 4e).
+    // A PIN instead of the password, if the person chose one (phaseplan-6.md 4e).
     let has_pin = use_resource(|| async {
         matches!(
             api::admin_pin_status().await,
@@ -240,9 +240,9 @@ pub(crate) fn AccountChip() -> Element {
     let mut own_names = use_signal(|| false);
     let mut rename_dialog = use_signal(|| false);
     let mut pin_dialog = use_signal(|| false);
-    // The person's own email address (phase-6.md 4h), read as its dialog opens.
+    // The person's own email address (phaseplan-6.md 4h), read as its dialog opens.
     let mut email_dialog = use_signal(|| None::<String>);
-    // Changes on this computer not yet sent: signing out asks first (phase-3.md 5e, 3B).
+    // Changes on this computer not yet sent: signing out asks first (phaseplan-3.md 5e, 3B).
     let mut unsent_check = use_signal(|| false);
     let AuthState::SignedIn(session) = state() else {
         return rsx! {};
@@ -416,7 +416,7 @@ pub(crate) fn AccountChip() -> Element {
 }
 
 /// "How you enter Admin mode": the password (the default) or a PIN of 6 to 12 digits, confirmed
-/// with the password (sub-plan 04 §4.2; phase-6.md 4e). The server's: off while offline.
+/// with the password (sub-plan 04 §4.2; phaseplan-6.md 4e). The server's: off while offline.
 #[expect(
     unused_qualifications,
     reason = "false positive in rsx! event-handler expansion"

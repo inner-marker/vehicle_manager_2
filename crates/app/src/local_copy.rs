@@ -1,4 +1,4 @@
-//! This computer's encrypted copy of its server's records (phase-3.md 4c, decision #075).
+//! This computer's encrypted copy of its server's records (phaseplan-3.md 4c, decision #075).
 //!
 //! - **Where:** `servers/<database ID>` in the data folder, with `-<instance>` for a named
 //!   instance (`-test`), so main and a test server copied from it never share a copy (#062).
@@ -710,7 +710,7 @@ async fn pull_until_current(copy: &Database) {
     }
 }
 
-/// The copy, caught up, for a screen to read (phase-3.md 4d): `None` if there's no open copy,
+/// The copy, caught up, for a screen to read (phaseplan-3.md 4d): `None` if there's no open copy,
 /// it hasn't finished its first download, or the server's schema version differs (then the
 /// screen asks the server). Online, it pulls first, so a change just made on the server
 /// shows; offline, it reads what it has.
@@ -775,7 +775,7 @@ pub fn CopyPuller() -> Element {
 }
 
 /// Whether the last pull couldn't reach the server (screens show the OFFLINE tag and turn
-/// saving off; phase-3.md 4e).
+/// saving off; phaseplan-3.md 4e).
 #[must_use]
 pub fn is_offline() -> bool {
     matches!(*STATUS.peek(), CopyStatus::Offline { .. })
@@ -797,7 +797,7 @@ pub fn open_offline_now() {
 
 /// Asks `request` (the session check) for up to `crate::client::SESSION_WAIT`. With the copy
 /// open, [`CONNECTING`] says when that ends, and [`open_offline_now`] ends it sooner. With no
-/// network at all, it doesn't ask: the server counts as unreachable at once (phase-6.md 1f).
+/// network at all, it doesn't ask: the server counts as unreachable at once (phaseplan-6.md 1f).
 ///
 /// # Errors
 ///
@@ -840,7 +840,7 @@ async fn unless_skipped<T>(
     .await
 }
 
-/// The session to open the app with when the server can't be reached (phase-3.md 4e): the
+/// The session to open the app with when the server can't be reached (phaseplan-3.md 4e): the
 /// person this desktop is sealed for, in **Driver mode** (Admin mode needs the server), with no
 /// mode to switch to. `None` unless the copy is open and was complete at its last pull.
 pub async fn offline_session() -> Option<domain::api::SessionInfo> {

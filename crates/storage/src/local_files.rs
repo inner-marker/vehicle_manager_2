@@ -1,4 +1,4 @@
-//! The desktop's files database (phase-3.md 6a, decision #077).
+//! The desktop's files database (phaseplan-3.md 6a, decision #077).
 //!
 //! `<folder>/files.sqlite`, beside the copy of the records ([`crate::local`]) and encrypted
 //! under the same [`LocalKey`] with SQLCipher: the photos and PDFs the desktop has, each by its

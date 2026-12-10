@@ -290,7 +290,7 @@ impl Database {
         Ok(())
     }
 
-    /// Sets (or with `None`, clears) the PIN hash a user enters Admin mode with (phase-6.md
+    /// Sets (or with `None`, clears) the PIN hash a user enters Admin mode with (phaseplan-6.md
     /// 4e). Only for a user with a password.
     ///
     /// # Errors

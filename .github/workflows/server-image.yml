@@ -50,7 +50,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: ${{ inputs.tags }}
 
-      # When this build was made, as Diagnostics shows it (phase-3.md 1c).
+      # When this build was made, as Diagnostics shows it (phaseplan-3.md 1c).
       - name: Build date
         id: date
         run: echo "value=$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"

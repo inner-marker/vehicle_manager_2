@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Vehicle Manager's app icon on a test server (phase-6.md 5h): the same gauge on an orange tile, so a
+  <!-- Vehicle Manager's app icon on a test server (phaseplan-6.md 5h): the same gauge on an orange tile, so a
        second server is never mistaken for the household's own (blue). Its PNGs (32 and 180) are
        made by the ignored make_icons test in crates/app/tests. Original artwork for this app. -->
   <defs>

@@ -1,4 +1,4 @@
-//! Rebuilding a fresh server from a desktop's copy (phase-3.md 7b, decision #078; plan §6).
+//! Rebuilding a fresh server from a desktop's copy (phaseplan-3.md 7b, decision #078; plan §6).
 //!
 //! When the household's server is lost, the household Admin's desktop (its copy complete and
 //! nothing unsent: the desktop checks) rebuilds a **fresh** server (no people or vehicles yet:

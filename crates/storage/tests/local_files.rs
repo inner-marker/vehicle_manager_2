@@ -1,4 +1,4 @@
-//! The desktop's files database (phase-3.md 6a, decision #077): encrypted like the copy, by
+//! The desktop's files database (phaseplan-3.md 6a, decision #077): encrypted like the copy, by
 //! SHA-256, photos dropped oldest-opened first past a limit, everything else kept.
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-//! This build's identity (phase-3.md 1c, GitHub #37), compiled in: from the image workflows'
+//! This build's identity (phaseplan-3.md 1c, GitHub #37), compiled in: from the image workflows'
 //! build arguments (through the `Dockerfile`), or for a local build from `git` (`build.rs`).
 //! See `domain::build_info`.
 

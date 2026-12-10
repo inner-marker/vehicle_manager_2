@@ -1,4 +1,4 @@
-//! Email for people (phase-6.md 4h; sub-plan 03): their optional addresses, the password reset
+//! Email for people (phaseplan-6.md 4h; sub-plan 03): their optional addresses, the password reset
 //! link, and the Admin's test email.
 //!
 //! **Reset by email:** someone on the sign-in card types a username or email address

@@ -1,7 +1,7 @@
-//! The desktop's pairing with a server: its device key and session token (phase-3.md 2c,
+//! The desktop's pairing with a server: its device key and session token (phaseplan-3.md 2c,
 //! decision #073), kept so the desktop can unlock without signing in again.
 //!
-//! **Sealed** (phase-3.md 3b, #074): what's stored is a [`SealedCredential`], opened only by
+//! **Sealed** (phaseplan-3.md 3b, #074): what's stored is a [`SealedCredential`], opened only by
 //! this computer's PIN or the person's password (`crate::sealed`). A pairing stored before
 //! milestone 3 (unsealed) is recognized and forgotten: the desktop signs in once more.
 //!
@@ -27,7 +27,7 @@ pub use crate::sealed::SealedCredential;
 pub const CREDENTIALS_FILE_NAME: &str = "device-credentials.json";
 
 /// One pairing: this device's secret key and its session token on one server, and the key of
-/// this computer's copy of that server's records (phase-3.md 4c, #075).
+/// this computer's copy of that server's records (phaseplan-3.md 4c, #075).
 #[derive(Clone, PartialEq, Eq)]
 pub struct Credential {
     /// The device's Ed25519 secret key (its seed).

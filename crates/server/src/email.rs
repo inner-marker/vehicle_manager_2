@@ -1,4 +1,4 @@
-//! The server's optional email (phase-6.md 4h; sub-plan 03; decision #091).
+//! The server's optional email (phaseplan-6.md 4h; sub-plan 03; decision #091).
 //!
 //! **Set only in `.env`**, read at startup ([`from_environment`]):
 //!

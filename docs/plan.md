@@ -451,7 +451,7 @@ The core abstraction is a single **event** type covering everything that happens
 - Named places with coordinates, a radius, and their city/state/country, e.g. "Home garage," "Joe's Auto," "Costco fuel."
 - A new event automatically matches the nearest saved place whose radius contains the device's location, filling in the place name.
 - Created from the current location, from an existing event, or by picking on a map.
-- **Each person's own** (on all their devices), managed by that person. A saved place is an **alias:** choosing it copies its name and location into the event, so editing or removing the place later never changes past events (phase-2.md milestone 5).
+- **Each person's own** (on all their devices), managed by that person. A saved place is an **alias:** choosing it copies its name and location into the event, so editing or removing the place later never changes past events (phaseplan-2.md milestone 5).
 
 **Reverse geocoding: built-in and offline**
 - **No external service required.** A built-in lookup turns coordinates into city, state/province, and country:
@@ -1781,7 +1781,7 @@ Some things can only be verified by a person (real devices, the NAS, Tailscale, 
 - Agents add **useful `tracing` messages** in new code paths (at debug level, never logging secrets), so a failed manual test produces a log that actually explains what happened.
 
 **Keeping test plans** (from Phase 5, decision #081)
-- **One cumulative plan per phase,** `docs/test-plans/p<phase>-phase.md`: each milestone adds its section as it finishes, and the whole plan is run at the end of the phase, before the release, as its **manual regression checklist.**
+- **One cumulative plan per phase,** `docs/test-plans/tp-p<phase>-phase.md`: each milestone adds its section as it finishes, and the whole plan is run at the end of the phase, before the release, as its **manual regression checklist.**
 - **A milestone's own plan is optional,** when the human asks or something risky needs a person before it merges.
 - Plans are kept in the repo, and archived once run (`docs/test-plans/archive/`).
 
@@ -1799,7 +1799,7 @@ Each phase has open questions in section 10 that must be resolved before work on
 
 ### Phase 1: Walking skeleton
 
-**Phase plan:** [`phase_plans/phase-1.md`](phase_plans/phase-1.md) · **Complete:** exit criteria met 2026-10-29; released as `v0.1.0`
+**Phase plan:** [`phase_plans/phaseplan-1.md`](phase_plans/phaseplan-1.md) · **Complete:** exit criteria met 2026-10-29; released as `v0.1.0`
 
 **Goal:** prove the full pipeline end to end, across separate devices and a separate server, before building real features. The web UI served from the NAS comes first; the desktop app is the final milestone.
 
@@ -1836,7 +1836,7 @@ Each phase has open questions in section 10 that must be resolved before work on
 
 ### Phase 2: Data model & server storage.
 
-- *Phase plan: [`phase_plans/phase-2.md`](phase_plans/phase-2.md) · **Complete:** exit criteria met 2026-11-08; released as `v0.2.0`.* Assets (vehicles), events, tasks, meters, and intervals in the SQLite master database; clients work online-only. Includes users with per-asset roles and mode switching, the migration framework, the database ID, server integrity checks on startup, and the nightly local snapshot (same pool for now, #035). **Message center infrastructure** (inbox, severity, read/dismiss) with system messages such as "app update required." **Event location:** required city/state/country, coordinates from the phone browser, saved places, and the server-side offline reverse geocoder. **Extensibility groundwork:** generic assets with kinds, parents, and data-driven profiles; locale formatting of dates, numbers, and units (the translation layer itself arrives in Phase 1); currency codes; UTC + time zone on events; custom field definitions. **Aircraft-ready groundwork:** draft/finalized events with amendments, performed-by vs. logged-by, typed asset identifiers, requirements and reference documents (one-time and recurring), end-of-month calendar rules. **Attachments:** photo and PDF document upload, with a document viewer. **Official asset documents:** registration, insurance, title, certificates with scans and renewal history. **Asset lifecycle:** status, acquisition and disposal records with attachments, archive instead of delete, send-out / return tracking. **Multi-day events** (optional end date).
+- *Phase plan: [`phase_plans/phaseplan-2.md`](phase_plans/phaseplan-2.md) · **Complete:** exit criteria met 2026-11-08; released as `v0.2.0`.* Assets (vehicles), events, tasks, meters, and intervals in the SQLite master database; clients work online-only. Includes users with per-asset roles and mode switching, the migration framework, the database ID, server integrity checks on startup, and the nightly local snapshot (same pool for now, #035). **Message center infrastructure** (inbox, severity, read/dismiss) with system messages such as "app update required." **Event location:** required city/state/country, coordinates from the phone browser, saved places, and the server-side offline reverse geocoder. **Extensibility groundwork:** generic assets with kinds, parents, and data-driven profiles; locale formatting of dates, numbers, and units (the translation layer itself arrives in Phase 1); currency codes; UTC + time zone on events; custom field definitions. **Aircraft-ready groundwork:** draft/finalized events with amendments, performed-by vs. logged-by, typed asset identifiers, requirements and reference documents (one-time and recurring), end-of-month calendar rules. **Attachments:** photo and PDF document upload, with a document viewer. **Official asset documents:** registration, insurance, title, certificates with scans and renewal history. **Asset lifecycle:** status, acquisition and disposal records with attachments, archive instead of delete, send-out / return tracking. **Multi-day events** (optional end date).
 
 ### Phase 3: Local-first & sync.
 - **First: the app icon** (the human, 2026-11-04): the desktop window's and the browser tab's icon (Dioxus's `Config::with_icon` on desktop; a favicon on the web), before the desktop app gets more use.
@@ -1846,13 +1846,13 @@ Each phase has open questions in section 10 that must be resolved before work on
 - **Pairing** (moved from Phase 6, #072): signing in on a desktop pairs it (device key, token tied to it, PIN); **Settings → Devices** signs devices out; a list of recent servers.
 - **Includes loss detection from the start:** protective mode, suspicious-pull confirmation, pre-sync snapshots, and "rebuild server from this device." 
 - Sync alerts (rejected commands, protective mode, server unhealthy) go to the message center.
-- *Phase plan: [`phase_plans/phase-3.md`](phase_plans/phase-3.md) · **Complete:** exit criteria met 2026-11-15; released as `v0.3.0`.*
+- *Phase plan: [`phase_plans/phaseplan-3.md`](phase_plans/phaseplan-3.md) · **Complete:** exit criteria met 2026-11-15; released as `v0.3.0`.*
 
 ### Phase 4: Mobile (Moved to post-MVP)
 *Phase 4 (Mobile) moved to post-MVP on 2026-10-29 (`docs/decisions.md` #041); later phases keep their numbers.*
 
 ### Phase 5: Maintenance intelligence.
-- *Phase plan: [`phase_plans/phase-5.md`](phase_plans/phase-5.md) · **Complete:** exit criteria met 2026-11-20; released as `v0.5.0`.*
+- *Phase plan: [`phase_plans/phaseplan-5.md`](phase_plans/phaseplan-5.md) · **Complete:** exit criteria met 2026-11-20; released as `v0.5.0`.*
 - **Counting-down, resettable, and percentage meters** (the human, 2026-11-15): any meter can be a percentage, a meter can count down, and a meter can be reset (in either direction), e.g. **Oil life remaining**. An interval rule can say "when Oil life reaches 15%", beside mileage and months (whichever comes first), and the oil change job can reset it to 100%.
 - **Derived meters** (answered 2026-11-15): meters worked out from others, e.g. idle hours as equivalent miles, usable in interval rules.
 - **Parts and fluid specs** (answered 2026-11-15): a **Specs** list per vehicle; requirements link to it, and a logged job's parts are pre-filled from it.
@@ -1861,7 +1861,7 @@ Each phase has open questions in section 10 that must be resolved before work on
 - What's due (including **official document expirations** with lead times and a renew flow; the initial-deadline and terminating-action modes and supersession moved to the aircraft phase, #082), service bundles, due-soon and overdue messages in the message center (with snooze), squawk sign-off/deferral enforcement, fuel economy statistics (missed fill-up handling, per-condition and per-towed-vehicle breakdowns).
 
 ### Phase 6: Polish.
-- *Phase plan: [`phase_plans/phase-6.md`](phase_plans/phase-6.md) (agreed 2026-11-20; nine milestones, then `v0.6.0`).*
+- *Phase plan: [`phase_plans/phaseplan-6.md`](phase_plans/phaseplan-6.md) (agreed 2026-11-20; nine milestones, then `v0.6.0`).*
 - **Phase 6: Polish.** Import/export, reports (pairing moved to Phase 3, #072)
 - **multi-page document capture in the web UI**
 - **standalone mode** (single device, no server, local backups, upgrade path to a server).
@@ -1872,7 +1872,7 @@ Each phase has open questions in section 10 that must be resolved before work on
   - **Pinch to zoom a photo on a phone** zooms and pans just the photo in the viewer, not the whole page (iOS Safari ignores the page's own "don't zoom" setting, so the viewer handles the gestures itself).
   - **Add photos and documents while logging,** before the first save: a new fuel-up, reading, maintenance, or repair (today they can be added once the draft is saved).
 - **After Phase 3 milestone 1's test** (the human, 2026-11-09):
-  - **The desktop window's size isn't restored** under `dx serve`: its position and a maximized state are, its size isn't (`docs/test-plans/archive/p3m1-groundwork.md` step 8). Minor; find why, then retest.
+  - **The desktop window's size isn't restored** under `dx serve`: its position and a maximized state are, its size isn't (`docs/test-plans/archive/tp-p3-m1-groundwork.md` step 8). Minor; find why, then retest.
   - **Test with a second monitor** before the end of Phase 6: a window left on a monitor that's since been unplugged opens on the main screen (step 10 of the same plan, not run).
   - **Reorganize Settings:** a column of tabs down the left side, or another way to keep it uncluttered as settings are added (open to ideas).
 - **After Phase 3 milestone 3's test** (the human, 2026-11-11):
@@ -1964,7 +1964,7 @@ Minimum Viable Product is v1.0.0, which includes Phases 1–7. Later phases are 
 
 ### Phase 5: Maintenance intelligence
 
-*Answered by the human, 2026-11-15 (`docs/decisions.md` #080; `phase_plans/phase-5.md`).*
+*Answered by the human, 2026-11-15 (`docs/decisions.md` #080; `phase_plans/phaseplan-5.md`).*
 
 - ~~**Fuel economy:** exact segment rules for partial and missed fill-ups, and how gaps appear in charts.~~ *Settled: a stretch runs from one full fill to the next, and partial fills in between add their fuel to it. A partial has no figure of its own. "Missed previous fill-up" drops its stretch from averages, and charts show a gap there. **Filled full** and **Missed previous fill-up** each get an ⓘ that explains them.*
 - ~~**"Due soon" thresholds:** how early to warn (per task, per meter, or global), and how usage-rate projection works.~~ *Settled: three steps, as fractions of each rule's interval: yellow at 20% left, orange at 10%, red at 5%. Overdue is a darker red with an **Overdue** chip. These are household defaults that Maintainers and Admins can change per requirement. (The usage-rate projection is settled in the phase plan.)*
@@ -1975,7 +1975,7 @@ Minimum Viable Product is v1.0.0, which includes Phases 1–7. Later phases are 
 
 ### Phase 6: Polish
 
-*Answered by the human, 2026-11-20 (`docs/decisions.md` #089; `phase_plans/phase-6.md`).*
+*Answered by the human, 2026-11-20 (`docs/decisions.md` #089; `phase_plans/phaseplan-6.md`).*
 
 - ~~**Labor rates:** whose rate it is: one for the household, one per Maintainer, or one per shop (the "done by" performer, e.g. a dealer's hourly rate), and whether a rate can change over time (old jobs keep the rate they used).~~ *Settled: one for the household, overridden by a shop's own; a job keeps the cost it was saved with.*
 - ~~**Desktop signing** (moved from Phase 4, #041): sign desktop builds (macOS Gatekeeper, Windows SmartScreen), or accept the warnings for personal use? Needed by the first release with desktop packages.~~ *Settled: sign both; Windows once its certificate is bought.*

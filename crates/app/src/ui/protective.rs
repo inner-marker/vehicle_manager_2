@@ -1,4 +1,4 @@
-//! What the desktop shows while protecting its copy (phase-3.md 7d, decision #078;
+//! What the desktop shows while protecting its copy (phaseplan-3.md 7d, decision #078;
 //! `docs/ui-sketches/p3m7-loss-detection-options.svg` options 1A, 2A, 3B).
 //!
 //! - [`ProtectedTag`] and [`ProtectedStrip`] (1A): a red **PROTECTED** tag in the top bar and a

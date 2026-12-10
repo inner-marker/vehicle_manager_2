@@ -1,4 +1,4 @@
-//! A paired desktop's requests must be signed with its key (phase-3.md 2b, decision #073),
+//! A paired desktop's requests must be signed with its key (phaseplan-3.md 2b, decision #073),
 //! through the real auth layer: a copied token alone, a replayed or reworked signature, an old
 //! one, or another device's key is refused; a browser's session needs none.
 

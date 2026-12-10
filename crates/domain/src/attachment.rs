@@ -50,7 +50,7 @@ pub const PHOTO_MAX_BYTES: u64 = 25 * 1024 * 1024;
 /// The most bytes a PDF may have: 50 MB (#037).
 pub const PDF_MAX_BYTES: u64 = 50 * 1024 * 1024;
 
-/// The most pages a scanned document may have (phase-6.md 2c).
+/// The most pages a scanned document may have (phaseplan-6.md 2c).
 pub const SCAN_PAGES_MAX: usize = 100;
 
 /// What starts a scan's packed pages ([`pack_pages`]).
@@ -395,7 +395,7 @@ pub struct Original {
     pub file_type: FileType,
 }
 
-/// How much disk a desktop may use for photos it has downloaded (phase-3.md 6c, #077): past
+/// How much disk a desktop may use for photos it has downloaded (phaseplan-3.md 6c, #077): past
 /// it, the photos opened longest ago are dropped. Thumbnails, PDFs, and anything not yet sent
 /// never count or go.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]

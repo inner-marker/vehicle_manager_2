@@ -1,4 +1,4 @@
-//! An Admin's way into Admin mode (sub-plan 04 §4.2; decision #071; phase-6.md 4e): their
+//! An Admin's way into Admin mode (sub-plan 04 §4.2; decision #071; phaseplan-6.md 4e): their
 //! password (the default) or a PIN of 6 to 12 digits, stored hashed beside the password and
 //! never synced. Each Admin chooses their own, confirming with their password; no "none".
 //! Entering with it is [`crate::sessions::switch_mode_limited`].

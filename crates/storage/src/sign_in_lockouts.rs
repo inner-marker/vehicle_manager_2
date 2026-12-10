@@ -1,4 +1,4 @@
-//! The `sign_in_lockouts` table (phase-6.md 4f; sub-plan 04 §5.1): the sign-in limiter's state
+//! The `sign_in_lockouts` table (phaseplan-6.md 4f; sub-plan 04 §5.1): the sign-in limiter's state
 //! per key, kept so a restart doesn't clear it. The server's own; never synced.
 
 use sqlx::Row;

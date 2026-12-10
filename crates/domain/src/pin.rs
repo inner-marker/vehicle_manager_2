@@ -1,4 +1,4 @@
-//! The desktop's PIN and app lock (phase-3.md milestone 3, decision #074; sub-plan 04 §4.1).
+//! The desktop's PIN and app lock (phaseplan-3.md milestone 3, decision #074; sub-plan 04 §4.1).
 //!
 //! - [`check_new_pin`]: the rules a new PIN must follow: 6 to 12 digits, not one digit repeated
 //!   (`111111`), not a run up or down (`123456`, `654321`).

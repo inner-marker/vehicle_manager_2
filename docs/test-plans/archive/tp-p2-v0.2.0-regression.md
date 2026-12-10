@@ -1,6 +1,6 @@
 # Regression checklist: `v0.2.0`
 
-*The `v0.2.0` release plan (`docs/phase_plans/phase-2.md`), question 2 · plan §9 "Before a release, the relevant plans are re-run as a manual regression checklist" · decisions #062, #070*
+*The `v0.2.0` release plan (`docs/phase_plans/phaseplan-2.md`), question 2 · plan §9 "Before a release, the relevant plans are re-run as a manual regression checklist" · decisions #062, #070*
 
 A short pass through every Phase 2 milestone, on the **test server** with the **`:dev`** image, **after the release PR (`chore: release v0.2.0`) has merged into `dev`** and before the PR from `dev` into `main`. It doesn't re-run the milestone plans; it checks that each milestone's main path still works together. A failure is fixed on `dev` (and the pass run again) before anything reaches `main`.
 

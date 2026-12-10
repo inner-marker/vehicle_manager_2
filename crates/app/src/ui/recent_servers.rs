@@ -1,4 +1,4 @@
-//! The desktop's recent servers (phase-3.md 2d, #073; `docs/ui-sketches/p3m2-devices-options.svg`
+//! The desktop's recent servers (phaseplan-3.md 2d, #073; `docs/ui-sketches/p3m2-devices-options.svg`
 //! option 1A): every server it has signed in to, as cards above the sign-in form, the current
 //! one checked, and "+ Another server…" to type a new address.
 //!
@@ -61,7 +61,7 @@ pub(crate) async fn remember(instance: Option<String>) {
     let Some(data_folder) = crate::data_folder::platform_data_folder() else {
         return;
     };
-    // The database ID on file names this server's copy's folder (phase-3.md 4e): kept when
+    // The database ID on file names this server's copy's folder (phaseplan-3.md 4e): kept when
     // there's no handshake, and never replaced by another one: a server whose database ID
     // changed (reset, or another server) puts the desktop in protective mode instead (7c).
     let on_file = settings::load(&data_folder)
@@ -90,7 +90,7 @@ pub(crate) async fn remember(instance: Option<String>) {
     if let Err(error) = saved {
         tracing::warn!(target: domain::log_area::APP, %error, "couldn't remember this server");
     }
-    // A first pairing's copy waits for the database ID just remembered (phase-3.md 4c).
+    // A first pairing's copy waits for the database ID just remembered (phaseplan-3.md 4c).
     crate::local_copy::open_if_waiting().await;
 }
 

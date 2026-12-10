@@ -1,4 +1,4 @@
-//! Email (phase-6.md 4h; sub-plan 03): a person's optional address, and how the server's email
+//! Email (phaseplan-6.md 4h; sub-plan 03): a person's optional address, and how the server's email
 //! is set up, as the app shows it.
 //!
 //! Email is **optional**: with none set up, the app works as before. The server's settings come

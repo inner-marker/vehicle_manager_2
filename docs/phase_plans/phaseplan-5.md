@@ -18,11 +18,11 @@
 - **Calculated values:** a derived meter drives an interval rule, and a calculated field shows on a fuel-up.
 - **Sync:** each new kind of change works offline on the desktop and syncs. An app one API version behind still syncs.
 
-**How this file works:** the same as `phase-3.md` (decision #021).
+**How this file works:** the same as `phaseplan-3.md` (decision #021).
 - One branch and **one PR into `dev` per milestone** (`milestone/p5-mN-<slug>`), merged with a merge commit.
 - Each **step** is one Conventional Commit. Steps are planned in detail, and approved, when their milestone starts.
 - Screens get **SVG layout options** in `docs/ui-sketches/` before they're built (#040).
-- **One cumulative test plan for the phase** (#081): each milestone's last step adds its section to `docs/test-plans/p5-phase.md`. The whole plan is run at the end of the phase, on the test server (#062) with the web and desktop apps, as `v0.5.0`'s regression pass. A milestone's own plan is optional.
+- **One cumulative test plan for the phase** (#081): each milestone's last step adds its section to `docs/test-plans/tp-p5-phase.md`. The whole plan is run at the end of the phase, on the test server (#062) with the web and desktop apps, as `v0.5.0`'s regression pass. A milestone's own plan is optional.
 - `cargo clean` at each step's end, once its checks have run (the human's disk is small).
 - Status: ⬜ not started · 📝 planning · 🔨 in progress · ☑️ committed on the milestone branch · ✅ in `dev`.
 
@@ -42,7 +42,7 @@
 
 **Releases:** **`v0.5.0` at the end of Phase 5** (`docs/releasing.md`), with a migration fixture and a regression pass, as `v0.3.0` had. The version follows the phase's number, since Phase 4 moved after the MVP (#041).
 
-**Phase 5 complete (2026-11-20):** `v0.5.0` is tagged on `main`, and the main and test servers run it. Its regression pass, the whole phase test plan (`docs/test-plans/archive/p5-phase.md`) with its Earlier releases part and the fix's steps F.1–F.2, passed every step, including the exit criteria.
+**Phase 5 complete (2026-11-20):** `v0.5.0` is tagged on `main`, and the main and test servers run it. Its regression pass, the whole phase test plan (`docs/test-plans/archive/tp-p5-phase.md`) with its Earlier releases part and the fix's steps F.1–F.2, passed every step, including the exit criteria.
 
 ---
 
@@ -101,7 +101,7 @@
 | **1b** `feat(storage):` migration 0022 | ✅ | The `meters` table rebuilt to allow `percentage` and `percent` and to add `direction` and `reset_to`. SQLite can't change a `CHECK` in place, and `event_readings` and the tasks' readings point at `meters`, so the rebuild keeps every row and ID and is checked by `foreign_key_check`. `event_readings` gains `reset`. The `v0.2.0` and `v0.3.0` fixtures migrate. The desktop's copy runs the same migration. |
 | **1c** `feat(server):` saving and syncing | ✅ | Meter and event commands carry the new fields. The server refuses a direction change once the meter has readings, a reset on a meter that isn't resettable, and a resettable fuel-up odometer. The desktop's outbox and pull carry them. The API stays at version 2 (see the choices). |
 | **1d** `feat(app):` the screens | ✅ | The meter dialog (the chosen row 1), the Reset choice on readings (row 2), the refusal (row 3), ↺ on the timeline and the event's page, and the meter's summary in Setup ("% · counts down · resets to 100%"). The same on the desktop, offline. |
-| **1e** `docs:` | ✅ | Milestone 1's section of the phase's test plan, `docs/test-plans/p5-phase.md` (#081: run at the end of the phase, not now). |
+| **1e** `docs:` | ✅ | Milestone 1's section of the phase's test plan, `docs/test-plans/tp-p5-phase.md` (#081: run at the end of the phase, not now). |
 
 **New dependencies:** none expected.
 
@@ -160,7 +160,7 @@
 - **Tests:** the form builds a ticked reading as a reset, and an event typed back into the form is ticked again and builds the same event. The dialog types the reset value in the meter's unit, and an unticked value isn't checked. The meter summary for Oil life.
 - **Not seen running yet:** the dialog and the form, on the web and the desktop. They're in the phase's test plan (1e), run at the end of the phase (#081).
 
-**Step 1e notes (2026-11-16):** the human changed the practice (decision #081): one cumulative test plan per phase, run at its end, and a milestone's own plan only when needed. So 1e starts `docs/test-plans/p5-phase.md` (its setup, and what to capture on a failure) with milestone 1's section: 16 steps. They cover the migration on the test server's data, Oil life set up, readings falling, staying level, refused when rising, "It was a reset", the Reset tick, the direction fixed, the reset value changed, a job's start reading, and the desktop online and offline. Nothing is run until the end of Phase 5. AGENTS.md, `plan.md` ("Keeping test plans"), and this file's "How this file works" say so.
+**Step 1e notes (2026-11-16):** the human changed the practice (decision #081): one cumulative test plan per phase, run at its end, and a milestone's own plan only when needed. So 1e starts `docs/test-plans/tp-p5-phase.md` (its setup, and what to capture on a failure) with milestone 1's section: 16 steps. They cover the migration on the test server's data, Oil life set up, readings falling, staying level, refused when rising, "It was a reset", the Reset tick, the direction fixed, the reset value changed, a job's start reading, and the desktop online and offline. Nothing is run until the end of Phase 5. AGENTS.md, `plan.md` ("Keeping test plans"), and this file's "How this file works" say so.
 
 **Not in this milestone:** "when a meter reaches X" rules, due dates, and a job's "Reset Oil life to 100%" (milestone 2); derived meters (milestone 7); rollover and replacement (Phase 6).
 
@@ -203,7 +203,7 @@
 | **2b** `feat(storage):` migration 0023 | ☑️ | `requirements` gains "last done before" (a date and readings) and its warning steps, `asset_documents` its warning days, and the household's preferences the default steps. The release fixtures migrate. |
 | **2c** `feat(server):` due on the server | ☑️ | The vehicle's due items (Maintenance, Overview), each Garage card's most urgent step and the **Most urgent** sort, the household's due defaults (the Admin), and the requirement and document forms' new fields. The desktop gets the same answers offline, from its own copy. |
 | **2d** `feat(app):` the screens | ☑️ | The schedule cards (row 1), the Overview's **Coming up** (row 2), the Garage badge and sort (row 3), the requirement dialog (row 4: last done before, its warnings, and the **reaches X** rule), the document form's warning days, the task's **↺ Reset** in a job, and **Due soon warnings** on the Household tab. |
-| **2e** `docs:` | ☑️ | Milestone 2's section of the phase's test plan (`docs/test-plans/p5-phase.md`). |
+| **2e** `docs:` | ☑️ | Milestone 2's section of the phase's test plan (`docs/test-plans/tp-p5-phase.md`). |
 
 **New dependencies:** none expected.
 
@@ -311,7 +311,7 @@
 - **Not seen running yet:** all of these screens. They're in the phase's test plan (2e).
 
 **Step 2e notes (2026-11-16):**
-- **The test plan:** milestone 2's section of `docs/test-plans/p5-phase.md`, 17 steps, run at the end of the phase (#081). They cover:
+- **The test plan:** milestone 2's section of `docs/test-plans/tp-p5-phase.md`, 17 steps, run at the end of the phase (#081). They cover:
   - the migration;
   - the Garage's sort and chips, and the Household tab's warnings;
   - an oil change counted from before the records, with three rules, going **Due soon** then **⚠ Overdue**;
@@ -358,7 +358,7 @@
 | **3b** `feat(storage):` migration 0024 | ☑️ | `message_marks.snooze` and `preferences.due_messages_from`, nullable JSON, so existing rows read as before. The release fixtures migrate. |
 | **3c** `feat(server):` | ☑️ | Due messages in each person's inbox, for the vehicles their role covers (the inbox takes the device's time zone, as the Garage does); **Snooze** and **Wake now**; the fleet counts on the Garage; the Due & squawks list across vehicles; the Admin's starting step. The desktop gets the same, offline, from its copy, and its marks sync as before. |
 | **3d** `feat(app):` the screens | ☑️ | The **Snooze ▾** menu and **Custom…** (row 1), the fleet strip (row 2), the Due & squawks screen in place of its placeholder (row 3), the Household setting and the **Snoozed** filter (row 4). |
-| **3e** `docs:` | ☑️ | Milestone 3's section of the phase's test plan (`docs/test-plans/p5-phase.md`). |
+| **3e** `docs:` | ☑️ | Milestone 3's section of the phase's test plan (`docs/test-plans/tp-p5-phase.md`). |
 
 **Step 3a notes (2026-11-16):**
 - **`domain::inbox`:**
@@ -432,7 +432,7 @@
 - **Not seen running yet:** all of these screens. They're in the phase's test plan (3e).
 
 **Step 3e notes (2026-11-17):**
-- **The test plan:** milestone 3's section of `docs/test-plans/p5-phase.md`, 21 steps, run at the end of the phase (#081) after milestone 2's, whose last steps leave the oil change overdue. They cover:
+- **The test plan:** milestone 3's section of `docs/test-plans/tp-p5-phase.md`, 21 steps, run at the end of the phase (#081) after milestone 2's, whose last steps leave the oil change overdue. They cover:
   - the migration;
   - the fleet strip and Due & squawks, with their filters;
   - Sam's due message, opening Maintenance, and **Snooze ▾**'s choices;
@@ -486,7 +486,7 @@
 | **4b** `feat(storage):` migration 0025 | ☑️ | A `specs` table, `requirements.specs`, a job's part's spec, and a `schedule_templates` table; both new tables reach the desktop's copy. The release fixtures migrate. |
 | **4c** `feat(server):` | ☑️ | Specs (everyone whose role covers the vehicle sees them; Maintainers change them); updating specs after a job; templates (save from a vehicle, apply to one, rename and delete by the Admin); Copy schedule with specs. |
 | **4d** `feat(app):` the screens | ☑️ | The Specs view and dialog (rows 1, 2), the requirement's Specs checklist, pre-filled parts and reminders on a job's task, "Update the spec too?" (row 3), the Templates screen and **Save as template…** (row 4), and **Log this service** (row 5). |
-| **4e** `docs:` | ☑️ | Milestone 4's section of the phase's test plan (`docs/test-plans/p5-phase.md`). |
+| **4e** `docs:` | ☑️ | Milestone 4's section of the phase's test plan (`docs/test-plans/tp-p5-phase.md`). |
 
 **Step 4a notes (2026-11-17):**
 - **`domain::spec`:**
@@ -553,7 +553,7 @@
 - **Not seen running yet:** all of these screens. They're in the phase's test plan (4e).
 
 **Step 4e notes (2026-11-17):**
-- **The test plan:** milestone 4's section of `docs/test-plans/p5-phase.md`, 18 steps, run at the end of the phase (#081). They cover:
+- **The test plan:** milestone 4's section of `docs/test-plans/tp-p5-phase.md`, 18 steps, run at the end of the phase (#081). They cover:
   - the migration;
   - the Specs view and dialog (the conversion as it's typed, a unit changed and back, a bad amount);
   - ticking specs on a requirement; a task's pre-filled parts and reminder; "Update the specs too?" with one ticked and one not, and asked again on an edit;
@@ -605,7 +605,7 @@
 | **5a** `feat(domain):` fuel economy | ☑️ | `domain::fuel`: the fuel odometer, stretches, each fill's part, averages, bands, towed vehicles, and the car's figure. Unit and property tests first (partials, a missed fill-up, a missing reading, a correction, the first full fill, an average never using a dropped stretch). |
 | **5b** `feat(server):` | ☑️ | A vehicle's fuel summary (for the Fuel tab and the Overview), from its counted fuel-ups, for anyone whose role covers it. The desktop works it out from its copy, offline too. |
 | **5c** `feat(app):` the screens | ☑️ | The tiles (row 1), the chart with its details and table view (row 2), the breakdowns (row 3), each fuel-up's line and the **ⓘ** popovers (row 4), and the Overview's Fuel panel (row 5). |
-| **5d** `docs:` | ☑️ | Milestone 5's section of the phase's test plan (`docs/test-plans/p5-phase.md`). |
+| **5d** `docs:` | ☑️ | Milestone 5's section of the phase's test plan (`docs/test-plans/tp-p5-phase.md`). |
 
 **Step 5a notes (2026-11-17):**
 - **`domain::fuel`:**
@@ -639,7 +639,7 @@
 - **Not seen running yet:** all of these screens. They're in the phase's test plan (5d).
 
 **Step 5d notes (2026-11-17):**
-- **The test plan:** milestone 5's section of `docs/test-plans/p5-phase.md`, 16 steps, run at the end of the phase (#081), on a new car with round numbers so every figure can be checked: a full fill, a partial, a full fill with the car's own figure (32.0 mpg), a towing stretch (30.0), a missed fill-up (a gap), and a stretch after it (33.0); the tiles, the line broken at the gap, the breakdowns, a dot's details and the table, the Overview, L/100 km, an edited draft, the desktop offline, and a trailer with no Fuel tab.
+- **The test plan:** milestone 5's section of `docs/test-plans/tp-p5-phase.md`, 16 steps, run at the end of the phase (#081), on a new car with round numbers so every figure can be checked: a full fill, a partial, a full fill with the car's own figure (32.0 mpg), a towing stretch (30.0), a missed fill-up (a gap), and a stretch after it (33.0); the tiles, the line broken at the gap, the breakdowns, a dot's details and the table, the Overview, L/100 km, an edited draft, the desktop offline, and a trailer with no Fuel tab.
 - **Checked against the code while writing it:** the figures are shown to one decimal; the car's own figure is under the form's **More**.
 
 **Nothing new stored:** the figures come from the fuel-ups already recorded, so there's no migration, and the API stays at 2.
@@ -689,7 +689,7 @@
 | **6b** `feat(storage):` migration 0026 | ☑️ | A `usages` table and `requirements.usages` (empty for every existing requirement, so the default). Each vehicle's default usage made at startup if it has none, and when a vehicle is added. Both reach the desktop's copy. The release fixtures migrate. |
 | **6c** `feat(server):` | ☑️ | Usages (Admins and Maintainers change them; everyone who sees the vehicle sees them); readiness for each of a vehicle's usages (the Overview); the default usage's answer on each Garage card; Copy schedule and templates with usages; sign-offs and deferrals checked directly. |
 | **6d** `feat(app):` the screens | ☑️ | **Ready to use?** on the Overview (row 1), the Garage chip (row 2), the Usages section (row 3), and **Needed for** (row 4). |
-| **6e** `docs:` | ☑️ | Milestone 6's section of the phase's test plan (`docs/test-plans/p5-phase.md`). |
+| **6e** `docs:` | ☑️ | Milestone 6's section of the phase's test plan (`docs/test-plans/tp-p5-phase.md`). |
 
 **Step 6a notes (2026-11-18):**
 - **The profiles** each gained `default_usage` (Drivable, Towable, or Usable) and `usage_documents` (registration and insurance on cars, trucks, motorcycles, and trailers; none on generators and other equipment); every profile's version went up by one.
@@ -776,7 +776,7 @@
 | **7c** `feat(storage):` migration 0027 | ☑️ | `meters.key` (made from each existing meter's name, unique on its vehicle) and `meters.formula`. Calculated fields need no change (a field's kind is JSON). The desktop's copy runs the same migration; the release fixtures migrate. |
 | **7d** `feat(server):` | ☑️ | Saving calculated fields and derived meters (checked; Maintainers, as now); calculated values on each event the person sees (the event's page, the timeline); derived meters' values on the vehicle and in what's due (Maintenance, the Overview, the Garage, messages). The desktop does the same from its copy, offline too. |
 | **7e** `feat(app):` the screens | ☑️ | The calculated field dialog (row 1), ƒ rows on the log form and the event's page (row 2), **+ Derived meter** and its dialog (row 3), derived meters on the Overview and in Setup (row 4), the help popup (row 5), the ƒ badge; `docs/help/formulas.md`. |
-| **7f** `docs:` | ☑️ | Milestone 7's section of the phase's test plan (`docs/test-plans/p5-phase.md`). |
+| **7f** `docs:` | ☑️ | Milestone 7's section of the phase's test plan (`docs/test-plans/tp-p5-phase.md`). |
 
 **Step 7a notes (2026-11-18):**
 - **`domain::formula`:** `Formula::parse` keeps the text as typed (stored as that text) and reads it; `check` (with what each key is, `KeyInfo`) and `check_shows` (against `ShowsAs`) refuse what doesn't fit; `evaluate` works it out on an event (`Scope`, within a `Context`: earlier events of its kind, the main odometer's key, the zone, the person's units); `keys` lists what it uses (for "used by a formula"), and `uses_history` says if it needs earlier events.
@@ -850,7 +850,7 @@
 
 **Goal:** Phase 5 ends with **`v0.5.0`** tagged on `main`, and the main server on it. It's the household's first release that tells them what's due. Along the way: issue **#41** fixed, the release's **migration fixture**, an updated **README**, and the **regression pass** on the test server.
 
-**Phase 5's exit criteria** (above): milestones 1–7 are all ✅. Their checks are the phase's test plan, `docs/test-plans/p5-phase.md`, run whole on the test server as the regression pass (#081). "An app one API version behind still syncs" is left to the server's tests, as in `v0.3.0`.
+**Phase 5's exit criteria** (above): milestones 1–7 are all ✅. Their checks are the phase's test plan, `docs/test-plans/tp-p5-phase.md`, run whole on the test server as the regression pass (#081). "An app one API version behind still syncs" is left to the server's tests, as in `v0.3.0`.
 
 **Reviewed against** the open GitHub issues and the ideas list, 2026-11-19:
 - **#41 sqlx and RUSTSEC-2026-0459:** **now fixable.** sqlx 0.9.1's SQLite driver allows `libsqlite3-sys` up to 0.40, and the advisory is fixed from 0.39. Step R.a; **to close** with a comment once released (the human runs it).
@@ -874,7 +874,7 @@
 | R.a | ✅ | `fix(deps): sqlx 0.9.1 and libsqlite3-sys 0.40` | sqlx 0.9.1; storage's SQLCipher `libsqlite3-sys` 0.40 (both features); the `RUSTSEC-2026-0459` ignore removed from `deny.toml`; the full checks, SQLCipher's included (Windows's vendored OpenSSL is checked by CI on the PR) | updates only |
 | R.b | ✅ | `test(storage): the v0.5.0 migration fixture` | `v0.3.0`'s records plus Oil life (counting down, with a reset), a "reaches 15%" rule and its warning steps, a snoozed due message, specs and a template, full, partial, and missed fuel-ups, a usage, a derived meter, and a calculated field; `migration_fixtures.rs` checks them | none |
 | R.c | ✅ | `docs: README for v0.5.0` | The status (Phase 5) and what's new: what's due, messages and snooze, specs and bundles, fuel economy, readiness, and formulas (`docs/help/formulas.md`) | none |
-| R.d | ✅ | `docs: the v0.5.0 regression additions` | Question 2, in `docs/test-plans/p5-phase.md` | none |
+| R.d | ✅ | `docs: the v0.5.0 regression additions` | Question 2, in `docs/test-plans/tp-p5-phase.md` | none |
 | R.d2 | ✅ | `fix(app): a template is applied only with Apply` | From the regression pass (the human's first note): choosing a vehicle in **Apply to…** only selects it; **Apply** copies the template | none |
 | R.e | ✅ | `chore: release v0.5.0` | The version, `Cargo.lock`, the third-party notices, and `CHANGELOG.md` (the human runs `git cliff`) | none |
 | R.f | ✅ | (the human) | The PR into `dev`; the regression pass; the PR from `dev` into `main`; the tag; the Release workflow; the main and test servers on `0.5.0`; closing #41 | — |
@@ -896,7 +896,7 @@
 
   `migration_fixtures.rs` now tells fixtures apart by version. Those made before `v0.5.0` still have to come through with Phase 5's columns and tables empty. From `v0.5.0`, every meter has a stored key, Oil life counts down and resets to 100%, the formulas read back as typed, and the requirement's rule, steps, specs, and usages, the usages, specs, template, partial and missed fuel-ups, and the snooze all read back.
 - **R.c:** `README.md` for `v0.5.0`: the opening says what the app works out; the status is `v0.5.0` (Phase 5, with Phase 4 after the MVP); Messages mentions due messages and snoozing; and a new **What it works out for you** section covers what's due (the steps, Overdue, the Maintenance tab, the Overview, the Garage, Due & squawks), meters that count down and reset, specs, bundles, and templates, fuel economy, **Ready to use?**, and formulas, linking `docs/help/formulas.md`.
-- **R.d:** `docs/test-plans/p5-phase.md` (now `docs/test-plans/archive/p5-phase.md`) gains **Earlier releases and the exit criteria**:
+- **R.d:** `docs/test-plans/tp-p5-phase.md` (now `docs/test-plans/archive/tp-p5-phase.md`) gains **Earlier releases and the exit criteria**:
   - 15 steps:
     - E.1–E.9: `v0.3.0`'s web paths, with the version and the notices (SQLCipher's new copyright line, sqlx 0.9.1, `libsqlite3-sys` 0.40).
     - E.10–E.12: the desktop. It opens the copy it already has (made by SQLCipher 4.10, now opened by 4.20, issue #41), logs offline with a photo, and keeps a refused change.

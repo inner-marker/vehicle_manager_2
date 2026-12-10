@@ -1,4 +1,4 @@
-//! Rebuilding a fresh server from a desktop's copy (phase-3.md 7b, decision #078; migration
+//! Rebuilding a fresh server from a desktop's copy (phaseplan-3.md 7b, decision #078; migration
 //! 0021): the bookkeeping. `server::rebuild` decides who may and when.
 
 use domain::attachment::{AttachmentId, Content, FileHash};

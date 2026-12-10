@@ -186,7 +186,7 @@ pub enum MessageKind {
         /// When it was expected back.
         expected: CalendarDate,
     },
-    /// A desktop was unlocked after wrong PINs or passwords (phase-3.md 3d, #074): for the
+    /// A desktop was unlocked after wrong PINs or passwords (phaseplan-3.md 3d, #074): for the
     /// household Admin.
     FailedUnlocks {
         /// The device.
@@ -198,7 +198,7 @@ pub enum MessageKind {
         /// How many wrong tries came before the unlock.
         count: u32,
     },
-    /// A desktop sent changes with its clock far ahead of the server's (phase-3.md 5c, #076):
+    /// A desktop sent changes with its clock far ahead of the server's (phaseplan-3.md 5c, #076):
     /// for the household Admin. Its changes wait until its clock is right.
     ClockAhead {
         /// The device.
@@ -523,7 +523,7 @@ pub fn overdue_return_message(
 }
 
 /// The message for a desktop unlocked after `count` wrong tries, the last at `last_at`
-/// (phase-3.md 3d, #074): for the household Admin, in Admin mode. A later report is a new
+/// (phaseplan-3.md 3d, #074): for the household Admin, in Admin mode. A later report is a new
 /// message.
 #[must_use]
 pub fn failed_unlocks_message(

@@ -1,4 +1,4 @@
-//! Household vehicle types on the server (phase-6.md 3e; decision #090): who may change them,
+//! Household vehicle types on the server (phaseplan-6.md 3e; decision #090): who may change them,
 //! their checks, a vehicle added as a type, a type's change and removal, and a vehicle's type
 //! changed on Setup.
 

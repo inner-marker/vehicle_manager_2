@@ -1,7 +1,7 @@
 //! Writes each release's migration fixture (`crates/storage/tests/fixtures/v<version>.sqlite`),
 //! a small database made by that release through the server's own pipeline, with a few made-up
-//! records and no personal data (the fixtures README; the release plans in `phase-2.md`,
-//! `phase-3.md`, and `phase-5.md`).
+//! records and no personal data (the fixtures README; the release plans in `phaseplan-2.md`,
+//! `phaseplan-3.md`, and `phaseplan-5.md`).
 //!
 //! - **`v0.2.0`:** a truck and every kind of record Phase 2 brought.
 //! - **`v0.3.0`:** the same, plus what Phase 3 brought: a paired desktop, changes it pushed

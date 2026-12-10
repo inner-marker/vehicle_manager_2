@@ -144,10 +144,10 @@ Proposed to keep early phases from blocking later growth. Each is cheap now and 
 
 
 ### 17. Required readings as checkboxes on each meter and field ✅
-*Decided 2026-11-02: `docs/phase_plans/phase-2.md` milestone 6, choice 5 (checkboxes in each meter's and field's Edit dialog; off wins; a required field can be skipped with a reason, like a reading). Built in step 6d.*
+*Decided 2026-11-02: `docs/phase_plans/phaseplan-2.md` milestone 6, choice 5 (checkboxes in each meter's and field's Edit dialog; off wins; a required field can be skipped with a reason, like a reading). Built in step 6d.*
 
 ### 18. Cumulative and trip custom fields ✅
-*Decided 2026-11-02: `docs/phase_plans/phase-2.md` milestone 6, choice 6 (meters are the cumulative values, which only go up; custom fields are per-event values such as trip miles and trip time; no new setting).*
+*Decided 2026-11-02: `docs/phase_plans/phaseplan-2.md` milestone 6, choice 6 (meters are the cumulative values, which only go up; custom fields are per-event values such as trip miles and trip time; no new setting).*
 
 ### 19. Check for newer geocoder data and tell the Admin 🟡
 *Raised by the human, 2026-11-02, after freezing the geocoder's sources (#059) · Suggested phase: Phase 6 (Polish), or with the post-MVP reference data packs*

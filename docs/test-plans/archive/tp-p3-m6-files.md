@@ -1,6 +1,6 @@
 # Manual test plan: Phase 3 milestone 6, files
 
-*Phase 3 milestone 6 · branch `milestone/p3-m6-files` · `docs/phase_plans/phase-3.md` · decision #077 · sketch `docs/ui-sketches/p3m6-files-options.svg` (1A, 2A, 3B)*
+*Phase 3 milestone 6 · branch `milestone/p3-m6-files` · `docs/phase_plans/phaseplan-3.md` · decision #077 · sketch `docs/ui-sketches/p3m6-files-options.svg` (1A, 2A, 3B)*
 
 ## 1. Intended behavior
 
@@ -58,4 +58,4 @@
 # Human Notes
 
 - After turning tailscale back on, the "offline" tag goes away, but the "2 to send" never does even after clicking "Sync now"
-- **Steps 12–23** ran on 2026-11-14 as part A of `p3m7-loss-detection.md` (milestone 7's desktop and server), and all passed. The "2 to send" above was milestone 6's server refusing changes from milestone 7's desktop (another schema version), as intended, not a bug.
+- **Steps 12–23** ran on 2026-11-14 as part A of `tp-p3-m7-loss-detection.md` (milestone 7's desktop and server), and all passed. The "2 to send" above was milestone 6's server refusing changes from milestone 7's desktop (another schema version), as intended, not a bug.

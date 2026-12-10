@@ -1,4 +1,4 @@
-//! Devices: where someone is signed in (phase-3.md milestone 2, decision #073).
+//! Devices: where someone is signed in (phaseplan-3.md milestone 2, decision #073).
 //!
 //! Every session belongs to a device: a **desktop** app paired to the server (it has a key
 //! and signs its requests) or a **browser** (a cookie, no key). The household sees them in
@@ -125,7 +125,7 @@ impl From<DeviceName> for String {
     }
 }
 
-/// A browser's name from its `User-Agent`, e.g. "Safari on iPhone" (phase-3.md 2e), so the
+/// A browser's name from its `User-Agent`, e.g. "Safari on iPhone" (phaseplan-3.md 2e), so the
 /// Devices list can tell browsers apart. `None` if neither the browser nor the system is
 /// recognized (it's then labelled just "Browser"). Only the browser's and system's names are
 /// kept, never versions or the rest of the string.

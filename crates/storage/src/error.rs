@@ -26,7 +26,7 @@ pub enum StorageError {
     /// A file or folder couldn't be created or written.
     Io(std::io::Error),
     /// This build has no SQLCipher, so it can't open an encrypted copy (only the desktop's
-    /// build has it; phase-3.md 4a).
+    /// build has it; phaseplan-3.md 4a).
     NotEncrypted,
     /// The copy's key is wrong, or the file isn't a database.
     WrongKey,

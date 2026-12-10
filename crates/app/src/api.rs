@@ -251,7 +251,7 @@ pub(crate) async fn setup(
     })
 }
 
-/// Starts rebuilding this fresh server from the copy of the server `from` (phase-3.md 7b,
+/// Starts rebuilding this fresh server from the copy of the server `from` (phaseplan-3.md 7b,
 /// decision #078), proved by the setup code (from the server's log). A public path; wrong
 /// codes count toward the same limit as in [`setup`].
 ///
@@ -438,7 +438,7 @@ pub(crate) async fn sign_out() -> ServerFnResult<()> {
 }
 
 /// Switches this session's mode. Admin mode needs `password`, or the person's PIN if they
-/// chose one (phase-6.md 4e); wrong ones count toward the sign-in limit.
+/// chose one (phaseplan-6.md 4e); wrong ones count toward the sign-in limit.
 ///
 /// # Errors
 ///
@@ -481,7 +481,7 @@ pub(crate) async fn switch_mode(
     )
 }
 
-/// Whether the signed-in person enters Admin mode with a PIN (phase-6.md 4e).
+/// Whether the signed-in person enters Admin mode with a PIN (phaseplan-6.md 4e).
 ///
 /// # Errors
 ///
@@ -503,7 +503,7 @@ pub(crate) async fn admin_pin_status() -> ServerFnResult<domain::api::AdminPinOu
 }
 
 /// Sets the signed-in Admin's PIN for Admin mode, or with `None` goes back to the password,
-/// after checking `password` (phase-6.md 4e).
+/// after checking `password` (phaseplan-6.md 4e).
 ///
 /// # Errors
 ///
@@ -534,7 +534,7 @@ pub(crate) async fn set_admin_pin(
 ///
 /// Only transport errors.
 ///
-/// When the server sends links by email (phase-6.md 4h), `username` may also be an email
+/// When the server sends links by email (phaseplan-6.md 4h), `username` may also be an email
 /// address, and a reset link goes to the person's address if they have one.
 #[post("/api/v1/recovery/request")]
 pub(crate) async fn request_recovery(
@@ -563,7 +563,7 @@ pub(crate) async fn request_recovery(
     })
 }
 
-/// Completes a password reset from its emailed link (phase-6.md 4h): sets the new password,
+/// Completes a password reset from its emailed link (phaseplan-6.md 4h): sets the new password,
 /// signs the person out everywhere, and signs them in here. A public path.
 ///
 /// # Errors
@@ -601,7 +601,7 @@ pub(crate) async fn complete_reset(
 }
 
 /// How the server's email is set up (Settings → Household; the household's Admin, in Admin
-/// mode; phase-6.md 4h). Never the password.
+/// mode; phaseplan-6.md 4h). Never the password.
 ///
 /// # Errors
 ///
@@ -616,7 +616,7 @@ pub(crate) async fn email_status() -> ServerFnResult<domain::api::EmailOutcome> 
     Ok(::server::email_links::status(database, ::server::startup::email(), &signed_in).await)
 }
 
-/// Sends the signed-in Admin a test email at their own address (phase-6.md 4h).
+/// Sends the signed-in Admin a test email at their own address (phaseplan-6.md 4h).
 ///
 /// # Errors
 ///
@@ -632,7 +632,7 @@ pub(crate) async fn send_test_email() -> ServerFnResult<domain::api::EmailOutcom
 }
 
 /// A person's email address: the signed-in person's own (`user` `None`), or anyone's for the
-/// household's Admin in Admin mode (phase-6.md 4h).
+/// household's Admin in Admin mode (phaseplan-6.md 4h).
 ///
 /// # Errors
 ///
@@ -650,7 +650,7 @@ pub(crate) async fn email_address(
 }
 
 /// Sets or clears (empty) a person's email address: the signed-in person's own (`user`
-/// `None`), or anyone's for the household's Admin in Admin mode (phase-6.md 4h).
+/// `None`), or anyone's for the household's Admin in Admin mode (phaseplan-6.md 4h).
 ///
 /// # Errors
 ///
@@ -922,7 +922,7 @@ pub(crate) async fn edit_vehicle(
 }
 
 /// Makes one of a vehicle's own photos its main photo, or leaves it with none (#24,
-/// phase-6.md 2h). Server only, as the vehicle's setup is.
+/// phaseplan-6.md 2h). Server only, as the vehicle's setup is.
 ///
 /// # Errors
 ///
@@ -2016,7 +2016,7 @@ pub(crate) async fn delete_template(
     )
 }
 
-/// Manage → Vehicle types: the household's types and templates (phase-6.md 3e, #090).
+/// Manage → Vehicle types: the household's types and templates (phaseplan-6.md 3e, #090).
 ///
 /// # Errors
 ///
@@ -2077,7 +2077,7 @@ pub(crate) async fn delete_vehicle_type(
     )
 }
 
-/// Settings → Labor rates: the household's rate and shops (phase-6.md 2f).
+/// Settings → Labor rates: the household's rate and shops (phaseplan-6.md 2f).
 ///
 /// # Errors
 ///
@@ -2172,7 +2172,7 @@ pub(crate) async fn add_user(
     .await)
 }
 
-/// Adds a user with an email address (phase-6.md 4i, #072): they're emailed a "Create your
+/// Adds a user with an email address (phaseplan-6.md 4i, #072): they're emailed a "Create your
 /// password" link instead of a temporary password (which is the answer if the link can't be
 /// sent).
 ///
@@ -2200,7 +2200,7 @@ pub(crate) async fn add_user_by_email(
     .await)
 }
 
-/// Sends a new person another "Create your password" link (phase-6.md 4i).
+/// Sends a new person another "Create your password" link (phaseplan-6.md 4i).
 ///
 /// # Errors
 ///
@@ -2320,7 +2320,7 @@ pub(crate) async fn set_user_custom_role(
     .await)
 }
 
-/// Manage → Roles: the household's custom roles (phase-6.md 4c, #091).
+/// Manage → Roles: the household's custom roles (phaseplan-6.md 4c, #091).
 ///
 /// # Errors
 ///
@@ -2376,7 +2376,7 @@ pub(crate) async fn delete_custom_role(
     )
 }
 
-// --- Devices (phase-3.md 2e, #073) ------------------------------------------------------
+// --- Devices (phaseplan-3.md 2e, #073) ------------------------------------------------------
 
 /// Your signed-in devices and browsers, this one marked.
 ///
@@ -2444,7 +2444,7 @@ pub(crate) async fn sign_out_other_devices() -> ServerFnResult<DevicesOutcome> {
 }
 
 /// This desktop was just unlocked after `count` wrong PINs or passwords, the last at `last_at`
-/// (phase-3.md 3d): the household Admin sees it in Messages.
+/// (phaseplan-3.md 3d): the household Admin sees it in Messages.
 ///
 /// # Errors
 ///
@@ -2462,7 +2462,7 @@ pub(crate) async fn report_failed_unlocks(
     )
 }
 
-/// The next page of changes after `cursor` for this desktop's copy (phase-3.md 4b, decision
+/// The next page of changes after `cursor` for this desktop's copy (phaseplan-3.md 4b, decision
 /// #075): paired desktops only, and only if `schema` is the server's schema version.
 ///
 /// # Errors
@@ -2478,7 +2478,7 @@ pub(crate) async fn pull(cursor: u64, schema: i64) -> ServerFnResult<PullOutcome
     )
 }
 
-/// Sends this desktop's outbox, oldest first (phase-3.md 5c, decision #076): paired desktops
+/// Sends this desktop's outbox, oldest first (phaseplan-3.md 5c, decision #076): paired desktops
 /// only, and only if `schema` is the server's schema version. Each operation runs through the
 /// same server function as an online save; the answer says which were applied, which were
 /// refused and why, and why the server stopped early, if it did.
@@ -2595,7 +2595,7 @@ mod server_side {
         )
     }
 
-    /// The request's `User-Agent`, if it sent one (to name a browser; phase-3.md 2e).
+    /// The request's `User-Agent`, if it sent one (to name a browser; phaseplan-3.md 2e).
     pub(super) fn user_agent() -> Option<String> {
         FullstackContext::current().and_then(|context| {
             context
@@ -2664,7 +2664,7 @@ mod server_side {
     }
 
     /// Runs `action` with the database, the signed-in user, and now, or answers that it's
-    /// unavailable or not signed in (phase-3.md 2e).
+    /// unavailable or not signed in (phaseplan-3.md 2e).
     pub(super) async fn with_signed_in_devices(
         action: impl AsyncFnOnce(
             &storage::Database,

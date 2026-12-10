@@ -1,6 +1,6 @@
 //! No password, token, or code reaches a log, except the setup and recovery codes, which are
 //! written on purpose to the console only (`console_only = true`; decisions #028, #047)
-//! (phase-3.md 1d; `docs/sub-plans/04-security.md` §7.4).
+//! (phaseplan-3.md 1d; `docs/sub-plans/04-security.md` §7.4).
 //!
 //! Every path a secret travels runs here with all logging on (trace level), into a buffer:
 //! first-Admin setup, signing in, a wrong password, Admin mode, changing a password, adding a

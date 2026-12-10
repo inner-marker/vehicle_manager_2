@@ -143,7 +143,7 @@ pub(crate) fn Diagnostics() -> Element {
     }
 }
 
-/// About (#060): the app's version and exact build (phase-3.md 1c), the server's when it
+/// About (#060): the app's version and exact build (phaseplan-3.md 1c), the server's when it
 /// differs, the place data's version, and the data credits.
 ///
 /// The web app and its server come from one image, so they share a build; the **Server** row
@@ -250,7 +250,7 @@ fn Notices(on_close: EventHandler<()>) -> Element {
     }
 }
 
-/// The desktop's **Offline copy** (phase-3.md 4e; sketch option 2B): what it's doing, its last
+/// The desktop's **Offline copy** (phaseplan-3.md 4e; sketch option 2B): what it's doing, its last
 /// pull, how many records it holds, its size and folder, and **Sync now**.
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
 #[expect(

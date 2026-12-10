@@ -1,4 +1,4 @@
-//! Offline changes (phase-3.md milestone 5 step 5b, decision #076; migration 0019).
+//! Offline changes (phaseplan-3.md milestone 5 step 5b, decision #076; migration 0019).
 //!
 //! **On a desktop's copy:**
 //! - the **outbox** ([`Database::add_to_outbox`]): each change made on the desktop, in the order

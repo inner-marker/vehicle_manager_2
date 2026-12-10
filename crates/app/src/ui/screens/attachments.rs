@@ -6,9 +6,9 @@
 //! - **+ Add** opens a sheet: **Take photo** or **Choose photos**, the **size** (Small, Medium,
 //!   or Large; the default follows the kind of event, #036), and **Keep the original** for
 //!   Maintainers and Admins when the household allows it.
-//! - **Scan pages** ([`ScanPages`], phase-6.md 2c): photos of a document's pages, joined into
+//! - **Scan pages** ([`ScanPages`], phaseplan-6.md 2c): photos of a document's pages, joined into
 //!   one PDF by the server (or the desktop's copy).
-//! - **On a record not saved yet** ([`HeldStrip`], phase-6.md 2b), files upload as they're
+//! - **On a record not saved yet** ([`HeldStrip`], phaseplan-6.md 2b), files upload as they're
 //!   added and are tied to the record when it's saved.
 //! - **Tapping one opens it** full screen ([`Viewer`]): its details (when, where, camera, size,
 //!   who added it), Download, Original, and Remove; ‹ › (or the arrow keys) for the next one.
@@ -194,7 +194,7 @@ pub(crate) fn AttachmentStrip(
     }
 }
 
-/// The strip on a record that isn't saved yet (phase-6.md 2b; sketch part 1): what was added
+/// The strip on a record that isn't saved yet (phaseplan-6.md 2b; sketch part 1): what was added
 /// so far, each with ✕, and + Add. The files are uploaded as they're added and held in `held`
 /// until the record is saved ([`attach_held`]). Keep the original is offered to whoever may
 /// keep originals on this vehicle's own photos.
@@ -375,7 +375,7 @@ async fn send(purpose: UploadPurpose, bytes: Vec<u8>) -> Result<UploadedFile, Me
     }
 }
 
-/// A file uploaded for a record that isn't saved yet (phase-6.md 2b): tied to the record when
+/// A file uploaded for a record that isn't saved yet (phaseplan-6.md 2b): tied to the record when
 /// it's saved ([`attach_held`]), or dropped. Uploaded files nothing points to are left for the
 /// server's file check, as after any upload that isn't added.
 #[derive(Debug, Clone, PartialEq)]
@@ -573,7 +573,7 @@ async fn scan_name() -> Result<FileName, MessageId> {
     FileName::from_upload(&name).map_err(domain::attachment::AttachmentProblem::message)
 }
 
-/// Everything about preparing a scan (phase-6.md 2c): its pages, packed, go up as one upload,
+/// Everything about preparing a scan (phaseplan-6.md 2c): its pages, packed, go up as one upload,
 /// which the server (or the desktop's copy) joins into a PDF with a thumbnail of page 1.
 async fn prepare_scan(pages: Vec<ScanPage>, size: PhotoSize) -> Result<Held, MessageId> {
     let preview = pages.first().map(|page| page.preview.clone());
@@ -774,7 +774,7 @@ fn AddSheet(
     // the camera, so the size can still change, or it can be cancelled). `true` for a PDF.
     let mut picked = use_signal(Vec::<(dioxus::html::FileData, bool)>::new);
     let mut added_any = use_signal(|| false);
-    // Scan pages (phase-6.md 2c): the sheet shows the scan's pages instead.
+    // Scan pages (phaseplan-6.md 2c): the sheet shows the scan's pages instead.
     let mut scanning = use_signal(|| false);
     let busy = progress().is_some();
     let scanned = move |held: Held| {
@@ -1049,7 +1049,7 @@ async fn save_download(name: &str, mime: &str, bytes: &[u8]) -> Option<String> {
     }
 }
 
-/// A vehicle's main photo, for the viewer of its own photos (#24, phase-6.md 2h).
+/// A vehicle's main photo, for the viewer of its own photos (#24, phaseplan-6.md 2h).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct MainPhoto {
     /// The photo that's its main one, if any.
@@ -1097,7 +1097,7 @@ fn MainStar(main: MainPhoto, photo: AttachmentId) -> Element {
     }
 }
 
-/// A vehicle's main photo as a square thumbnail (#24, phase-6.md 2h): on its Garage card and the
+/// A vehicle's main photo as a square thumbnail (#24, phaseplan-6.md 2h): on its Garage card and the
 /// Overview's header. Its type's or kind's icon while it has none (or the photo can't be
 /// fetched).
 #[component]
@@ -1314,7 +1314,7 @@ fn Viewer(
                     }
                     match url() {
                         Some(src) if mime == FileType::Jpeg.mime() => {
-                            // Pinch to zoom (phase-6.md 2d): a frame per photo, so each starts at 1×.
+                            // Pinch to zoom (phaseplan-6.md 2d): a frame per photo, so each starts at 1×.
                             let frame = crate::ui::photo_zoom::frame_id(id);
                             let mounted = frame.clone();
                             rsx! {

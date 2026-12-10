@@ -360,7 +360,7 @@ mod tests {
 
     #[test]
     fn a_timeout_reads_as_unreachable() {
-        // The desktop's own time limit (`client::within`; phase-3.md 4e).
+        // The desktop's own time limit (`client::within`; phaseplan-3.md 4e).
         let timeout = ServerFnError::Request(dioxus_fullstack::RequestError::Timeout(
             "no answer in 8 s".into(),
         ));

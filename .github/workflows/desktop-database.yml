@@ -1,6 +1,6 @@
-# The desktop's encrypted copy (phase-3.md 4a, decision #075): the storage crate's tests with
+# The desktop's encrypted copy (phaseplan-3.md 4a, decision #075): the storage crate's tests with
 # SQLCipher (`--features sqlcipher`), on macOS, Windows, and Linux, as the spike set it up
-# (phase-3.md 1e): the platform's crypto on macOS and Linux, OpenSSL built in on Windows (about
+# (phaseplan-3.md 1e): the platform's crypto on macOS and Linux, OpenSSL built in on Windows (about
 # 10 minutes the first time; cached after). Every other workflow builds plain SQLite, as the
 # server does. Runs on PRs into `dev` and `main` that touch storage, the lock file, or this file;
 # also by hand.
@@ -44,7 +44,7 @@ jobs:
           cache-key: sqlcipher
 
       # Building OpenSSL from source needs the full Strawberry Perl, not the minimal one that
-      # comes first on Git bash's PATH (found by the spike, phase-3.md 1e).
+      # comes first on Git bash's PATH (found by the spike, phaseplan-3.md 1e).
       - name: Use Strawberry Perl (Windows)
         if: runner.os == 'Windows'
         run: echo 'OPENSSL_SRC_PERL=C:\Strawberry\perl\bin\perl.exe' >> "$GITHUB_ENV"

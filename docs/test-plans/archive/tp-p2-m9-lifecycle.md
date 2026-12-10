@@ -1,6 +1,6 @@
 # Manual test plan: a vehicle's life, recalls and bulletins, and showing only what each person may use
 
-*Phase 2, milestone 9 · `docs/phase_plans/phase-2.md` · decisions #067, #068, #069; questions 1–12*
+*Phase 2, milestone 9 · `docs/phase_plans/phaseplan-2.md` · decisions #067, #068, #069; questions 1–12*
 
 One run on the **test server** (decision #062). **Start only once milestone 8 is signed off:** this image upgrades the test server's database to schema 15, **rebuilding two of its tables** (migration 0015), and an older image won't open it afterwards. Step 1 copies the whole data folder first, as well as the backup the server makes itself.
 

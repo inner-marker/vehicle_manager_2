@@ -1,4 +1,4 @@
-//! The `custom_roles` table (phase-6.md 4c; sub-plan 05; decision #091): the household's own
+//! The `custom_roles` table (phaseplan-6.md 4c; sub-plan 05; decision #091): the household's own
 //! roles, each a name and its vehicle permissions.
 
 use domain::access::Permissions;

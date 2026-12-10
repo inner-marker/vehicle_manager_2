@@ -1,4 +1,4 @@
-//! Secrets that must never reach a log (phase-3.md 1d; `docs/sub-plans/04-security.md`
+//! Secrets that must never reach a log (phaseplan-3.md 1d; `docs/sub-plans/04-security.md`
 //! §7.4): passwords, codes, and tokens.
 //!
 //! A [`Secret`] prints as `[redacted]` with `{:?}` and has no `Display`, so it can't end up

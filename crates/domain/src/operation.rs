@@ -1,4 +1,4 @@
-//! Offline changes: **operations** (phase-3.md milestone 5, decision #076).
+//! Offline changes: **operations** (phaseplan-3.md milestone 5, decision #076).
 //!
 //! An [`Operation`] is one change a person makes on the desktop: the same input a screen
 //! sends the server online, plus what the server used to make itself, so it can be made

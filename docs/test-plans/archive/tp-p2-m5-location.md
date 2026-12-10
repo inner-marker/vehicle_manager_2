@@ -1,6 +1,6 @@
 # Manual test plan: place lookup, saved places, and the location picker
 
-*Phase 2, milestone 5 · `docs/phase_plans/phase-2.md` · decisions #038, #059, #060, #061*
+*Phase 2, milestone 5 · `docs/phase_plans/phaseplan-2.md` · decisions #038, #059, #060, #061*
 
 ## 1. Intended behavior
 

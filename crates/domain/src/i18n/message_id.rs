@@ -213,9 +213,9 @@ define_messages! {
     API_ERROR_CLIENT_TOO_OLD => "api-error-client-too-old",
     /// Refusal reason: the app is newer than the server.
     API_ERROR_CLIENT_TOO_NEW => "api-error-client-too-new",
-    /// A paired device's request wasn't signed properly (phase-3.md 2b).
+    /// A paired device's request wasn't signed properly (phaseplan-3.md 2b).
     API_ERROR_DEVICE_SIGNATURE => "api-error-device-signature",
-    /// Too many requests (429, phase-6.md 4f).
+    /// Too many requests (429, phaseplan-6.md 4f).
     API_ERROR_TOO_MANY_REQUESTS => "api-error-too-many-requests",
 
     /// Shown while the app checks who's signed in.
@@ -414,7 +414,7 @@ define_messages! {
 
     /// Sign-in screen: the link to recover a password.
     SIGN_IN_FORGOT_LINK => "sign-in-forgot-link",
-    /// Sign-in (desktop): the recent servers' heading (phase-3.md 2d).
+    /// Sign-in (desktop): the recent servers' heading (phaseplan-3.md 2d).
     SIGN_IN_SERVER => "sign-in-server",
     /// Sign-in (desktop): opens the field for another server's address.
     SIGN_IN_ANOTHER_SERVER => "sign-in-another-server",
@@ -459,7 +459,7 @@ define_messages! {
     SETTINGS_TAB_YOU => "settings-tab-you",
     /// Settings: the tab with the household defaults.
     SETTINGS_TAB_HOUSEHOLD => "settings-tab-household",
-    /// Settings: the Devices tab (phase-3.md 2e).
+    /// Settings: the Devices tab (phaseplan-3.md 2e).
     SETTINGS_TAB_DEVICES => "settings-tab-devices",
     /// Devices: the note at the top.
     DEVICES_HELP => "devices-help",
@@ -527,11 +527,11 @@ define_messages! {
     SETTINGS_THIS_DEVICE => "settings-this-device",
     /// Settings: the theme row.
     SETTINGS_THEME => "settings-theme",
-    /// Settings: the desktop's "keep window on top" row (phase-3.md 1b).
+    /// Settings: the desktop's "keep window on top" row (phaseplan-3.md 1b).
     SETTINGS_KEEP_ON_TOP => "settings-keep-on-top",
     /// Settings: the words beside the "keep window on top" switch.
     SETTINGS_KEEP_ON_TOP_NOTE => "settings-keep-on-top-note",
-    /// PIN: something other than digits (phase-3.md milestone 3).
+    /// PIN: something other than digits (phaseplan-3.md milestone 3).
     PIN_NOT_DIGITS => "pin-not-digits",
     /// PIN: too few digits.
     PIN_TOO_SHORT => "pin-too-short",
@@ -1683,7 +1683,7 @@ define_messages! {
     ABOUT_HEADING => "about-heading",
     /// About: the app's version.
     ABOUT_APP => "about-app",
-    /// About: the exact build's row (phase-3.md 1c).
+    /// About: the exact build's row (phaseplan-3.md 1c).
     ABOUT_BUILD => "about-build",
     /// About: the server's version and build, when it isn't this app's.
     ABOUT_SERVER => "about-server",
@@ -3546,7 +3546,7 @@ define_messages! {
     INBOX_OVERDUE_RETURN => "inbox-overdue-return",
     /// Messages: the overdue return's text; takes `vehicle` and `date`.
     INBOX_OVERDUE_RETURN_BODY => "inbox-overdue-return-body",
-    /// Inbox: a desktop unlocked after wrong tries (phase-3.md 3d).
+    /// Inbox: a desktop unlocked after wrong tries (phaseplan-3.md 3d).
     INBOX_FAILED_UNLOCKS => "inbox-failed-unlocks",
     /// Inbox: its text.
     INBOX_FAILED_UNLOCKS_BODY => "inbox-failed-unlocks-body",

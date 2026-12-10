@@ -1,4 +1,4 @@
-//! The desktop window remembers where it was (phase-3.md 1b, GitHub #19).
+//! The desktop window remembers where it was (phaseplan-3.md 1b, GitHub #19).
 //!
 //! The window opens at its saved place (`desktop_config` in `main.rs`). [`WindowKeeper`]
 //! then moves it back on screen if that place can't be seen (a monitor was unplugged), and
@@ -46,7 +46,7 @@ fn current_placement(previous: Option<WindowPlacement>) -> Option<WindowPlacemen
     let scale = window.scale_factor();
     let outer = window.outer_position().ok()?.to_logical::<f64>(scale);
     // macOS: the window opens with its content's corner at the saved place, and tao's
-    // `inner_size` is stale there (tao #889), so the size comes from the frame (phase-6.md 1e).
+    // `inner_size` is stale there (tao #889), so the size comes from the frame (phaseplan-6.md 1e).
     #[cfg(target_os = "macos")]
     let (position, (width, height)) = {
         let inner = window.inner_position().ok()?.to_logical::<f64>(scale);
@@ -229,7 +229,7 @@ pub(crate) fn KeepOnTopRow() -> Element {
 }
 
 /// Renews a paired desktop's session signature every 30 seconds (it's accepted for two
-/// minutes; phase-3.md 2b, #073), since Dioxus sends server-function calls with one shared set
+/// minutes; phaseplan-3.md 2b, #073), since Dioxus sends server-function calls with one shared set
 /// of headers. Renders nothing.
 #[component]
 pub(crate) fn SignatureRenewer() -> Element {

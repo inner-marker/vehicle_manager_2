@@ -1,6 +1,6 @@
 # Manual test plan: leaving Admin mode and signing out when idle; the message center
 
-*Phase 2, milestone 3 · `docs/phase_plans/phase-2.md` · decisions #049, #050, #053*
+*Phase 2, milestone 3 · `docs/phase_plans/phaseplan-2.md` · decisions #049, #050, #053*
 
 ## 1. Intended behavior
 

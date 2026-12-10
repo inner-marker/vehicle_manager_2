@@ -234,7 +234,7 @@ pub(super) fn WorkLog(
     squawk_problem: Option<String>,
     end_problem: Option<(MeterId, String)>,
     editing: Option<EventId>,
-    /// A new job's photos and documents, held until it's saved (phase-6.md 2b).
+    /// A new job's photos and documents, held until it's saved (phaseplan-6.md 2b).
     held: Option<Signal<Vec<Held>>>,
     saved_tasks: usize,
     start_readings: Vec<(MeterId, String)>,

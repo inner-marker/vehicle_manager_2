@@ -1,6 +1,6 @@
 # Manual test plan: Phase 3 milestone 1, groundwork
 
-*Phase 3 milestone 1 · branch `milestone/p3-m1-groundwork` · `docs/phase_plans/phase-3.md` · GitHub #19, #37 · sub-plan 04 §7.1, §7.4*
+*Phase 3 milestone 1 · branch `milestone/p3-m1-groundwork` · `docs/phase_plans/phaseplan-3.md` · GitHub #19, #37 · sub-plan 04 §7.1, §7.4*
 
 **Result (2026-11-09): passed,** on `:milestone-p3-m1-groundwork` (commit `2423703`), with two exceptions moved to the Polish phase (`docs/plan.md` §9 Phase 6): step 8 partly (the window's place is restored, its size isn't, though a maximized window reopens maximized), and step 10 not run (no second monitor). See the human's notes below.
 

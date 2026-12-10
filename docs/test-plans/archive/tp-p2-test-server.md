@@ -1,6 +1,6 @@
 # Manual test plan: a test server beside the main server
 
-*Phase 2, between milestones 6 and 7 · `docs/phase_plans/phase-2.md` · decision #062*
+*Phase 2, between milestones 6 and 7 · `docs/phase_plans/phaseplan-2.md` · decision #062*
 
 ## 1. Intended behavior
 

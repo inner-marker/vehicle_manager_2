@@ -1,4 +1,4 @@
-//! The `shops` table (phase-6.md 2f; decision #089): the household's shops, each with a contact
+//! The `shops` table (phaseplan-6.md 2f; decision #089): the household's shops, each with a contact
 //! and, if it differs from the household's, its own labor rate.
 
 use domain::id::Id;

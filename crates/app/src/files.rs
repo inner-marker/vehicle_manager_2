@@ -80,7 +80,7 @@ pub async fn download(id: AttachmentId, part: AttachmentPart) -> Result<Vec<u8>,
 }
 
 /// One part of an attachment's file, for showing: on a desktop, from this computer if it has
-/// it (phase-3.md 6c), otherwise from the server (and then kept); offline, only what's here.
+/// it (phaseplan-3.md 6c), otherwise from the server (and then kept); offline, only what's here.
 ///
 /// # Errors
 ///

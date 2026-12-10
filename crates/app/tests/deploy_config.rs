@@ -267,7 +267,7 @@ const SERVER_IMAGE_WORKFLOW: &str = include_str!("../../../.github/workflows/ser
 
 #[test]
 fn the_image_names_its_exact_build() {
-    // phase-3.md 1c (#37): the workflow passes each build argument, and the Dockerfile hands
+    // phaseplan-3.md 1c (#37): the workflow passes each build argument, and the Dockerfile hands
     // it to the build under the name domain::build_info reads.
     let pairs = [
         ("BUILD_COMMIT", domain::build_info::COMMIT_ENV),

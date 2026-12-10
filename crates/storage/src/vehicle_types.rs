@@ -1,4 +1,4 @@
-//! The `vehicle_types` table (phase-6.md 3e; decision #090): the household's vehicle types,
+//! The `vehicle_types` table (phaseplan-6.md 3e; decision #090): the household's vehicle types,
 //! each built on one of the app's kinds.
 
 use domain::asset::AssetKind;

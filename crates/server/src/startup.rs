@@ -128,7 +128,7 @@ impl ServerPaths {
     }
 }
 
-/// The sign-in limiter kept in the database, once [`start`] has loaded it (phase-6.md 4f).
+/// The sign-in limiter kept in the database, once [`start`] has loaded it (phaseplan-6.md 4f).
 static LOGIN_LIMITER: std::sync::OnceLock<crate::login_limiter::LoginLimiter> =
     std::sync::OnceLock::new();
 
@@ -142,7 +142,7 @@ pub fn login_limiter() -> &'static crate::login_limiter::LoginLimiter {
     LOGIN_LIMITER.get().unwrap_or(&MEMORY_LIMITER)
 }
 
-/// The server's email, once the app has read its settings (phase-6.md 4h).
+/// The server's email, once the app has read its settings (phaseplan-6.md 4h).
 static EMAIL: std::sync::OnceLock<crate::email::Email> = std::sync::OnceLock::new();
 
 /// Email off, before the settings are read.
@@ -224,7 +224,7 @@ pub async fn start(
             {
                 tracing::error!(target: log_area::APP, %error, "can't give meters their keys; they're read with keys from their names");
             }
-            // Lockouts survive a restart (phase-6.md 4f).
+            // Lockouts survive a restart (phaseplan-6.md 4f).
             let _ = LOGIN_LIMITER.set(
                 crate::login_limiter::LoginLimiter::load(database.clone(), clock.now()).await,
             );

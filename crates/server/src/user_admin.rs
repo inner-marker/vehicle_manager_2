@@ -108,7 +108,7 @@ pub async fn list_users(context: &AdminContext<'_>) -> UserAdminOutcome {
         (Err(error), _) | (_, Err(error)) => return unavailable("list", &error),
     };
     let now = context.clock.now();
-    // Email addresses (phase-6.md 4h), the server's own.
+    // Email addresses (phaseplan-6.md 4h), the server's own.
     let emails: std::collections::HashMap<UserId, String> =
         match context.database.user_emails().await {
             Ok(emails) => emails.into_iter().collect(),
@@ -118,7 +118,7 @@ pub async fn list_users(context: &AdminContext<'_>) -> UserAdminOutcome {
     for stored in &users {
         let mut one = summary(stored, &users, &grants, context.admin.user);
         one.email = emails.get(&stored.id).cloned();
-        // How many devices they're signed in on (phase-3.md 2e).
+        // How many devices they're signed in on (phaseplan-3.md 2e).
         one.devices = match context.database.signed_in_devices_of(stored.id, now).await {
             Ok(devices) => u32::try_from(devices.len()).unwrap_or(u32::MAX),
             Err(error) => return unavailable("list", &error),
