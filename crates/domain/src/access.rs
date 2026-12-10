@@ -97,7 +97,7 @@ impl GrantTarget {
 /// A set of vehicle actions: a custom role's permissions (#091). Stored and sent as a list
 /// of the actions' names.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(from = "Vec<AssetAction>", into = "Vec<AssetAction>")]
+#[serde(from = "Vec<String>", into = "Vec<AssetAction>")]
 pub struct Permissions(u16);
 
 impl Permissions {
@@ -164,6 +164,20 @@ impl Permissions {
 impl From<Vec<AssetAction>> for Permissions {
     fn from(actions: Vec<AssetAction>) -> Self {
         Self::of(&actions)
+    }
+}
+
+/// Permissions as stored: their names (phaseplan-6.md 6c). A name this app doesn't know (one a
+/// newer app added) is skipped, so a role holding it still reads, with the permissions this
+/// app knows.
+impl From<Vec<String>> for Permissions {
+    fn from(names: Vec<String>) -> Self {
+        // Each name read as an action, as its serde name; unknown ones dropped.
+        let known: Vec<AssetAction> = names
+            .into_iter()
+            .filter_map(|name| serde_json::from_value(serde_json::Value::String(name)).ok())
+            .collect();
+        Self::of(&known)
     }
 }
 
@@ -255,12 +269,15 @@ pub enum AssetAction {
     /// Record how the asset was acquired or disposed of: they change what the household owns
     /// (#067).
     RecordOwnership,
+    /// Export the vehicle as a file (phaseplan-6.md 6c, #093): everything about it, including
+    /// policy and registration numbers.
+    ExportVehicle,
 }
 
 impl AssetAction {
     /// Every action, in a fixed order (each one's bit in [`Permissions`] is its place here, so
     /// never reorder; add new ones at the end).
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::View,
         Self::LogFuel,
         Self::LogReading,
@@ -275,6 +292,7 @@ impl AssetAction {
         Self::ManageDocuments,
         Self::SendOut,
         Self::RecordOwnership,
+        Self::ExportVehicle,
     ];
 
     /// Its bit in [`Permissions`].
@@ -308,7 +326,8 @@ impl AssetAction {
             | Self::ManageEvents
             | Self::KeepOriginals
             | Self::ManageDocuments
-            | Self::SendOut => Role::Maintainer,
+            | Self::SendOut
+            | Self::ExportVehicle => Role::Maintainer,
             Self::ManageAsset | Self::OverrideReadings | Self::RecordOwnership => Role::Admin,
         }
     }

@@ -30,6 +30,7 @@ pub(crate) const fn permission_label(action: AssetAction) -> Option<MessageId> {
         AssetAction::KeepOriginals => messages::PERMISSION_KEEP_ORIGINALS,
         AssetAction::ManageDocuments => messages::PERMISSION_MANAGE_DOCUMENTS,
         AssetAction::SendOut => messages::PERMISSION_SEND_OUT,
+        AssetAction::ExportVehicle => messages::PERMISSION_EXPORT_VEHICLE,
         AssetAction::ManageAsset | AssetAction::OverrideReadings | AssetAction::RecordOwnership => {
             return None;
         }

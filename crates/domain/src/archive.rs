@@ -56,6 +56,7 @@ use crate::usage::{Usage, UsageId};
 use crate::user::{UserId, Username};
 use crate::vehicle_type::{VehicleType, VehicleTypeId};
 
+pub use check::people_named;
 pub use options::{files, prepare};
 
 /// The format's name, in every manifest: what tells an archive from any other JSON.
@@ -347,6 +348,35 @@ impl fmt::Display for ArchiveError {
 }
 
 impl std::error::Error for ArchiveError {}
+
+/// The most characters of a vehicle's name in a file name (the date and `.zip` follow).
+const NAME_MAX_CHARS: usize = 60;
+
+/// A vehicle file's name: the vehicle's name and the date it was made (`2026-12-10`), e.g.
+/// "Test truck 2026-12-10.zip". Characters no file system allows (`/ \ : * ? " < > |` and
+/// control characters) become `-`, and a long name is cut short.
+#[must_use]
+pub fn file_name(vehicle: &str, date: &str) -> String {
+    const NOT_ALLOWED: &[char] = &['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
+    // The name with each character a file system refuses replaced, cut to its limit.
+    let safe: String = vehicle
+        .chars()
+        .map(|character| {
+            if character.is_control() || NOT_ALLOWED.contains(&character) {
+                '-'
+            } else {
+                character
+            }
+        })
+        .take(NAME_MAX_CHARS)
+        .collect();
+    let safe = safe.trim();
+    if safe.is_empty() {
+        format!("Vehicle {date}.zip")
+    } else {
+        format!("{safe} {date}.zip")
+    }
+}
 
 /// Writes an archive's two JSON files (pretty-printed, so a person can read them), with the
 /// data's hash in the manifest.

@@ -16,6 +16,47 @@ use crate::user::UserId;
 
 use super::{ArchiveData, ArchiveError, ArchiveKind, Household, VehicleRecords};
 
+/// Everyone `data`'s records name: who logged, performed, or finalized an event, opened a
+/// squawk, or added a document, plate, attachment, or reference document. An export lists
+/// them in [`ArchiveData::people`].
+#[must_use]
+pub fn people_named(data: &ArchiveData) -> BTreeSet<UserId> {
+    let mut people = BTreeSet::new();
+    for vehicle in &data.vehicles {
+        for (_, event) in &vehicle.events {
+            people.insert(event.logged_by);
+            if let Some(Performer::User { user }) = &event.performed_by {
+                people.insert(*user);
+            }
+            if let Some(finalized) = event.finalized
+                && let Finalizer::User(user) = finalized.by
+            {
+                people.insert(user);
+            }
+        }
+        people.extend(vehicle.squawks.iter().map(|(_, squawk)| squawk.opened_by));
+        people.extend(
+            vehicle
+                .documents
+                .iter()
+                .map(|(_, document)| document.added_by),
+        );
+        people.extend(vehicle.plates.iter().map(|(_, plate)| plate.added_by));
+        people.extend(vehicle.attachments.iter().map(|(_, file)| file.added_by));
+    }
+    people.extend(
+        data.references
+            .iter()
+            .map(|(_, reference)| reference.added_by),
+    );
+    people.extend(
+        data.shared_attachments
+            .iter()
+            .map(|(_, file)| file.added_by),
+    );
+    people
+}
+
 /// Checks every reference in `data`.
 ///
 /// # Errors

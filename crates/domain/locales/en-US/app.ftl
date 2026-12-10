@@ -2408,6 +2408,7 @@ permission-manage-events = Change others' records
 permission-keep-originals = Keep a photo's original
 permission-manage-documents = Documents and plates
 permission-send-out = Send out for service
+permission-export-vehicle = Export the vehicle as a file
 admin-pin-invalid = A PIN is 6 to 12 digits.
 wrong-pin = That PIN isn't right.
 field-pin = PIN
@@ -2577,3 +2578,29 @@ reports-record-count = { $count ->
 }
 reports-other-total = Also in { $currency }: { $amount }
 reports-history-of = Service history: { $vehicle }
+
+# Exporting a vehicle (phaseplan-6.md 6c, #093).
+export-menu = Export
+export-vehicle-file = Vehicle file (.zip)…
+export-title = Export { $vehicle }
+export-intro = Every record, meter, schedule, { $squawk } and document of this vehicle, in one .zip.
+export-files = Photos and documents
+export-files-note = Off: only their records go in, which makes a small file.
+export-originals = Originals (as taken)
+export-originals-note = Off: they hold the camera's location and details.
+export-coordinates = Exact locations (coordinates)
+export-coordinates-note = Off: towns and place names stay; map points are left out.
+export-action = ⬇ Export
+export-busy = Making the file…
+export-saved = Saved { $name }.
+# $count (number): files left out.
+export-left-out =
+    { $count ->
+        [one] 1 file wasn't here, so it was left out.
+       *[other] { $count } files weren't here, so they were left out.
+    }
+export-keep-safe = The file isn't encrypted. Keep it somewhere safe, and share it only with people who may see this vehicle.
+export-not-allowed = You can't export this vehicle in this mode.
+export-not-found = This vehicle isn't there any more.
+export-unavailable = The file couldn't be made right now. Try again in a moment.
+export-save-failed = The file was made but couldn't be saved. Try again, or pick another folder.

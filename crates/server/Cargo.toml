@@ -25,6 +25,8 @@ tracing.workspace = true
 http-body-util.workspace = true
 # Optional email (phaseplan-6.md 4h): the password reset link and the test email.
 lettre.workspace = true
+# Writing and reading archives (phaseplan-6.md 6c, #093).
+zip.workspace = true
 # One-time async startup (`OnceCell`) and the job scheduler's task and timers; the runtime
 # itself comes from Dioxus/axum.
 tokio = { version = "1", default-features = false, features = ["rt", "sync", "time"] }

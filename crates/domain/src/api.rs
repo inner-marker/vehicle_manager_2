@@ -1020,13 +1020,7 @@ impl UploadPurpose {
     /// The purpose from a query string (without the `?`), if it's one.
     #[must_use]
     pub fn from_query(query: &str) -> Option<Self> {
-        let value = |key: &str| {
-            query
-                .split('&')
-                .filter_map(|pair| pair.split_once('='))
-                .find(|(name, _)| *name == key)
-                .map(|(_, value)| value)
-        };
+        let value = |key: &str| query_value(query, key);
         let size = || match value("size")? {
             "small" => Some(crate::attachment::PhotoSize::Small),
             "medium" => Some(crate::attachment::PhotoSize::Medium),
@@ -1043,6 +1037,71 @@ impl UploadPurpose {
             "restore" => Some(Self::Restore),
             _ => None,
         }
+    }
+}
+
+/// The value of `key` in a query string (without the `?`), as it's written there.
+fn query_value<'a>(query: &'a str, key: &str) -> Option<&'a str> {
+    query
+        .split('&')
+        .filter_map(|pair| pair.split_once('='))
+        .find(|(name, _)| *name == key)
+        .map(|(_, value)| value)
+}
+
+/// Where a vehicle's file downloads from (phaseplan-6.md 6c, #093): this, then `/<vehicle id>`,
+/// with an [`ExportRequest`] as the query.
+pub const EXPORT_VEHICLE_PATH: &str = "/api/v1/export/vehicle";
+
+/// The header a vehicle file's download says how many of its files weren't on the server in.
+pub const EXPORT_LEFT_OUT_HEADER: &str = "x-files-left-out";
+
+/// The download path for vehicle `asset`'s file (without its query).
+#[must_use]
+pub fn export_vehicle_path(asset: crate::asset::AssetId) -> String {
+    format!("{EXPORT_VEHICLE_PATH}/{asset}")
+}
+
+/// What a vehicle's file is made with, and the device's zone (for the date in its name), as the
+/// download's query (`files=1&originals=0&coordinates=0&zone=America/Chicago`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportRequest {
+    /// What it holds.
+    pub options: crate::archive::ExportOptions,
+    /// The device's zone.
+    pub zone: crate::location::TimeZone,
+}
+
+impl ExportRequest {
+    /// The query string, without the `?`.
+    #[must_use]
+    pub fn to_query(&self) -> String {
+        let flag = |on: bool| if on { "1" } else { "0" };
+        format!(
+            "files={}&originals={}&coordinates={}&zone={}",
+            flag(self.options.files),
+            flag(self.options.originals),
+            flag(self.options.coordinates),
+            self.zone.as_str()
+        )
+    }
+
+    /// The request from a query string (without the `?`), if it's one.
+    #[must_use]
+    pub fn from_query(query: &str) -> Option<Self> {
+        let flag = |key: &str| match query_value(query, key)? {
+            "1" => Some(true),
+            "0" => Some(false),
+            _ => None,
+        };
+        Some(Self {
+            options: crate::archive::ExportOptions {
+                files: flag("files")?,
+                originals: flag("originals")?,
+                coordinates: flag("coordinates")?,
+            },
+            zone: crate::location::TimeZone::parse(query_value(query, "zone")?).ok()?,
+        })
     }
 }
 
@@ -2176,5 +2235,41 @@ mod tests {
             Some(AttachmentPart::Thumbnail)
         );
         assert_eq!(AttachmentPart::parse("raw"), None);
+    }
+
+    #[test]
+    fn an_export_request_reads_back_from_its_query() {
+        let request = ExportRequest {
+            options: crate::archive::ExportOptions {
+                files: true,
+                originals: false,
+                coordinates: true,
+            },
+            zone: crate::location::TimeZone::parse("America/Chicago").unwrap(),
+        };
+        let query = request.to_query();
+        assert_eq!(
+            query,
+            "files=1&originals=0&coordinates=1&zone=America/Chicago"
+        );
+        assert_eq!(ExportRequest::from_query(&query), Some(request));
+        assert_eq!(
+            ExportRequest::from_query("files=1&originals=0&zone=UTC"),
+            None,
+            "every option is named"
+        );
+        assert_eq!(
+            ExportRequest::from_query("files=yes&originals=0&coordinates=0&zone=UTC"),
+            None
+        );
+        let asset = crate::asset::AssetId::generate(
+            crate::time::UnixMillis::EPOCH,
+            [0; crate::id::RANDOM_BYTES],
+        )
+        .unwrap();
+        assert_eq!(
+            export_vehicle_path(asset),
+            format!("/api/v1/export/vehicle/{asset}")
+        );
     }
 }

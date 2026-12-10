@@ -25,6 +25,7 @@ pub mod network_route;
 pub mod pairing;
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
 pub mod protect;
+pub mod save_file;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod sealed;
 #[cfg(not(target_arch = "wasm32"))]

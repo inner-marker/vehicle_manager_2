@@ -4038,6 +4038,8 @@ define_messages! {
     PERMISSION_MANAGE_DOCUMENTS => "permission-manage-documents",
     /// A permission.
     PERMISSION_SEND_OUT => "permission-send-out",
+    /// A permission.
+    PERMISSION_EXPORT_VEHICLE => "permission-export-vehicle",
     /// Error: an Admin-mode PIN isn't 6 to 12 digits.
     ADMIN_PIN_INVALID => "admin-pin-invalid",
     /// Error: the Admin-mode PIN was wrong.
@@ -4288,4 +4290,42 @@ define_messages! {
     REPORTS_OTHER_TOTAL => "reports-other-total",
     /// The printed history's heading. $vehicle (text): its name.
     REPORTS_HISTORY_OF => "reports-history-of",
+    /// The vehicle page's Export menu button.
+    EXPORT_MENU => "export-menu",
+    /// The Export menu: the vehicle's whole file.
+    EXPORT_VEHICLE_FILE => "export-vehicle-file",
+    /// The export dialog's title. $vehicle (text): its name.
+    EXPORT_TITLE => "export-title",
+    /// The export dialog: what the file holds.
+    EXPORT_INTRO => "export-intro",
+    /// The export dialog's option: the photos and PDFs.
+    EXPORT_FILES => "export-files",
+    /// The export dialog: what leaving the files out does.
+    EXPORT_FILES_NOTE => "export-files-note",
+    /// The export dialog's option: the photos as taken.
+    EXPORT_ORIGINALS => "export-originals",
+    /// The export dialog: why originals are off.
+    EXPORT_ORIGINALS_NOTE => "export-originals-note",
+    /// The export dialog's option: map points.
+    EXPORT_COORDINATES => "export-coordinates",
+    /// The export dialog: what leaving coordinates out does.
+    EXPORT_COORDINATES_NOTE => "export-coordinates-note",
+    /// The export dialog's button.
+    EXPORT_ACTION => "export-action",
+    /// The export dialog while the file is made.
+    EXPORT_BUSY => "export-busy",
+    /// The export dialog: the file was saved. $name (text): its name.
+    EXPORT_SAVED => "export-saved",
+    /// The export dialog: files that weren't there. $count (number).
+    EXPORT_LEFT_OUT => "export-left-out",
+    /// The export dialog: the file isn't encrypted.
+    EXPORT_KEEP_SAFE => "export-keep-safe",
+    /// The export dialog: the person may not export the vehicle.
+    EXPORT_NOT_ALLOWED => "export-not-allowed",
+    /// The export dialog: the vehicle is gone.
+    EXPORT_NOT_FOUND => "export-not-found",
+    /// The export dialog: the file couldn't be made.
+    EXPORT_UNAVAILABLE => "export-unavailable",
+    /// The export dialog: the file couldn't be saved.
+    EXPORT_SAVE_FAILED => "export-save-failed",
 }

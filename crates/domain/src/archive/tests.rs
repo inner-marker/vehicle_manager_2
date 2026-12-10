@@ -513,3 +513,29 @@ fn write_sample_archive() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/archive-v1.json");
     std::fs::write(path, sample_json()).unwrap();
 }
+
+#[test]
+fn the_people_named_are_everyone_the_records_name() {
+    // Jordan logged the fuel-up and added the photo; Sam opened the squawk.
+    assert_eq!(
+        people_named(&sample()),
+        BTreeSet::from([test_id(JORDAN), test_id(SAM)])
+    );
+}
+
+#[test]
+fn a_file_name_is_the_vehicle_and_the_date() {
+    assert_eq!(
+        file_name("Test truck", "2026-12-10"),
+        "Test truck 2026-12-10.zip"
+    );
+    assert_eq!(
+        file_name("AC/DC: \"tour\" van?", "2026-12-10"),
+        "AC-DC- -tour- van- 2026-12-10.zip"
+    );
+    assert_eq!(file_name("  ", "2026-12-10"), "Vehicle 2026-12-10.zip");
+    assert_eq!(
+        file_name(&"x".repeat(100), "2026-12-10"),
+        format!("{} 2026-12-10.zip", "x".repeat(60))
+    );
+}

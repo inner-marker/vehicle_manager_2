@@ -14,6 +14,7 @@ use dioxus::prelude::dioxus_fullstack::{get_server_url, reqwest};
 use dioxus::prelude::*;
 use domain::api::{AttachmentPart, UPLOAD_PATH, UploadOutcome, UploadPurpose, download_path};
 use domain::attachment::AttachmentId;
+use domain::log_area;
 
 /// The server's address: the desktop app's chosen server, or (on the web) the page's own.
 async fn base_url() -> Result<String, String> {
@@ -77,6 +78,103 @@ pub async fn download(id: AttachmentId, part: AttachmentPart) -> Result<Vec<u8>,
         .await
         .map(|bytes| bytes.to_vec())
         .map_err(|error| error.to_string())
+}
+
+/// A vehicle's file, made (phaseplan-6.md 6c, #093).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VehicleFile {
+    /// Its suggested name (`Test truck 2026-12-10.zip`).
+    pub name: String,
+    /// The `.zip`.
+    pub bytes: Vec<u8>,
+    /// How many of its files weren't there to put in.
+    pub left_out: usize,
+}
+
+/// Why a vehicle's file wasn't made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExportFailure {
+    /// The person may not export it.
+    NotAllowed,
+    /// The vehicle isn't there.
+    NotFound,
+    /// The server (or this computer's copy) couldn't do it right now.
+    Unavailable,
+}
+
+/// Vehicle `asset`'s file, from the server.
+///
+/// # Errors
+///
+/// Why it wasn't made; anything wrong reaching the server is [`ExportFailure::Unavailable`].
+pub async fn export_vehicle(
+    asset: domain::asset::AssetId,
+    request: &domain::api::ExportRequest,
+) -> Result<VehicleFile, ExportFailure> {
+    let path = format!(
+        "{}?{}",
+        domain::api::export_vehicle_path(asset),
+        request.to_query()
+    );
+    let url = format!(
+        "{}{path}",
+        base_url().await.map_err(|_| ExportFailure::Unavailable)?
+    );
+    let response = reqwest::Client::new()
+        .get(url)
+        .headers(crate::client::current_headers_for("GET", &path))
+        .send()
+        .await
+        .map_err(|error| {
+            tracing::warn!(target: log_area::APP, %error, "couldn't fetch a vehicle's file");
+            ExportFailure::Unavailable
+        })?;
+    match response.status() {
+        StatusCode::FORBIDDEN => return Err(ExportFailure::NotAllowed),
+        StatusCode::NOT_FOUND => return Err(ExportFailure::NotFound),
+        status if !status.is_success() => return Err(ExportFailure::Unavailable),
+        _ => {}
+    }
+    let left_out = response
+        .headers()
+        .get(domain::api::EXPORT_LEFT_OUT_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0);
+    let name = response
+        .headers()
+        .get(reqwest::header::CONTENT_DISPOSITION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(disposition_name)
+        .unwrap_or_else(|| "Vehicle.zip".to_owned());
+    let bytes = response.bytes().await.map_err(|error| {
+        tracing::warn!(target: log_area::APP, %error, "couldn't read a vehicle's file");
+        ExportFailure::Unavailable
+    })?;
+    Ok(VehicleFile {
+        name,
+        bytes: bytes.to_vec(),
+        left_out,
+    })
+}
+
+/// The file name in a `Content-Disposition` of `attachment; filename*=UTF-8''<percent-encoded>`.
+fn disposition_name(header: &str) -> Option<String> {
+    let encoded = header.split_once("filename*=UTF-8''")?.1;
+    let mut bytes = Vec::with_capacity(encoded.len());
+    let mut rest = encoded.bytes();
+    while let Some(byte) = rest.next() {
+        if byte == b'%' {
+            let high = char::from(rest.next()?).to_digit(16)?;
+            let low = char::from(rest.next()?).to_digit(16)?;
+            bytes.push(u8::try_from(high * 16 + low).ok()?);
+        } else {
+            bytes.push(byte);
+        }
+    }
+    String::from_utf8(bytes)
+        .ok()
+        .filter(|name| !name.is_empty())
 }
 
 /// One part of an attachment's file, for showing: on a desktop, from this computer if it has
@@ -160,6 +258,20 @@ pub fn data_url(mime: &str, bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_downloads_file_name_is_read_back_from_its_header() {
+        assert_eq!(
+            disposition_name("attachment; filename*=UTF-8''Test%20truck%202026-12-10.zip"),
+            Some("Test truck 2026-12-10.zip".to_owned())
+        );
+        assert_eq!(
+            disposition_name("attachment; filename*=UTF-8''caf%C3%A9.zip"),
+            Some("café.zip".to_owned())
+        );
+        assert_eq!(disposition_name("attachment; filename*=UTF-8''bad%2"), None);
+        assert_eq!(disposition_name("attachment"), None);
+    }
 
     #[test]
     fn base64_round_trips_and_matches_the_standard() {

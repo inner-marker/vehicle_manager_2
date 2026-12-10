@@ -866,6 +866,50 @@ pub(crate) async fn get_garage() -> ServerFnResult<AssetsOutcome> {
     read!(reader => ::server::assets::garage(&reader.assets(), &zone).await, api::get_garage(zone.clone()))
 }
 
+/// Vehicle `asset`'s file (phaseplan-6.md 6c, #093), named with the device's date: from the
+/// server, or on a desktop that can't reach it, made from its copy and the files it has here.
+///
+/// # Errors
+///
+/// Why it wasn't made.
+pub(crate) async fn export_vehicle(
+    asset: AssetId,
+    options: domain::archive::ExportOptions,
+) -> Result<crate::files::VehicleFile, crate::files::ExportFailure> {
+    let zone = crate::ui::device_zone().await;
+    #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+    if crate::local_copy::is_offline()
+        && let Some(reader) = Box::pin(local::Reader::new()).await
+    {
+        use crate::files::{ExportFailure, VehicleFile};
+        use ::server::archive::ExportOutcome;
+        let Some(files) = reader.files_here() else {
+            return Err(ExportFailure::Unavailable);
+        };
+        return match ::server::archive::export_vehicle(
+            &reader.assets(),
+            &files,
+            asset,
+            options,
+            &zone,
+            env!("CARGO_PKG_VERSION"),
+        )
+        .await
+        {
+            ExportOutcome::Exported(archive) => Ok(VehicleFile {
+                name: archive.name,
+                bytes: archive.bytes,
+                left_out: archive.left_out,
+            }),
+            ExportOutcome::NotFound => Err(ExportFailure::NotFound),
+            ExportOutcome::NotAllowed => Err(ExportFailure::NotAllowed),
+            ExportOutcome::Unavailable => Err(ExportFailure::Unavailable),
+        };
+    }
+    let request = domain::api::ExportRequest { options, zone };
+    crate::files::export_vehicle(asset, &request).await
+}
+
 /// What comes due on one vehicle (`api::vehicle_due`), in the device's zone.
 ///
 /// # Errors

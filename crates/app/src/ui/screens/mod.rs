@@ -39,6 +39,7 @@ mod templates;
 mod timeline;
 mod users;
 mod vehicle;
+mod vehicle_export;
 mod vehicle_setup;
 mod vehicle_types;
 mod vehicles;
