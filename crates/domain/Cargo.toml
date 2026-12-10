@@ -13,6 +13,8 @@ fluent-bundle.workspace = true
 jiff.workspace = true
 ron.workspace = true
 serde.workspace = true
+# The archive format's JSON, read as values to upcast an older version (phaseplan-6.md 6b).
+serde_json.workspace = true
 sha2.workspace = true
 unic-langid.workspace = true
 uom.workspace = true
@@ -25,7 +27,6 @@ test-support = []
 
 [dev-dependencies]
 proptest.workspace = true
-serde_json.workspace = true
 
 [lints]
 workspace = true

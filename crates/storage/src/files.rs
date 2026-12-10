@@ -45,7 +45,7 @@ pub enum FileCheck {
 /// The SHA-256 of `bytes`.
 #[must_use]
 pub fn hash_of(bytes: &[u8]) -> FileHash {
-    FileHash::from_bytes(Sha256::digest(bytes).into())
+    FileHash::of(bytes)
 }
 
 impl FileStore {

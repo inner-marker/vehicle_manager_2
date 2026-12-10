@@ -149,6 +149,13 @@ impl FileHash {
         Self(text)
     }
 
+    /// The SHA-256 of `bytes`.
+    #[must_use]
+    pub fn of(bytes: &[u8]) -> Self {
+        use sha2::{Digest, Sha256};
+        Self::from_bytes(Sha256::digest(bytes).into())
+    }
+
     /// The 64 hex digits.
     #[must_use]
     pub fn as_str(&self) -> &str {

@@ -26,7 +26,9 @@ Proposed to keep early phases from blocking later growth. Each is cheap now and 
 ### 3. Separate, content-addressed blob storage ✅
 *Decided 2026-11-04: `docs/decisions.md` #065 (files on disk in `data/files/`, each named by its SHA-256; the database holds the records).*
 
-### 4. One canonical interchange format, defined early 🟡
+### 4. One canonical interchange format, defined early ✅
+*Decided 2026-12-10: `docs/decisions.md` #093 (a versioned `.zip` with `data.json` and the files, for vehicle files and household backups; CSV exports). Built in Phase 6 milestone 6.*
+
 *Suggested phase: Phase 2 · **Placed:** Phase 6 milestone 6 (#089: one versioned JSON format, and CSV exports)*
 
 - A single versioned, documented data format used for **backups, full-archive exports, the next-owner transfer package, imports, and test fixtures,** instead of inventing one per feature.

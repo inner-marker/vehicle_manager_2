@@ -7,6 +7,7 @@
 
 pub mod access;
 pub mod api;
+pub mod archive;
 pub mod asset;
 pub mod asset_form;
 pub mod attachment;
