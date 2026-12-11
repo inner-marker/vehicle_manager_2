@@ -2330,6 +2330,38 @@ pub(crate) async fn list_custom_roles() -> ServerFnResult<domain::api::RolesOutc
     Ok(server_side::with_roles(async |context| ::server::custom_roles::list(&context).await).await)
 }
 
+/// Imports an uploaded vehicle file with the choices made (phaseplan-6.md 6d; the household's
+/// Admin, in Admin mode).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `ImportOutcome` values.
+#[post("/api/v1/archive/import")]
+pub(crate) async fn import_vehicle(
+    upload: domain::api::UploadToken,
+    choices: domain::archive::import::ImportChoices,
+) -> ServerFnResult<domain::api::ImportOutcome> {
+    Ok(server_side::with_import(async |context, store| {
+        ::server::archive::import::import_vehicle(&context, store, &upload, choices).await
+    })
+    .await)
+}
+
+/// Cancels an uploaded file waiting to be imported (removes it).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `ImportOutcome` values.
+#[post("/api/v1/archive/cancel")]
+pub(crate) async fn cancel_import(
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::ImportOutcome> {
+    Ok(server_side::with_import(async |context, store| {
+        ::server::archive::import::cancel(&context, store, &upload)
+    })
+    .await)
+}
+
 /// Adds a custom role (the household's Admin, in Admin mode).
 ///
 /// # Errors
@@ -2644,6 +2676,30 @@ mod server_side {
             clock: &SystemClock,
         };
         action(context).await
+    }
+
+    /// Runs `action` as the signed-in user, with the file store, for an import, or answers
+    /// that it's unavailable.
+    pub(super) async fn with_import(
+        action: impl AsyncFnOnce(
+            server::user_admin::AdminContext<'_>,
+            &storage::files::FileStore,
+        ) -> domain::api::ImportOutcome,
+    ) -> domain::api::ImportOutcome {
+        let (Some(database), Some(store), Some(person)) = (
+            server::startup::database(),
+            server::startup::file_store(),
+            signed_in(),
+        ) else {
+            return domain::api::ImportOutcome::Unavailable;
+        };
+        let context = server::user_admin::AdminContext {
+            database,
+            admin: &person,
+            health: server::health::current(),
+            clock: &SystemClock,
+        };
+        action(context, store).await
     }
 
     /// Runs `action` as the signed-in user for a custom roles request, or answers that it's

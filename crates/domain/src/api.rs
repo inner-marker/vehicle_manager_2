@@ -1105,6 +1105,178 @@ impl ExportRequest {
     }
 }
 
+/// Where a vehicle's file and a backup download from (the size and time limits' prefix).
+pub const EXPORT_PATH_PREFIX: &str = "/api/v1/export/";
+
+/// Where a `.zip` to import is uploaded (phaseplan-6.md 6d, #093): its body is the file,
+/// streamed to disk; the answer is an [`ImportOutcome`].
+pub const ARCHIVE_UPLOAD_PATH: &str = "/api/v1/archive/upload";
+
+/// An uploaded `.zip` waiting to be imported: its name on the server (32 lowercase hex digits).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct UploadToken(String);
+
+impl UploadToken {
+    /// Its hex digits.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// A token from 16 random bytes.
+    #[must_use]
+    pub fn from_bytes(bytes: [u8; 16]) -> Self {
+        const HEX: &[u8; 16] = b"0123456789abcdef";
+        Self(
+            bytes
+                .iter()
+                .flat_map(|byte| [HEX[usize::from(byte >> 4)], HEX[usize::from(byte & 0xF)]])
+                .map(char::from)
+                .collect(),
+        )
+    }
+}
+
+impl TryFrom<String> for UploadToken {
+    type Error = &'static str;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        if text.len() == 32
+            && text
+                .bytes()
+                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+        {
+            Ok(Self(text))
+        } else {
+            Err("not an upload token")
+        }
+    }
+}
+
+impl From<UploadToken> for String {
+    fn from(token: UploadToken) -> Self {
+        token.0
+    }
+}
+
+/// A person in a file to import, and what they're suggested to be here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersonInFile {
+    /// The person.
+    pub person: crate::archive::Person,
+    /// The suggestion: the same account, one with their username, or a new one.
+    pub suggestion: crate::archive::import::PersonChoice,
+}
+
+/// An account here a person in the file may be linked to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccountHere {
+    /// Its ID.
+    pub id: crate::user::UserId,
+    /// Its username.
+    pub username: crate::user::Username,
+    /// Its display name.
+    pub display_name: String,
+}
+
+/// What a vehicle file holds (step ①).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VehicleInFile {
+    /// The vehicle.
+    pub asset: crate::asset::Asset,
+    /// How many records.
+    pub events: usize,
+    /// How many squawks.
+    pub squawks: usize,
+    /// How many photos and documents.
+    pub attachments: usize,
+    /// How many files the export couldn't put in.
+    pub left_out: usize,
+}
+
+/// What an uploaded `.zip` holds, and what this server has to import it into (step ①).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArchiveSummary {
+    /// The upload, to import or cancel.
+    pub upload: UploadToken,
+    /// Its manifest.
+    pub manifest: crate::archive::Manifest,
+    /// In a vehicle file, its vehicle.
+    pub vehicle: Option<VehicleInFile>,
+    /// The people its records name, with suggestions.
+    pub people: Vec<PersonInFile>,
+    /// Whether its vehicle is already here (or was, and was deleted): then only as a copy.
+    pub already_here: bool,
+    /// When this very file was imported here before, if it was (then it's refused).
+    pub imported_before: Option<crate::time::UnixMillis>,
+    /// The accounts here.
+    pub accounts: Vec<AccountHere>,
+    /// The groups here, with their names.
+    pub groups: Vec<(crate::group::GroupId, String)>,
+}
+
+/// Why a file can't be imported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ImportProblem {
+    /// It isn't an archive this app makes.
+    NotAnArchive,
+    /// A newer app made it.
+    NewerVersion,
+    /// It was changed or damaged.
+    Damaged,
+    /// It holds something an archive never does (a path elsewhere, a file not matching its
+    /// name, more than it says): refused, and nothing was written.
+    Unsafe,
+    /// It's bigger than an archive may be.
+    TooLarge,
+    /// A backup, not a vehicle file (restored from Backup, 6e).
+    NotAVehicle,
+    /// Its vehicle is already here: import it as a copy.
+    AlreadyHere,
+    /// This file was already imported here.
+    AlreadyImported,
+    /// The upload is gone (cancelled, or a day old): upload it again.
+    UploadGone,
+    /// The choices don't fit.
+    Choices {
+        /// Which.
+        problem: crate::archive::import::ChoiceProblem,
+    },
+}
+
+/// The answer to an upload or an import (phaseplan-6.md 6d).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum ImportOutcome {
+    /// Uploaded and read: what it holds.
+    Ready {
+        /// What it holds.
+        summary: Box<ArchiveSummary>,
+    },
+    /// Imported.
+    Imported {
+        /// The vehicle, as it's now here.
+        asset: crate::asset::AssetId,
+        /// The new accounts made.
+        people_made: Vec<crate::user::Username>,
+        /// Photos and documents left out because their files didn't come.
+        left_out: usize,
+    },
+    /// The upload was cancelled.
+    Cancelled,
+    /// It can't be imported.
+    Refused {
+        /// Why.
+        problem: ImportProblem,
+    },
+    /// Only the household's Admin, in Admin mode.
+    NotAllowed,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
 /// A photo size as an upload's query names it.
 const fn size_query(size: crate::attachment::PhotoSize) -> &'static str {
     match size {
@@ -2235,6 +2407,16 @@ mod tests {
             Some(AttachmentPart::Thumbnail)
         );
         assert_eq!(AttachmentPart::parse("raw"), None);
+    }
+
+    #[test]
+    fn an_upload_token_is_32_lowercase_hex_digits() {
+        let token = UploadToken::from_bytes([0xAB; 16]);
+        assert_eq!(token.as_str(), "ab".repeat(16));
+        assert_eq!(UploadToken::try_from("ab".repeat(16)), Ok(token));
+        for bad in ["AB".repeat(16), "ab".repeat(15), "../etc/passwd".to_owned()] {
+            assert!(UploadToken::try_from(bad).is_err());
+        }
     }
 
     #[test]

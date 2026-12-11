@@ -236,6 +236,27 @@ impl Database {
         .transpose()
     }
 
+    /// Every ID and username used here, deleted people's too (a new account takes neither).
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError`] if the query fails or a stored value is invalid.
+    pub async fn every_username(&self) -> Result<Vec<(UserId, Username)>, StorageError> {
+        sqlx::query("SELECT id, username FROM users")
+            .fetch_all(self.pool())
+            .await?
+            .iter()
+            .map(|row| {
+                let id = id_from_sql(row.try_get("id")?, "users.id")?;
+                let name: String = row.try_get("username")?;
+                let username = Username::parse(&name).map_err(|_| StorageError::InvalidValue {
+                    column: "users.username",
+                })?;
+                Ok((id, username))
+            })
+            .collect()
+    }
+
     /// Every user (not deleted), by username.
     ///
     /// # Errors

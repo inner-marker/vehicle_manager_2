@@ -16,6 +16,8 @@
 //! The archive is built in memory: a vehicle file is its records and its files, tens of
 //! megabytes for most vehicles. A household backup (6e) is streamed instead.
 
+pub mod import;
+
 use std::collections::BTreeSet;
 use std::io::{Cursor, Write};
 

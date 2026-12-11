@@ -218,6 +218,103 @@ pub async fn issue_from<R: Record, W: RecordWriter<R> + Sync>(
     }
 }
 
+/// Many creates applied in **one** transaction (an import, phaseplan-6.md 6d): all are written
+/// or none. Each is a command of its own, stamped with the server's next HLC and `device`, and
+/// applied as [`apply`] applies one, so each record gets its field clocks and change number and
+/// desktops pull them as new changes. Foreign keys are checked when it's committed.
+pub struct Batch<'a> {
+    /// The transaction.
+    transaction: sqlx::Transaction<'static, sqlx::Sqlite>,
+    /// Who the commands are from.
+    device: DeviceId,
+    /// Who made them.
+    actor: Option<Actor>,
+    /// The real clock.
+    clock: &'a (dyn Clock + Sync),
+}
+
+impl<'a> Batch<'a> {
+    /// Starts a batch.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplyError::Rejected`] if the server is unhealthy; [`ApplyError::Storage`] if the
+    /// transaction can't start.
+    pub async fn begin(
+        database: &Database,
+        health: Health,
+        device: DeviceId,
+        actor: Option<Actor>,
+        clock: &'a (dyn Clock + Sync),
+    ) -> Result<Self, ApplyError> {
+        if !health.is_healthy() {
+            return Err(ApplyError::Rejected(Rejection::ServerUnhealthy));
+        }
+        let mut transaction = database.pool().begin_with("BEGIN IMMEDIATE").await?;
+        // Records may name each other both ways (a squawk the event it was found on, that
+        // event's repair the squawk): references are checked when it's committed, and one
+        // pointing nowhere then fails it, writing nothing. SQLite turns this off again at the
+        // transaction's end.
+        sqlx::query("PRAGMA defer_foreign_keys = ON")
+            .execute(&mut *transaction)
+            .await?;
+        Ok(Self {
+            transaction,
+            device,
+            actor,
+            clock,
+        })
+    }
+
+    /// The batch's connection, for reads and bookkeeping inside it.
+    pub fn connection(&mut self) -> &mut SqliteConnection {
+        &mut self.transaction
+    }
+
+    /// Creates record `id` with `values` through `writer`.
+    ///
+    /// # Errors
+    ///
+    /// As [`apply`] (then the batch should be dropped, which rolls it back).
+    pub async fn create<R: Record, W: RecordWriter<R> + Sync>(
+        &mut self,
+        writer: &W,
+        id: domain::id::Id<R>,
+        values: R::Patch,
+    ) -> Result<Outcome, ApplyError> {
+        let last = bookkeeping::server_last_hlc(&mut self.transaction).await?;
+        let hlc = HlcClock::new(self.clock, last).tick()?;
+        bookkeeping::set_server_last_hlc(&mut self.transaction, hlc).await?;
+        let command = Command {
+            id: new_id(self.clock.now()).map_err(ApplyError::NewId)?,
+            stamp: Stamp {
+                hlc,
+                device: self.device,
+            },
+            format_version: COMMAND_FORMAT_VERSION,
+            change: Change::Create { id, values },
+        };
+        apply_in_transaction(
+            &mut self.transaction,
+            writer,
+            &command,
+            self.actor,
+            self.clock,
+        )
+        .await
+    }
+
+    /// Writes everything.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplyError::Storage`] if it can't be committed (then nothing is written).
+    pub async fn commit(self) -> Result<(), ApplyError> {
+        self.transaction.commit().await?;
+        Ok(())
+    }
+}
+
 /// The checks that refuse a command before any database work.
 fn check_acceptable<R: Record>(
     command: &Command<R>,

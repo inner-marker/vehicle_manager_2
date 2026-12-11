@@ -4328,4 +4328,90 @@ define_messages! {
     EXPORT_UNAVAILABLE => "export-unavailable",
     /// The export dialog: the file couldn't be saved.
     EXPORT_SAVE_FAILED => "export-save-failed",
+    /// Navigation: backing up and importing (the household's Admin).
+    NAV_BACKUP => "nav-backup",
+    /// Backup and import: importing a vehicle's file.
+    IMPORT_HEADING => "import-heading",
+    /// Backup and import: what importing does.
+    IMPORT_INTRO => "import-intro",
+    /// Backup and import: choose the file.
+    IMPORT_PICK => "import-pick",
+    /// Backup and import: where the file comes from.
+    IMPORT_PICK_HINT => "import-pick-hint",
+    /// Backup and import: sending and reading the file.
+    IMPORT_UPLOADING => "import-uploading",
+    /// Backup and import: which step. $step (number).
+    IMPORT_STEP => "import-step",
+    /// Backup and import: when and by what the file was made. $when (text); $app (text): its version.
+    IMPORT_MADE => "import-made",
+    /// Backup and import: what the file holds. $records, $issue-count, $files, $people (numbers).
+    IMPORT_HOLDS => "import-holds",
+    /// Backup and import: photos and documents whose files aren't in it. $count (number).
+    IMPORT_LEFT_OUT => "import-left-out",
+    /// Backup and import: the vehicle is already here.
+    IMPORT_ALREADY_HERE => "import-already-here",
+    /// Backup and import: import as a copy.
+    IMPORT_AS_COPY => "import-as-copy",
+    /// Backup and import: what a copy is.
+    IMPORT_AS_COPY_NOTE => "import-as-copy-note",
+    /// Backup and import: the copy's name field.
+    IMPORT_COPY_NAME_LABEL => "import-copy-name-label",
+    /// Backup and import: a copy's suggested name. $name (text): the vehicle's.
+    IMPORT_COPY_NAME => "import-copy-name",
+    /// Backup and import: the next step.
+    IMPORT_NEXT => "import-next",
+    /// Backup and import: the step before.
+    IMPORT_BACK => "import-back",
+    /// Backup and import: step 2's heading.
+    IMPORT_PEOPLE_HEADING => "import-people-heading",
+    /// Backup and import: what step 2 is for.
+    IMPORT_PEOPLE_INTRO => "import-people-intro",
+    /// Backup and import: make a new account for a person.
+    IMPORT_PERSON_NEW => "import-person-new",
+    /// Backup and import: link a person to an account. $name (text); $username (text).
+    IMPORT_PERSON_LINK => "import-person-link",
+    /// Backup and import: what a new account is.
+    IMPORT_PERSON_NEW_NOTE => "import-person-new-note",
+    /// Backup and import: two people linked to one account, or the people don't fit.
+    IMPORT_PEOPLE_PROBLEM => "import-people-problem",
+    /// Backup and import: step 3's heading.
+    IMPORT_GROUP_HEADING => "import-group-heading",
+    /// Backup and import: the group field.
+    IMPORT_GROUP => "import-group",
+    /// Backup and import: the import is all or nothing.
+    IMPORT_ALL_AT_ONCE => "import-all-at-once",
+    /// Backup and import: the import button.
+    IMPORT_ACTION => "import-action",
+    /// Backup and import: while importing.
+    IMPORT_IMPORTING => "import-importing",
+    /// Backup and import: imported.
+    IMPORT_DONE => "import-done",
+    /// Backup and import: the new accounts. $names (text): their usernames.
+    IMPORT_PEOPLE_MADE => "import-people-made",
+    /// Backup and import: import another file.
+    IMPORT_ANOTHER => "import-another",
+    /// Backup and import: open the imported vehicle.
+    IMPORT_OPEN => "import-open",
+    /// Backup and import: not a file this app makes.
+    IMPORT_NOT_AN_ARCHIVE => "import-not-an-archive",
+    /// Backup and import: made by a newer app.
+    IMPORT_NEWER_VERSION => "import-newer-version",
+    /// Backup and import: the file was changed or damaged.
+    IMPORT_DAMAGED => "import-damaged",
+    /// Backup and import: the file holds what an archive never does.
+    IMPORT_UNSAFE => "import-unsafe",
+    /// Backup and import: the file is too big.
+    IMPORT_TOO_LARGE => "import-too-large",
+    /// Backup and import: a backup, not a vehicle file.
+    IMPORT_NOT_A_VEHICLE => "import-not-a-vehicle",
+    /// Backup and import: this file was imported before.
+    IMPORT_ALREADY_IMPORTED => "import-already-imported",
+    /// Backup and import: the upload is gone.
+    IMPORT_UPLOAD_GONE => "import-upload-gone",
+    /// Backup and import: the group is gone.
+    IMPORT_NO_SUCH_GROUP => "import-no-such-group",
+    /// Backup and import: only the household's Admin.
+    IMPORT_NOT_ALLOWED => "import-not-allowed",
+    /// Backup and import: the server couldn't do it.
+    IMPORT_UNAVAILABLE => "import-unavailable",
 }

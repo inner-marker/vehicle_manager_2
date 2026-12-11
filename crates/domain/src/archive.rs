@@ -20,6 +20,7 @@
 //! (none of them has a place in [`ArchiveData`]).
 
 mod check;
+pub mod import;
 mod options;
 
 #[cfg(test)]

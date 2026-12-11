@@ -1,5 +1,7 @@
 //! Exporting a vehicle (phaseplan-6.md 6c, decision #093): who may, what the `.zip` holds, what
-//! each option leaves out, and the files a desktop doesn't have listed as left out.
+//! each option leaves out, and the files a desktop doesn't have listed as left out. Importing one
+//! (6d): onto another server, as a copy, people linked and made, and every unsafe or damaged file
+//! refused with nothing written.
 
 mod common;
 
@@ -8,17 +10,22 @@ mod common;
 mod archive {
     use std::io::Read;
 
+    use axum::body::Body;
+
     use crate::common::{NOW, setup};
     use domain::access::{ActiveMode, AssetAction, GrantTarget, Permissions, available_modes};
+    use domain::api::{ArchiveSummary, ImportOutcome, ImportProblem};
     use domain::api::{
         AssetsOutcome, AttachmentInput, EventsOutcome, UploadOutcome, UploadPurpose,
     };
     use domain::api::{RolesOutcome, UserAdminOutcome};
+    use domain::archive::import::{ImportChoices, PersonChoice};
     use domain::archive::{
         ArchiveData, ArchiveKind, DATA_FILE, ExportOptions, MANIFEST_FILE, Manifest, read_data,
         read_manifest,
     };
     use domain::asset::AssetId;
+    use domain::asset::AssetName;
     use domain::asset_form::AssetForm;
     use domain::attachment::{AttachmentOwner, Content, FileName, PhotoMetadata, PhotoSize};
     use domain::custom_role::CustomRole;
@@ -30,7 +37,9 @@ mod archive {
     use domain::notes::Notes;
     use domain::preferences::CurrencyCode;
     use domain::test_support::{ManualClock, test_id};
+    use domain::user::Username;
     use image::{ImageBuffer, Rgb};
+    use server::archive::import::{import_vehicle, receive};
     use server::archive::{ExportOutcome, ExportedArchive, export_vehicle};
     use server::assets::{AssetsContext, add as add_vehicle, view as vehicle_page};
     use server::attachments::{UploadContext, upload};
@@ -457,5 +466,381 @@ mod archive {
         );
         // The records are all there; only the files are missing.
         assert_eq!(data.vehicles[0].attachments.len(), 1);
+    }
+
+    // Importing (phaseplan-6.md 6d).
+
+    fn office<'a>(
+        database: &'a Database,
+        admin: &'a SignedIn,
+        clock: &'a ManualClock,
+    ) -> AdminContext<'a> {
+        AdminContext {
+            database,
+            admin,
+            health: Health::Healthy,
+            clock,
+        }
+    }
+
+    /// The truck's file, from a server of its own.
+    async fn truck_file() -> Vec<u8> {
+        let (temp, database, jordan, sam) = setup().await;
+        let store = FileStore::open(temp.path()).unwrap();
+        let clock = ManualClock::new(NOW);
+        let truck = truck(&database, &store, &jordan, &sam, &clock).await;
+        let admin = in_mode(&jordan, ActiveMode::Admin);
+        exported(
+            export(
+                &database,
+                &Files::Folder(store),
+                &admin,
+                truck,
+                ExportOptions::VEHICLE,
+            )
+            .await,
+        )
+        .bytes
+    }
+
+    /// Another server: Jordan (its Admin, in Admin mode) and Sam, and its default group.
+    async fn other_server() -> (tempfile::TempDir, Database, FileStore, SignedIn) {
+        let (temp, database, jordan, _) = setup().await;
+        let store = FileStore::open(temp.path()).unwrap();
+        let clock = ManualClock::new(NOW);
+        ensure_default_group(&database, test_id(901), Health::Healthy, &clock)
+            .await
+            .unwrap();
+        (temp, database, store, in_mode(&jordan, ActiveMode::Admin))
+    }
+
+    async fn upload_file(
+        database: &Database,
+        store: &FileStore,
+        admin: &SignedIn,
+        bytes: Vec<u8>,
+    ) -> ImportOutcome {
+        let clock = ManualClock::new(NOW);
+        receive(&office(database, admin, &clock), store, Body::from(bytes)).await
+    }
+
+    fn ready(outcome: ImportOutcome) -> ArchiveSummary {
+        let ImportOutcome::Ready { summary } = outcome else {
+            panic!("expected a summary, got {outcome:?}");
+        };
+        *summary
+    }
+
+    /// Each person as suggested, into the first group.
+    fn suggested(summary: &ArchiveSummary, as_copy: Option<&str>) -> ImportChoices {
+        ImportChoices {
+            as_copy: as_copy.map(|name| AssetName::parse(name).unwrap()),
+            people: summary
+                .people
+                .iter()
+                .map(|person| (person.person.id, person.suggestion))
+                .collect(),
+            group: summary.groups[0].0,
+        }
+    }
+
+    async fn import(
+        database: &Database,
+        store: &FileStore,
+        admin: &SignedIn,
+        summary: &ArchiveSummary,
+        choices: ImportChoices,
+    ) -> ImportOutcome {
+        let clock = ManualClock::new(NOW);
+        import_vehicle(
+            &office(database, admin, &clock),
+            store,
+            &summary.upload,
+            choices,
+        )
+        .await
+    }
+
+    /// The `.zip`'s entries again, changed by `change`.
+    fn rezip(bytes: &[u8], change: impl Fn(&str, Vec<u8>) -> Option<(String, Vec<u8>)>) -> Vec<u8> {
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for index in 0..zip.len() {
+            let mut entry = zip.by_index(index).unwrap();
+            let name = entry.name().unwrap().into_owned();
+            let mut contents = Vec::new();
+            entry.read_to_end(&mut contents).unwrap();
+            if let Some((name, contents)) = change(&name, contents) {
+                out.start_file(name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                std::io::Write::write_all(&mut out, &contents).unwrap();
+            }
+        }
+        out.finish().unwrap().into_inner()
+    }
+
+    #[tokio::test]
+    async fn a_vehicle_moves_to_another_server_with_its_records_files_and_people() {
+        let file = truck_file().await;
+        let (temp, database, store, admin) = other_server().await;
+
+        let summary = ready(upload_file(&database, &store, &admin, file.clone()).await);
+        let in_file = summary.vehicle.clone().unwrap();
+        assert_eq!(in_file.asset.name.as_str(), "Test truck");
+        assert_eq!((in_file.events, in_file.attachments), (1, 1));
+        assert!(!summary.already_here);
+        assert_eq!(summary.imported_before, None);
+        // Jordan and Sam are here with the same IDs (one household's people): linked.
+        assert!(summary.people.iter().all(|person| person.suggestion
+            == PersonChoice::Link {
+                user: person.person.id
+            }));
+
+        let outcome = import(
+            &database,
+            &store,
+            &admin,
+            &summary,
+            suggested(&summary, None),
+        )
+        .await;
+        let ImportOutcome::Imported {
+            asset,
+            people_made,
+            left_out,
+        } = outcome
+        else {
+            panic!("not imported: {outcome:?}");
+        };
+        assert!(people_made.is_empty());
+        assert_eq!(left_out, 0);
+        let vehicle = database.asset(asset).await.unwrap().unwrap();
+        assert_eq!(vehicle.group, summary.groups[0].0);
+        assert_eq!(database.events_of(asset).await.unwrap().len(), 1);
+        let attachments = database.attachments_of(asset).await.unwrap();
+        assert_eq!(attachments.len(), 1);
+        assert!(
+            database
+                .is_stored(&attachments[0].1.file.hash)
+                .await
+                .unwrap()
+        );
+        assert_eq!(vehicle.main_photo, in_file.asset.main_photo);
+        assert_eq!(database.import_count().await.unwrap(), 1);
+        let left: Vec<_> = std::fs::read_dir(temp.path().join("imports"))
+            .unwrap()
+            .collect();
+        assert!(left.is_empty(), "the upload is removed");
+
+        // The same file again: refused.
+        let again = ready(upload_file(&database, &store, &admin, file).await);
+        assert!(again.already_here);
+        assert!(again.imported_before.is_some());
+        assert_eq!(
+            import(&database, &store, &admin, &again, suggested(&again, None)).await,
+            ImportOutcome::Refused {
+                problem: ImportProblem::AlreadyImported
+            }
+        );
+    }
+
+    /// A server with the truck, its Admin (in Admin mode), Sam, the truck, and the truck's file.
+    async fn server_with_its_truck() -> (
+        tempfile::TempDir,
+        Database,
+        FileStore,
+        SignedIn,
+        SignedIn,
+        AssetId,
+        Vec<u8>,
+    ) {
+        let (temp, database, jordan, sam) = setup().await;
+        let store = FileStore::open(temp.path()).unwrap();
+        let clock = ManualClock::new(NOW);
+        let truck = truck(&database, &store, &jordan, &sam, &clock).await;
+        let admin = in_mode(&jordan, ActiveMode::Admin);
+        let file = exported(
+            export(
+                &database,
+                &Files::Folder(store.clone()),
+                &admin,
+                truck,
+                ExportOptions::VEHICLE,
+            )
+            .await,
+        )
+        .bytes;
+        (temp, database, store, admin, sam, truck, file)
+    }
+
+    #[tokio::test]
+    async fn a_vehicle_already_here_is_imported_as_a_copy_with_new_people() {
+        let (_temp, database, store, admin, sam, truck, file) = server_with_its_truck().await;
+
+        let summary = ready(upload_file(&database, &store, &admin, file.clone()).await);
+        assert!(summary.already_here);
+        assert_eq!(
+            import(
+                &database,
+                &store,
+                &admin,
+                &summary,
+                suggested(&summary, None)
+            )
+            .await,
+            ImportOutcome::Refused {
+                problem: ImportProblem::AlreadyHere
+            }
+        );
+
+        // As a copy, with Sam as a new account (Sam's username is taken here).
+        let mut choices = suggested(&summary, Some("Test truck (imported)"));
+        for (person, choice) in &mut choices.people {
+            if *person == sam.user {
+                *choice = PersonChoice::New;
+            }
+        }
+        let outcome = import(&database, &store, &admin, &summary, choices).await;
+        let ImportOutcome::Imported {
+            asset: copy,
+            people_made,
+            ..
+        } = outcome
+        else {
+            panic!("not imported: {outcome:?}");
+        };
+        assert_ne!(copy, truck);
+        assert_eq!(people_made, vec![Username::parse("sam2").unwrap()]);
+        assert_eq!(
+            database.asset(copy).await.unwrap().unwrap().name.as_str(),
+            "Test truck (imported)"
+        );
+        let events = database.events_of(copy).await.unwrap();
+        assert_eq!(events.len(), 1);
+        assert_ne!(events[0].0, database.events_of(truck).await.unwrap()[0].0);
+        let new_sam = database
+            .user_by_username(&Username::parse("sam2").unwrap())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(new_sam.user.must_change_password);
+        assert!(
+            database.grants_for(new_sam.id).await.unwrap().is_empty(),
+            "no role yet"
+        );
+        assert_eq!(
+            events[0].1.logged_by, new_sam.id,
+            "Sam's fuel-up is the new Sam's"
+        );
+        assert_eq!(database.assets().await.unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_copy_of_the_same_file_may_be_made_again() {
+        let (_temp, database, store, admin, _, _, file) = server_with_its_truck().await;
+        for (name, count) in [("Test truck 2", 2), ("Test truck 3", 3)] {
+            let summary = ready(upload_file(&database, &store, &admin, file.clone()).await);
+            let outcome = import(
+                &database,
+                &store,
+                &admin,
+                &summary,
+                suggested(&summary, Some(name)),
+            )
+            .await;
+            assert!(
+                matches!(outcome, ImportOutcome::Imported { .. }),
+                "{outcome:?}"
+            );
+            assert_eq!(database.assets().await.unwrap().len(), count);
+        }
+    }
+
+    #[tokio::test]
+    async fn only_the_household_admin_in_admin_mode_imports() {
+        let file = truck_file().await;
+        let (_temp, database, store, admin) = other_server().await;
+        let jordan = in_mode(&admin, ActiveMode::Maintainer);
+        let (_, _, _, sam) = setup().await;
+        for person in [&jordan, &in_mode(&sam, ActiveMode::Admin)] {
+            assert_eq!(
+                upload_file(&database, &store, person, file.clone()).await,
+                ImportOutcome::NotAllowed
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn unsafe_or_damaged_files_are_refused_and_nothing_is_written() {
+        let file = truck_file().await;
+        let (_temp, database, store, admin) = other_server().await;
+        let refused = |problem| ImportOutcome::Refused { problem };
+
+        let outside = rezip(&file, |name, contents| {
+            Some((
+                if name == DATA_FILE {
+                    "../data.json".into()
+                } else {
+                    name.into()
+                },
+                contents,
+            ))
+        });
+        let damaged = rezip(&file, |name, mut contents| {
+            if name == DATA_FILE {
+                let at = contents.iter().position(|byte| *byte == b'T').unwrap();
+                contents[at] = b'X';
+            }
+            Some((name.into(), contents))
+        });
+        let newer = rezip(&file, |name, contents| {
+            if name == MANIFEST_FILE {
+                let mut manifest: serde_json::Value = serde_json::from_slice(&contents).unwrap();
+                manifest["version"] = 99.into();
+                return Some((name.into(), serde_json::to_vec(&manifest).unwrap()));
+            }
+            Some((name.into(), contents))
+        });
+        let extra = rezip(&file, |name, contents| Some((name.into(), contents)));
+        let extra = rezip(&extra, |name, contents| {
+            if name == MANIFEST_FILE {
+                return Some(("notes.txt".into(), contents));
+            }
+            Some((name.into(), contents))
+        });
+        for (bytes, problem) in [
+            (outside, ImportProblem::Unsafe),
+            (damaged, ImportProblem::Damaged),
+            (newer, ImportProblem::NewerVersion),
+            (extra, ImportProblem::Unsafe),
+            (b"not a zip at all".to_vec(), ImportProblem::NotAnArchive),
+        ] {
+            assert_eq!(
+                upload_file(&database, &store, &admin, bytes).await,
+                refused(problem)
+            );
+        }
+
+        // A file whose contents don't match its name: read, but refused when it's imported.
+        let swapped = rezip(&file, |name, contents| {
+            if name.starts_with("files/") {
+                return Some((name.into(), b"something else".to_vec()));
+            }
+            Some((name.into(), contents))
+        });
+        let summary = ready(upload_file(&database, &store, &admin, swapped).await);
+        assert_eq!(
+            import(
+                &database,
+                &store,
+                &admin,
+                &summary,
+                suggested(&summary, None)
+            )
+            .await,
+            refused(ImportProblem::Unsafe)
+        );
+        assert!(database.assets().await.unwrap().is_empty());
+        assert_eq!(database.import_count().await.unwrap(), 0);
     }
 }

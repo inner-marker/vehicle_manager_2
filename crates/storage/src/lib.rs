@@ -7,6 +7,7 @@
 //!
 //! Native only: the web (WASM) build must never depend on this crate.
 
+pub mod archive_imports;
 pub mod assets;
 pub mod attachments;
 pub mod commands;

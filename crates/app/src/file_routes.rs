@@ -1,5 +1,5 @@
 //! Uploading and downloading photos and PDFs (milestone 8; decisions #036, #037, #065), and
-//! downloading a vehicle's file (phaseplan-6.md 6c, #093).
+//! downloading a vehicle's file and uploading one to import (phaseplan-6.md 6c and 6d, #093).
 //!
 //! Plain routes, not server functions: an upload's body is the file itself (up to a 50 MB PDF,
 //! so only this route's limit is raised), and a download's answer is the file. Both are under
@@ -13,7 +13,8 @@ use dioxus::prelude::dioxus_server::axum::http::{HeaderValue, StatusCode, header
 use dioxus::prelude::dioxus_server::axum::response::{IntoResponse, Response};
 use dioxus::prelude::dioxus_server::axum::routing::{get, post};
 use domain::api::{
-    AttachmentPart, AttachmentsOutcome, ExportRequest, UPLOAD_PATH, UploadOutcome, UploadPurpose,
+    ARCHIVE_UPLOAD_PATH, AttachmentPart, AttachmentsOutcome, ExportRequest, ImportOutcome,
+    UPLOAD_PATH, UploadOutcome, UploadPurpose,
 };
 use domain::asset::AssetId;
 use domain::attachment::{AttachmentId, PDF_MAX_BYTES};
@@ -36,6 +37,7 @@ where
         .route(UPLOAD_PATH, post(upload))
         .route("/api/v1/attachments/{id}/{part}", get(download))
         .route("/api/v1/export/vehicle/{id}", get(export_vehicle))
+        .route(ARCHIVE_UPLOAD_PATH, post(upload_archive))
 }
 
 /// An answer as JSON.
@@ -219,6 +221,26 @@ async fn export_vehicle(Path(id): Path<String>, request: Request) -> Response {
             StatusCode::SERVICE_UNAVAILABLE.into_response()
         }
     }
+}
+
+/// `POST /api/v1/archive/upload`: a `.zip` to import, its body streamed to the server's
+/// imports folder (`server::archive::import`). Answers an [`ImportOutcome`] as JSON.
+async fn upload_archive(request: Request) -> Response {
+    let user = request.extensions().get::<SignedIn>().cloned();
+    let (Some(database), Some(store), Some(user)) = (
+        server::startup::database(),
+        server::startup::file_store(),
+        user,
+    ) else {
+        return json(&ImportOutcome::Unavailable);
+    };
+    let context = server::user_admin::AdminContext {
+        database,
+        admin: &user,
+        health: server::health::current(),
+        clock: &SystemClock,
+    };
+    json(&server::archive::import::receive(&context, store, request.into_body()).await)
 }
 
 #[cfg(test)]

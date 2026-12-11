@@ -910,6 +910,39 @@ pub(crate) async fn export_vehicle(
     crate::files::export_vehicle(asset, &request).await
 }
 
+/// Sends a vehicle file to import (phaseplan-6.md 6d): the server's only (the import writes
+/// there).
+///
+/// # Errors
+///
+/// What went wrong reaching the server.
+pub(crate) async fn upload_archive(bytes: Vec<u8>) -> Result<domain::api::ImportOutcome, String> {
+    crate::files::upload_archive(bytes).await
+}
+
+/// Imports an uploaded vehicle file (`api::import_vehicle`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn import_vehicle(
+    upload: domain::api::UploadToken,
+    choices: domain::archive::import::ImportChoices,
+) -> ServerFnResult<domain::api::ImportOutcome> {
+    api::import_vehicle(upload, choices).await
+}
+
+/// Cancels an uploaded vehicle file (`api::cancel_import`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn cancel_import(
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::ImportOutcome> {
+    api::cancel_import(upload).await
+}
+
 /// What comes due on one vehicle (`api::vehicle_due`), in the device's zone.
 ///
 /// # Errors

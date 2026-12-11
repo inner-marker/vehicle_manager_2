@@ -2604,3 +2604,66 @@ export-not-allowed = You can't export this vehicle in this mode.
 export-not-found = This vehicle isn't there any more.
 export-unavailable = The file couldn't be made right now. Try again in a moment.
 export-save-failed = The file was made but couldn't be saved. Try again, or pick another folder.
+
+# Backup and import: importing a vehicle (phaseplan-6.md 6d, #093).
+nav-backup = Backup and import
+import-heading = Import a vehicle
+import-intro = Bring in a vehicle exported from this app, here or on another server, with its records, photos, and documents.
+import-pick = Choose a vehicle file (.zip)…
+import-pick-hint = From the vehicle page's Export menu.
+import-uploading = Reading the file…
+import-step = Step { $step } of 3
+import-made = Exported { $when } by version { $app }.
+# $records, $issue-count, $files, $people (numbers).
+import-holds = { $records ->
+        [one] 1 record
+       *[other] { $records } records
+    }, { $issue-count ->
+        [one] 1 { $squawk }
+       *[other] { $issue-count } { $squawks }
+    }, { $files ->
+        [one] 1 photo or document
+       *[other] { $files } photos and documents
+    }, and { $people ->
+        [one] 1 person
+       *[other] { $people } people
+    }.
+# $count (number).
+import-left-out =
+    { $count ->
+        [one] 1 photo or document isn't in the file, so it's left out.
+       *[other] { $count } photos and documents aren't in the file, so they're left out.
+    }
+import-already-here = This vehicle is already on this server, so it can only be imported as a copy.
+import-as-copy = Import as a copy
+import-as-copy-note = A copy is a separate vehicle: every record in it is new, and changing one doesn't change the other.
+import-copy-name-label = The copy's name
+import-copy-name = { $name } (imported)
+import-next = Next
+import-back = Back
+import-people-heading = People
+import-people-intro = The file's records name these people. Choose who each is on this server.
+import-person-new = A new account
+import-person-link = { $name } (@{ $username })
+import-person-new-note = A new account has no password and no role: it can't sign in until you give it both in Users.
+import-people-problem = Each account can be chosen for one person only.
+import-group-heading = Group
+import-group = Put it in
+import-all-at-once = Everything is imported at once: if anything can't be, nothing is.
+import-action = Import
+import-importing = Importing…
+import-done = Imported.
+import-people-made = New accounts: { $names }. Give them a password and a role in Users.
+import-another = Import another
+import-open = Open the vehicle
+import-not-an-archive = This isn't a vehicle file from this app.
+import-newer-version = This file was made by a newer version of the app. Update this server to import it.
+import-damaged = This file was changed or damaged, so it can't be imported.
+import-unsafe = This file holds something a vehicle file never does, so it wasn't imported. Nothing was changed.
+import-too-large = This file is too big to import (the most is 10 GB).
+import-not-a-vehicle = This is a backup of a whole household, not a vehicle file.
+import-already-imported = This file was already imported here. Import it as a copy instead.
+import-upload-gone = The file isn't on the server any more. Choose it again.
+import-no-such-group = That group isn't here any more. Choose another.
+import-not-allowed = Switch to Admin mode to import.
+import-unavailable = The server couldn't do this right now. Try again in a moment.

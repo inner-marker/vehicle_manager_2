@@ -1739,6 +1739,13 @@ body:has(.dialog-scrim) {
     gap: 8px;
 }
 
+/* Backup and import (#093): one column of steps. */
+.backup-section {
+    display: grid;
+    gap: 12px;
+    max-width: 40rem;
+}
+
 /* The page's actions (⬇ Export ▾, #093). */
 .vehicle-actions {
     display: flex;

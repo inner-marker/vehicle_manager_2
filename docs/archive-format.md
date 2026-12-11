@@ -79,6 +79,20 @@ The format is versioned on its own, apart from the database schema and the sync 
 - **An older version** is upcast before it's read: each version after the first has an upcaster that turns the version before's `data.json` into its own, applied one at a time (`UPCASTERS` in the code).
 - **The format is frozen by its sample:** a test writes the sample records and compares them with `crates/domain/fixtures/archive-v1.json`, and another reads that file. Any change to how a record is written fails the first test. Then the version goes up, an upcaster is added, the old sample stays (it must still read, through the upcaster), and a new sample is written.
 
+## Importing
+
+An uploaded `.zip` is untrusted. The server (`server::archive::import`) refuses the whole file, with nothing written, when:
+
+- **an entry isn't one an archive holds:** only `manifest.json`, `data.json`, and `files/<64 lowercase hex>.<jpg|png|heic|pdf|bin>`; no folders, links, encrypted entries, or paths elsewhere;
+- **it's too big,** by what its entries say, before anything is unpacked: 1 MB for the manifest, 1 GB for the data or any one file, 10 GB in all, 500,000 entries (`Limits::ARCHIVE`);
+- **an entry holds more than it says** (each is read no further than its stated size, plus one byte);
+- **a file's contents don't match the hash it's named by;**
+- the manifest is a newer version, or the data doesn't match its hash, or a record points at something the file doesn't hold.
+
+A vehicle file is imported as it is (its IDs kept) or **as a copy** (every vehicle record gets a new ID, with every reference to it changed). Each person in it is linked to an account on the server or made as a new account with no password and no role. The vehicle goes in a group chosen on the server; a vehicle type, a parent, or a towed vehicle the server doesn't have is dropped; a photo or document whose file is neither in the `.zip` nor on the server is left out. Reference documents and their files already on the server are kept as they are.
+
+Everything is written in one transaction, as new changes, so the server's desktops pull it like any other. Each import is listed in `archive_imports`; importing the same file as it is a second time is refused, and a copy may be made again.
+
 ## History
 
 | Version | App | Change |

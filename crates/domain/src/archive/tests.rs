@@ -539,3 +539,257 @@ fn a_file_name_is_the_vehicle_and_the_date() {
         format!("{} 2026-12-10.zip", "x".repeat(60))
     );
 }
+
+/// Importing a vehicle file (phaseplan-6.md 6d): entry names, people, and the records as
+/// they'll be written.
+mod importing {
+    use super::*;
+    use crate::archive::import::{
+        ChoiceProblem, Entry, Here, ImportChoices, PersonChoice, Planned, entry, free_username,
+        plan, suggest,
+    };
+
+    const HERE_GROUP: u32 = 300;
+    const JORDAN_HERE: u32 = 400;
+
+    fn hash() -> String {
+        "ab".repeat(32)
+    }
+
+    fn here() -> Here {
+        Here {
+            users: vec![
+                (test_id(JORDAN), Username::parse("jordan").unwrap()),
+                (test_id(JORDAN_HERE), Username::parse("pat").unwrap()),
+            ],
+            taken: vec![],
+            groups: BTreeSet::from([test_id(HERE_GROUP)]),
+            vehicle_types: BTreeSet::new(),
+            vehicles: BTreeSet::new(),
+        }
+    }
+
+    fn choices(as_copy: bool) -> ImportChoices {
+        ImportChoices {
+            as_copy: as_copy.then(|| AssetName::parse("Test truck (imported)").unwrap()),
+            people: vec![
+                (
+                    test_id(JORDAN),
+                    PersonChoice::Link {
+                        user: test_id(JORDAN),
+                    },
+                ),
+                (test_id(SAM), PersonChoice::New),
+            ],
+            group: test_id(HERE_GROUP),
+        }
+    }
+
+    /// New IDs from 1000 up.
+    fn fresh() -> impl FnMut() -> Option<String> {
+        let mut next = 1000;
+        move || {
+            next += 1;
+            Some(test_id::<crate::id::Device>(next).to_string())
+        }
+    }
+
+    fn planned(
+        data: &ArchiveData,
+        choices: &ImportChoices,
+        here: &Here,
+    ) -> Result<Planned, ChoiceProblem> {
+        plan(data, choices, here, &mut fresh(), &|_| true)
+    }
+
+    #[test]
+    fn only_the_manifest_the_data_and_files_named_by_their_hash_are_entries() {
+        assert_eq!(entry("manifest.json"), Some(Entry::Manifest));
+        assert_eq!(entry("data.json"), Some(Entry::Data));
+        assert_eq!(
+            entry(&format!("files/{}.jpg", hash())),
+            Some(Entry::File(FileHash::parse(&hash()).unwrap()))
+        );
+        for name in [
+            "../manifest.json".to_owned(),
+            "/data.json".to_owned(),
+            "files/".to_owned(),
+            "other.json".to_owned(),
+            format!("files/{}.exe", hash()),
+            format!("files/{}.jpg", hash().to_uppercase()),
+            format!("files/sub/{}.jpg", hash()),
+            format!("files/../{}.jpg", hash()),
+            format!("files/{}", hash()),
+            "files/abc.jpg".to_owned(),
+        ] {
+            assert_eq!(entry(&name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn people_are_suggested_by_id_then_username() {
+        let here = here();
+        assert_eq!(
+            suggest(&person(JORDAN, "jordan", "Jordan"), &here),
+            PersonChoice::Link {
+                user: test_id(JORDAN)
+            }
+        );
+        assert_eq!(
+            suggest(&person(SAM, "pat", "Pat"), &here),
+            PersonChoice::Link {
+                user: test_id(JORDAN_HERE)
+            },
+            "the same username"
+        );
+        assert_eq!(
+            suggest(&person(SAM, "sam", "Sam"), &here),
+            PersonChoice::New
+        );
+    }
+
+    #[test]
+    fn a_taken_username_gets_the_first_free_number() {
+        let name = |text: &str| Username::parse(text).unwrap();
+        let taken = BTreeSet::from([name("sam"), name("sam2")]);
+        assert_eq!(free_username(&name("alex"), &taken), name("alex"));
+        assert_eq!(free_username(&name("sam"), &taken), name("sam3"));
+        let long = name(&"a".repeat(32));
+        let shortened = free_username(&long, &BTreeSet::from([long.clone()]));
+        assert_eq!(shortened, name(&format!("{}2", "a".repeat(31))));
+    }
+
+    #[test]
+    fn as_it_is_the_ids_stay_and_the_group_and_people_are_the_chosen_ones() {
+        let data = vehicle_file();
+        let planned = planned(&data, &choices(false), &here()).unwrap();
+        let vehicle = &planned.data.vehicles[0];
+        assert_eq!(vehicle.id, test_id(TRUCK));
+        assert_eq!(vehicle.asset.group, test_id(HERE_GROUP));
+        assert_eq!(vehicle.asset.name.as_str(), "Test truck");
+        assert_eq!(vehicle.events[0].0, test_id(FUEL_UP));
+        // Sam isn't here: made with their own ID and username, signed out.
+        assert_eq!(planned.new_people.len(), 1);
+        let (id, sam) = &planned.new_people[0];
+        assert_eq!(*id, test_id(SAM));
+        assert_eq!(sam.username.as_str(), "sam");
+        assert!(sam.must_change_password && !sam.disabled);
+        assert_eq!(planned.left_out, 0);
+    }
+
+    #[test]
+    fn as_a_copy_every_record_is_new_and_still_points_at_its_own() {
+        let data = vehicle_file();
+        let mut here = here();
+        // Sam's ID is someone else's here: the new account gets a new one.
+        here.users
+            .push((test_id(SAM), Username::parse("sam").unwrap()));
+        let mut choices = choices(true);
+        choices.people[1] = (test_id(SAM), PersonChoice::New);
+        let planned = planned(&data, &choices, &here).unwrap();
+        let vehicle = &planned.data.vehicles[0];
+        assert_ne!(vehicle.id, test_id(TRUCK));
+        assert_eq!(vehicle.asset.name.as_str(), "Test truck (imported)");
+        let (meter, odometer) = &vehicle.meters[0];
+        assert_ne!(*meter, test_id(ODOMETER));
+        assert_eq!(odometer.asset, vehicle.id);
+        let (_, fuel_up) = &vehicle.events[0];
+        assert_eq!(fuel_up.asset, vehicle.id);
+        assert_eq!(fuel_up.readings[0].meter, *meter);
+        assert_eq!(vehicle.asset.main_photo, Some(vehicle.attachments[0].0));
+        let (sam, made) = &planned.new_people[0];
+        assert_ne!(*sam, test_id(SAM));
+        assert_eq!(made.username.as_str(), "sam2");
+        assert_eq!(
+            vehicle.squawks[0].1.opened_by, *sam,
+            "Sam's squawk is the new Sam's"
+        );
+        assert_eq!(vehicle.events[0].1.logged_by, test_id(JORDAN));
+        // No old vehicle ID is left anywhere.
+        let json = serde_json::to_string(&planned.data).unwrap();
+        for old in [
+            test_id::<crate::id::Device>(TRUCK),
+            test_id(ODOMETER),
+            test_id(FUEL_UP),
+            test_id(SQUAWK),
+            test_id(PHOTO),
+        ] {
+            assert!(!json.contains(&old.to_string()), "{old} is left");
+        }
+        check::references(ArchiveKind::Vehicle, &planned.data).unwrap();
+    }
+
+    #[test]
+    fn choices_that_dont_fit_are_refused() {
+        let data = vehicle_file();
+        let mut missing = choices(false);
+        missing.people.pop();
+        assert_eq!(
+            planned(&data, &missing, &here()),
+            Err(ChoiceProblem::PeopleNotChosen)
+        );
+        let mut stranger = choices(false);
+        stranger.people[1] = (test_id(SAM), PersonChoice::Link { user: test_id(999) });
+        assert_eq!(
+            planned(&data, &stranger, &here()),
+            Err(ChoiceProblem::NoSuchAccount)
+        );
+        let mut twice = choices(false);
+        twice.people[1] = (
+            test_id(SAM),
+            PersonChoice::Link {
+                user: test_id(JORDAN),
+            },
+        );
+        assert_eq!(
+            planned(&data, &twice, &here()),
+            Err(ChoiceProblem::LinkedTwice)
+        );
+        let mut elsewhere = choices(false);
+        elsewhere.group = test_id(GROUP);
+        assert_eq!(
+            planned(&data, &elsewhere, &here()),
+            Err(ChoiceProblem::NoSuchGroup)
+        );
+        assert_eq!(
+            plan(&data, &choices(true), &here(), &mut || None, &|_| true),
+            Err(ChoiceProblem::NoNewId)
+        );
+    }
+
+    #[test]
+    fn a_photo_whose_file_didnt_come_is_left_out() {
+        let data = vehicle_file();
+        let planned = plan(&data, &choices(false), &here(), &mut fresh(), &|_| false).unwrap();
+        let vehicle = &planned.data.vehicles[0];
+        assert!(vehicle.attachments.is_empty());
+        assert_eq!(vehicle.asset.main_photo, None);
+        assert_eq!(planned.left_out, 1);
+    }
+
+    #[test]
+    fn a_type_parent_or_towed_vehicle_not_here_is_dropped() {
+        let mut data = vehicle_file();
+        let trailer = test_id::<Asset>(500);
+        let gone = test_id::<Asset>(501);
+        data.vehicles[0].asset.vehicle_type = Some(test_id(600));
+        data.vehicles[0].asset.parent = Some(gone);
+        if let Some(fuel) = &mut data.vehicles[0].events[0].1.fuel {
+            fuel.towed = vec![trailer, gone];
+        }
+        let mut here = here();
+        here.vehicles.insert(trailer);
+        let planned = planned(&data, &choices(false), &here).unwrap();
+        let vehicle = &planned.data.vehicles[0];
+        assert_eq!(vehicle.asset.vehicle_type, None);
+        assert_eq!(vehicle.asset.parent, None);
+        assert_eq!(
+            vehicle.events[0]
+                .1
+                .fuel
+                .as_ref()
+                .map(|fuel| fuel.towed.clone()),
+            Some(vec![trailer])
+        );
+    }
+}

@@ -7,10 +7,12 @@
 //!   [`BODY_LIMIT`], and its body is read here in full first: Dioxus's server functions
 //!   panic on a body they can't read (dioxus-fullstack 0.7.10), so they're only given whole
 //!   ones. An upload of a photo or PDF gets [`UPLOAD_BODY_LIMIT`] and is passed on as it
-//!   arrives, cut off at the limit (its handler answers a body it can't read).
+//!   arrives, cut off at the limit (its handler answers a body it can't read); an archive to
+//!   import, [`ARCHIVE_BODY_LIMIT`] (phaseplan-6.md 6d), the same way.
 //! - **Time:** a request that hasn't been answered in time gets **408**. Uploads and
 //!   downloads get [`FILE_TIME_LIMIT`] (a 50 MB PDF over a phone connection); everything else
-//!   [`TIME_LIMIT`]. Receiving the request and waiting for the answer are timed, not sending
+//!   [`TIME_LIMIT`]. An archive's upload gets [`ARCHIVE_TIME_LIMIT`], and its export the file
+//!   time. Receiving the request and waiting for the answer are timed, not sending
 //!   the answer's body.
 
 use std::time::Duration;
@@ -22,7 +24,7 @@ use axum::http::StatusCode;
 use axum::http::header::CONTENT_LENGTH;
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use domain::api::{DOWNLOAD_PATH_PREFIX, UPLOAD_PATH};
+use domain::api::{ARCHIVE_UPLOAD_PATH, DOWNLOAD_PATH_PREFIX, EXPORT_PATH_PREFIX, UPLOAD_PATH};
 use domain::log_area;
 
 /// The most a request body may be, except uploads: 2 MB.
@@ -30,6 +32,12 @@ pub const BODY_LIMIT: usize = 2 * 1024 * 1024;
 
 /// The most an upload's body may be: a PDF at its limit (50 MB), with room to spare.
 pub const UPLOAD_BODY_LIMIT: usize = 51 * 1024 * 1024;
+
+/// The most an archive's upload may be: a household's backup, files and all (#093).
+pub const ARCHIVE_BODY_LIMIT: usize = 10 * 1024 * 1024 * 1024;
+
+/// How long an archive's upload may take: 10 GB over a slow link.
+pub const ARCHIVE_TIME_LIMIT: Duration = Duration::from_hours(3);
 
 /// How long a request may take to be answered, except uploads and downloads.
 pub const TIME_LIMIT: Duration = Duration::from_mins(1);
@@ -48,6 +56,10 @@ pub struct Limits {
     pub time: Duration,
     /// Time for uploads and downloads.
     pub file_time: Duration,
+    /// Body size for an archive's upload.
+    pub archive_body: usize,
+    /// Time for an archive's upload.
+    pub archive_time: Duration,
 }
 
 impl Limits {
@@ -57,6 +69,8 @@ impl Limits {
         upload_body: UPLOAD_BODY_LIMIT,
         time: TIME_LIMIT,
         file_time: FILE_TIME_LIMIT,
+        archive_body: ARCHIVE_BODY_LIMIT,
+        archive_time: ARCHIVE_TIME_LIMIT,
     };
 
     /// The body size and time limits for a request to `path`, and whether its body is passed
@@ -64,7 +78,9 @@ impl Limits {
     fn for_path(self, path: &str) -> (usize, Duration, bool) {
         if path == UPLOAD_PATH {
             (self.upload_body, self.file_time, true)
-        } else if path.starts_with(DOWNLOAD_PATH_PREFIX) {
+        } else if path == ARCHIVE_UPLOAD_PATH {
+            (self.archive_body, self.archive_time, true)
+        } else if path.starts_with(DOWNLOAD_PATH_PREFIX) || path.starts_with(EXPORT_PATH_PREFIX) {
             (self.body, self.file_time, false)
         } else {
             (self.body, self.time, false)
@@ -128,6 +144,8 @@ mod tests {
         upload_body: 100,
         time: Duration::from_millis(50),
         file_time: Duration::from_millis(500),
+        archive_body: 1000,
+        archive_time: Duration::from_millis(500),
     };
 
     /// Echoes the body's length, or 400 if it couldn't be read whole.
@@ -149,6 +167,7 @@ mod tests {
         let routes = Router::new()
             .route("/api/v1/echo", post(length))
             .route(UPLOAD_PATH, post(length))
+            .route(ARCHIVE_UPLOAD_PATH, post(length))
             .route("/api/v1/slow", get(|| slow(200)))
             .route(&download, get(|| slow(200)));
         apply(routes, TEST)
@@ -222,5 +241,22 @@ mod tests {
             .body(Body::empty())
             .unwrap();
         assert_eq!(send(download).await, (StatusCode::OK, "done".into()));
+    }
+
+    #[tokio::test]
+    async fn an_archive_upload_gets_its_own_larger_limit() {
+        assert_eq!(
+            send(post_body(ARCHIVE_UPLOAD_PATH, 1000, true)).await,
+            (StatusCode::OK, "1000".into())
+        );
+        assert_eq!(
+            send(post_body(ARCHIVE_UPLOAD_PATH, 1001, true)).await.0,
+            StatusCode::PAYLOAD_TOO_LARGE
+        );
+        assert_eq!(
+            send(post_body(ARCHIVE_UPLOAD_PATH, 1001, false)).await.0,
+            StatusCode::BAD_REQUEST,
+            "cut off at the limit"
+        );
     }
 }

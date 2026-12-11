@@ -177,6 +177,33 @@ fn disposition_name(header: &str) -> Option<String> {
         .filter(|name| !name.is_empty())
 }
 
+/// Sends a `.zip` to import (phaseplan-6.md 6d); the server's answer: what it holds, or why
+/// it can't be imported.
+///
+/// # Errors
+///
+/// What went wrong reaching the server.
+pub async fn upload_archive(bytes: Vec<u8>) -> Result<domain::api::ImportOutcome, String> {
+    let path = domain::api::ARCHIVE_UPLOAD_PATH;
+    let url = format!("{}{path}", base_url().await?);
+    let response = reqwest::Client::new()
+        .post(url)
+        .headers(crate::client::current_headers_for("POST", path))
+        .body(bytes)
+        .send()
+        .await
+        .map_err(|error| error.to_string())?;
+    if response.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        return Ok(domain::api::ImportOutcome::Refused {
+            problem: domain::api::ImportProblem::TooLarge,
+        });
+    }
+    response
+        .json::<domain::api::ImportOutcome>()
+        .await
+        .map_err(|error| error.to_string())
+}
+
 /// One part of an attachment's file, for showing: on a desktop, from this computer if it has
 /// it (phaseplan-3.md 6c), otherwise from the server (and then kept); offline, only what's here.
 ///
