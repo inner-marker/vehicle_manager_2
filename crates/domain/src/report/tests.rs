@@ -14,21 +14,21 @@ use crate::meter::{MeterDirection, MeterUnit};
 use crate::notes::Notes;
 use crate::test_support::test_id;
 
-const TRUCK: u32 = 1;
-const ODOMETER: u32 = 10;
-const HOURS: u32 = 11;
+pub(super) const TRUCK: u32 = 1;
+pub(super) const ODOMETER: u32 = 10;
+pub(super) const HOURS: u32 = 11;
 const TRIP: u32 = 12;
-const MILE: i64 = 1_609;
+pub(super) const MILE: i64 = 1_609;
 
-fn usd() -> CurrencyCode {
+pub(super) fn usd() -> CurrencyCode {
     CurrencyCode::USD
 }
 
-fn cad() -> CurrencyCode {
+pub(super) fn cad() -> CurrencyCode {
     CurrencyCode::parse("CAD").unwrap()
 }
 
-fn meter(name: &str, dimension: MeterDimension, unit: MeterUnit) -> Meter {
+pub(super) fn meter(name: &str, dimension: MeterDimension, unit: MeterUnit) -> Meter {
     Meter {
         asset: test_id(TRUCK),
         name: Label::parse(name).unwrap(),
@@ -45,7 +45,7 @@ fn meter(name: &str, dimension: MeterDimension, unit: MeterUnit) -> Meter {
 }
 
 /// A trip meter (resettable), an hour meter, and the odometer fuel-ups require.
-fn meters() -> Vec<(MeterId, Meter)> {
+pub(super) fn meters() -> Vec<(MeterId, Meter)> {
     vec![
         (
             test_id(TRIP),
@@ -69,16 +69,16 @@ fn meters() -> Vec<(MeterId, Meter)> {
 }
 
 /// Midday on `date` (`2025-03-01`) in New York.
-fn on(date: &str) -> UnixMillis {
+pub(super) fn on(date: &str) -> UnixMillis {
     crate::dates::local_to_utc(date, "12:00", &zone()).unwrap()
 }
 
-fn zone() -> TimeZone {
+pub(super) fn zone() -> TimeZone {
     TimeZone::parse("America/New_York").unwrap()
 }
 
 /// A reading on `date`, at `odometer` miles.
-fn reading(id: u32, date: &str, odometer: i64) -> EventView {
+pub(super) fn reading(id: u32, date: &str, odometer: i64) -> EventView {
     let at = on(date);
     EventView {
         id: test_id(id),
@@ -129,7 +129,13 @@ fn reading(id: u32, date: &str, odometer: i64) -> EventView {
 }
 
 /// A fuel-up costing `dollars` in `currency`.
-fn fuel(id: u32, date: &str, odometer: i64, dollars: i64, currency: CurrencyCode) -> EventView {
+pub(super) fn fuel(
+    id: u32,
+    date: &str,
+    odometer: i64,
+    dollars: i64,
+    currency: CurrencyCode,
+) -> EventView {
     let mut view = reading(id, date, odometer);
     view.event.kind = EventKind::Fuel;
     view.event.fuel = Some(FuelDetails {
@@ -148,7 +154,7 @@ fn fuel(id: u32, date: &str, odometer: i64, dollars: i64, currency: CurrencyCode
 }
 
 /// A job: `parts` dollars of parts and `labor` dollars of labor.
-fn job(id: u32, date: &str, odometer: i64, parts: i64, labor: i64) -> EventView {
+pub(super) fn job(id: u32, date: &str, odometer: i64, parts: i64, labor: i64) -> EventView {
     let mut view = reading(id, date, odometer);
     view.event.kind = EventKind::Maintenance;
     view.event.work = Some(WorkDetails {

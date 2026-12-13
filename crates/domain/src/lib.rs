@@ -15,6 +15,7 @@ pub mod build_info;
 pub mod calculated;
 pub mod catalogue;
 pub mod command;
+pub mod csv_utils;
 pub mod custom_field;
 pub mod custom_role;
 pub mod dates;

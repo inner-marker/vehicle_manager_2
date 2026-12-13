@@ -2605,6 +2605,46 @@ export-not-found = This vehicle isn't there any more.
 export-unavailable = The file couldn't be made right now. Try again in a moment.
 export-save-failed = The file was made but couldn't be saved. Try again, or pick another folder.
 
+# The Export menu's spreadsheets (phaseplan-6.md 6f, #093).
+export-fuel-ups = Fuel-ups (.csv)
+export-jobs = Jobs (.csv)
+export-costs = Costs by year (.csv)
+export-sheet-busy = Making the spreadsheet…
+export-sheet-unavailable = The spreadsheet couldn't be made right now. Try again in a moment.
+csv-file-fuel-ups = fuel-ups
+csv-file-jobs = jobs
+csv-file-costs = costs
+csv-date = Date
+csv-time = Time
+csv-zone = Time zone
+csv-odometer = Odometer ({ $unit })
+csv-hour-meter = Hour meter ({ $unit })
+csv-fuel = Fuel ({ $unit })
+csv-cost = Cost
+csv-currency = Currency
+csv-price = Price per { $unit }
+csv-full = Full tank
+csv-missed = Missed a fill-up before
+csv-highway = Highway (%)
+csv-towing = Towing (%)
+csv-hauling = Hauling (%)
+csv-economy = Economy ({ $unit })
+csv-notes = Notes
+csv-yes = Yes
+csv-no = No
+csv-kind = Kind
+csv-done-by = Done by
+csv-task = Task
+csv-labor-time = Labor ({ $unit })
+csv-labor-cost = Labor cost
+csv-parts = Parts
+csv-parts-cost = Parts cost
+csv-part = { $description } × { $quantity }
+csv-part-numbered = { $description } ({ $number }) × { $quantity }
+csv-year = Year
+csv-distance = Distance ({ $unit })
+csv-cost-per = Cost per { $unit }
+
 # Backup and import: importing a vehicle (phaseplan-6.md 6d, #093).
 nav-backup = Backup and import
 import-heading = Import a vehicle

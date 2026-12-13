@@ -342,7 +342,8 @@ fn VehicleScreen(id: AssetId, start: Tab, maintenance_view: MaintenanceView) -> 
     // Record return is a Maintainer's (in that mode or above).
     let may_return = view.standing.takes_new_records
         && mode().is_some_and(|mode| view.may(mode, domain::access::AssetAction::SendOut));
-    // Its file is a Maintainer's, or a custom role's that ticks it (#093).
+    // Its file is a Maintainer's, or a custom role's that ticks it (#093); the spreadsheets
+    // are anyone's who can see it.
     let may_export =
         mode().is_some_and(|mode| view.may(mode, domain::access::AssetAction::ExportVehicle));
     let current = if shown.contains(&tab()) {
@@ -434,10 +435,8 @@ fn Header(view: AssetView, may_export: bool) -> Element {
                     {tr(status_label(view.standing.status))}
                 }
             }
-            if may_export {
-                div { class: "vehicle-actions",
-                    super::vehicle_export::ExportMenu { asset: view.id, vehicle: asset.name.as_str().to_owned() }
-                }
+            div { class: "vehicle-actions",
+                super::vehicle_export::ExportMenu { asset: view.id, vehicle: asset.name.as_str().to_owned(), may_export }
             }
         }
     }

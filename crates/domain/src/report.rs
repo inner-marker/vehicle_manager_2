@@ -19,6 +19,8 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod csv;
+
 use crate::api::EventView;
 use crate::asset::AssetId;
 use crate::event::{Event, EventId};

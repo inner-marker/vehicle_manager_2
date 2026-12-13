@@ -4328,6 +4328,82 @@ define_messages! {
     EXPORT_UNAVAILABLE => "export-unavailable",
     /// The export dialog: the file couldn't be saved.
     EXPORT_SAVE_FAILED => "export-save-failed",
+    /// The Export menu: the fuel-ups spreadsheet.
+    EXPORT_FUEL_UPS => "export-fuel-ups",
+    /// The Export menu: the jobs spreadsheet (a row per task).
+    EXPORT_JOBS => "export-jobs",
+    /// The Export menu: the costs-by-year spreadsheet.
+    EXPORT_COSTS => "export-costs",
+    /// The Export menu: a spreadsheet is being made.
+    EXPORT_SHEET_BUSY => "export-sheet-busy",
+    /// The Export menu: the vehicle's records couldn't be loaded.
+    EXPORT_SHEET_UNAVAILABLE => "export-sheet-unavailable",
+    /// A spreadsheet file's name: the word for fuel-ups ("Test truck fuel-ups 2026-12-13.csv").
+    CSV_FILE_FUEL_UPS => "csv-file-fuel-ups",
+    /// A spreadsheet file's name: the word for jobs.
+    CSV_FILE_JOBS => "csv-file-jobs",
+    /// A spreadsheet file's name: the word for costs.
+    CSV_FILE_COSTS => "csv-file-costs",
+    /// A spreadsheet heading: the local date.
+    CSV_DATE => "csv-date",
+    /// A spreadsheet heading: the local time.
+    CSV_TIME => "csv-time",
+    /// A spreadsheet heading: the time zone the date and time are in.
+    CSV_ZONE => "csv-zone",
+    /// A spreadsheet heading. $unit (text): the distance unit, e.g. mi.
+    CSV_ODOMETER => "csv-odometer",
+    /// A spreadsheet heading. $unit (text): the hours unit, h.
+    CSV_HOUR_METER => "csv-hour-meter",
+    /// A spreadsheet heading. $unit (text): the volume unit, e.g. gal.
+    CSV_FUEL => "csv-fuel",
+    /// A spreadsheet heading: what a fill-up cost.
+    CSV_COST => "csv-cost",
+    /// A spreadsheet heading: the amounts' currency code.
+    CSV_CURRENCY => "csv-currency",
+    /// A spreadsheet heading. $unit (text): the volume unit, e.g. gal.
+    CSV_PRICE => "csv-price",
+    /// A spreadsheet heading: the tank was filled to full.
+    CSV_FULL => "csv-full",
+    /// A spreadsheet heading: an earlier fill-up wasn't logged.
+    CSV_MISSED => "csv-missed",
+    /// A spreadsheet heading: the share of highway driving.
+    CSV_HIGHWAY => "csv-highway",
+    /// A spreadsheet heading: the share spent towing.
+    CSV_TOWING => "csv-towing",
+    /// A spreadsheet heading: the share spent hauling.
+    CSV_HAULING => "csv-hauling",
+    /// A spreadsheet heading. $unit (text): the economy unit, e.g. mpg.
+    CSV_ECONOMY => "csv-economy",
+    /// A spreadsheet heading: the record's notes.
+    CSV_NOTES => "csv-notes",
+    /// A spreadsheet cell: yes.
+    CSV_YES => "csv-yes",
+    /// A spreadsheet cell: no.
+    CSV_NO => "csv-no",
+    /// A spreadsheet heading: maintenance or repair.
+    CSV_KIND => "csv-kind",
+    /// A spreadsheet heading: who did the job.
+    CSV_DONE_BY => "csv-done-by",
+    /// A spreadsheet heading: what was done.
+    CSV_TASK => "csv-task",
+    /// A spreadsheet heading. $unit (text): the hours unit, h.
+    CSV_LABOR_TIME => "csv-labor-time",
+    /// A spreadsheet heading: what the labor cost.
+    CSV_LABOR_COST => "csv-labor-cost",
+    /// A spreadsheet heading: the task's parts, in one cell.
+    CSV_PARTS => "csv-parts",
+    /// A spreadsheet heading: what the task's parts cost.
+    CSV_PARTS_COST => "csv-parts-cost",
+    /// A part in a spreadsheet's Parts cell. $description (text), $quantity (text): e.g. 5.5.
+    CSV_PART => "csv-part",
+    /// A part with its part number. $description (text), $number (text), $quantity (text).
+    CSV_PART_NUMBERED => "csv-part-numbered",
+    /// A spreadsheet heading: the year.
+    CSV_YEAR => "csv-year",
+    /// A spreadsheet heading. $unit (text): the distance unit, or h for an hour meter.
+    CSV_DISTANCE => "csv-distance",
+    /// A spreadsheet heading. $unit (text): mi, km, or h.
+    CSV_COST_PER => "csv-cost-per",
     /// Navigation: backing up and importing (the household's Admin).
     NAV_BACKUP => "nav-backup",
     /// Backup and import: importing a vehicle's file.
