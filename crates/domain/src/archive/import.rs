@@ -356,7 +356,10 @@ fn replace(value: &mut Value, ids: &BTreeMap<String, String>) {
 
 /// Leaves out photos and documents whose file didn't come (a missing thumbnail, original, or
 /// EXIF file is just taken off), and a main photo so left out. Says how many were left out.
-fn leave_out_missing_files(data: &mut ArchiveData, has_file: &dyn Fn(&FileHash) -> bool) -> usize {
+pub fn leave_out_missing_files(
+    data: &mut ArchiveData,
+    has_file: &dyn Fn(&FileHash) -> bool,
+) -> usize {
     let mut left_out = 0;
     let mut keep = |attachments: &mut Vec<(
         crate::attachment::AttachmentId,

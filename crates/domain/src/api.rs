@@ -1233,6 +1233,8 @@ pub enum ImportProblem {
     TooLarge,
     /// A backup, not a vehicle file (restored from Backup, 6e).
     NotAVehicle,
+    /// A vehicle file, not a backup (imported from Import a vehicle).
+    NotABackup,
     /// Its vehicle is already here: import it as a copy.
     AlreadyHere,
     /// This file was already imported here.
@@ -1255,6 +1257,11 @@ pub enum ImportOutcome {
         /// What it holds.
         summary: Box<ArchiveSummary>,
     },
+    /// Uploaded and read: a backup, and what it holds (phaseplan-6.md 6e).
+    BackupReady {
+        /// What it holds.
+        summary: Box<BackupSummary>,
+    },
     /// Imported.
     Imported {
         /// The vehicle, as it's now here.
@@ -1274,6 +1281,141 @@ pub enum ImportOutcome {
     /// Only the household's Admin, in Admin mode.
     NotAllowed,
     /// The server couldn't do it right now.
+    Unavailable,
+}
+
+/// Where a backup is uploaded to restore while setting up a fresh server (phaseplan-6.md 6e):
+/// no one is signed in, so the setup code comes in [`SETUP_CODE_HEADER`]. The answer is an
+/// [`ImportOutcome`].
+pub const ARCHIVE_SETUP_UPLOAD_PATH: &str = "/api/v1/archive/setup-upload";
+
+/// The header carrying the setup code with a backup uploaded while setting up.
+pub const SETUP_CODE_HEADER: &str = "x-setup-code";
+
+/// Where a made backup downloads from, by its one-time ticket (phaseplan-6.md 6e): outside
+/// `/api/`, so a browser can download it straight to a file (a link can't send the API
+/// version header); the ticket is what proves who may.
+pub const BACKUP_DOWNLOAD_PATH_PREFIX: &str = "/downloads/backup/";
+
+/// A one-time ticket to download a backup: 32 lowercase hex digits, like an upload's name.
+pub type DownloadTicket = UploadToken;
+
+/// The path to download a backup with `ticket`.
+#[must_use]
+pub fn backup_download_path(ticket: &DownloadTicket) -> String {
+    format!("{BACKUP_DOWNLOAD_PATH_PREFIX}{}", ticket.as_str())
+}
+
+/// What an uploaded backup holds, and what restoring it would lose here (sketch part 4, ①).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupSummary {
+    /// The upload, to restore or cancel.
+    pub upload: UploadToken,
+    /// Its manifest.
+    pub manifest: crate::archive::Manifest,
+    /// How many vehicles it holds.
+    pub vehicles: usize,
+    /// How many records (events).
+    pub records: usize,
+    /// How many people.
+    pub people: usize,
+    /// How many photos and documents.
+    pub attachments: usize,
+    /// What's here now: vehicles.
+    pub vehicles_here: usize,
+    /// What's here now: records.
+    pub records_here: usize,
+    /// What restoring it would lose here.
+    pub loss: crate::archive::restore::Loss,
+}
+
+/// A backup made on the server (phaseplan-6.md 6e).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MadeBackup {
+    /// Its file name, e.g. `household-2026-12-11.zip`.
+    pub name: String,
+    /// Its size.
+    pub bytes: u64,
+    /// When it was made.
+    pub made: crate::time::UnixMillis,
+    /// The ticket to download it with (once).
+    pub ticket: DownloadTicket,
+    /// Whether it's been downloaded to the end.
+    pub downloaded: bool,
+}
+
+/// Where making a backup stands.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum BackupOutcome {
+    /// None is being made; the last one, if any, was made then.
+    Idle {
+        /// When the newest backup on the server was made.
+        last: Option<crate::time::UnixMillis>,
+    },
+    /// One is being made.
+    Making,
+    /// Made, and waiting to be downloaded.
+    Ready {
+        /// The backup.
+        backup: MadeBackup,
+    },
+    /// Making it failed (logged).
+    Failed,
+    /// Only the household's Admin, in Admin mode.
+    NotAllowed,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
+/// Why a backup can't be restored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "why", rename_all = "kebab-case")]
+pub enum RestoreProblem {
+    /// The file can't be read as a backup.
+    File {
+        /// Why.
+        problem: ImportProblem,
+    },
+    /// The backup of what's here hasn't been made and downloaded yet.
+    NotDownloaded,
+    /// A sentence wasn't typed as shown.
+    Mistyped,
+    /// The server isn't fresh any more (someone set it up).
+    NotFresh,
+}
+
+/// The answer to a step of restoring a backup (phaseplan-6.md 6e).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum RestoreOutcome {
+    /// It's started: ask how it's going with the upload's token.
+    Started,
+    /// It's still going.
+    Running,
+    /// It's done: every session has ended. The temporary passwords, shown once (everyone
+    /// not already here with a password).
+    Restored {
+        /// The temporary passwords.
+        passwords: Vec<crate::sync::TemporaryPassword>,
+        /// Photos and documents left out because their files didn't come.
+        left_out: usize,
+    },
+    /// It can't be restored (nothing was changed).
+    Refused {
+        /// Why.
+        problem: RestoreProblem,
+    },
+    /// The setup code was wrong.
+    WrongCode,
+    /// Too many wrong codes: wait this long.
+    TooManyAttempts {
+        /// Seconds to wait.
+        retry_after_seconds: i64,
+    },
+    /// Only the household's Admin, in Admin mode (or, on a fresh server, the setup code).
+    NotAllowed,
+    /// It failed, or the server couldn't do it right now (logged; nothing was changed).
     Unavailable,
 }
 

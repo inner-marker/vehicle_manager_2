@@ -8,7 +8,7 @@
 //!   panic on a body they can't read (dioxus-fullstack 0.7.10), so they're only given whole
 //!   ones. An upload of a photo or PDF gets [`UPLOAD_BODY_LIMIT`] and is passed on as it
 //!   arrives, cut off at the limit (its handler answers a body it can't read); an archive to
-//!   import, [`ARCHIVE_BODY_LIMIT`] (phaseplan-6.md 6d), the same way.
+//!   import or restore, [`ARCHIVE_BODY_LIMIT`] (phaseplan-6.md 6d and 6e), the same way.
 //! - **Time:** a request that hasn't been answered in time gets **408**. Uploads and
 //!   downloads get [`FILE_TIME_LIMIT`] (a 50 MB PDF over a phone connection); everything else
 //!   [`TIME_LIMIT`]. An archive's upload gets [`ARCHIVE_TIME_LIMIT`], and its export the file
@@ -24,7 +24,10 @@ use axum::http::StatusCode;
 use axum::http::header::CONTENT_LENGTH;
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use domain::api::{ARCHIVE_UPLOAD_PATH, DOWNLOAD_PATH_PREFIX, EXPORT_PATH_PREFIX, UPLOAD_PATH};
+use domain::api::{
+    ARCHIVE_SETUP_UPLOAD_PATH, ARCHIVE_UPLOAD_PATH, DOWNLOAD_PATH_PREFIX, EXPORT_PATH_PREFIX,
+    UPLOAD_PATH,
+};
 use domain::log_area;
 
 /// The most a request body may be, except uploads: 2 MB.
@@ -78,7 +81,7 @@ impl Limits {
     fn for_path(self, path: &str) -> (usize, Duration, bool) {
         if path == UPLOAD_PATH {
             (self.upload_body, self.file_time, true)
-        } else if path == ARCHIVE_UPLOAD_PATH {
+        } else if path == ARCHIVE_UPLOAD_PATH || path == ARCHIVE_SETUP_UPLOAD_PATH {
             (self.archive_body, self.archive_time, true)
         } else if path.starts_with(DOWNLOAD_PATH_PREFIX) || path.starts_with(EXPORT_PATH_PREFIX) {
             (self.body, self.file_time, false)

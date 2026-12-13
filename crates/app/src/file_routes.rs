@@ -1,5 +1,6 @@
 //! Uploading and downloading photos and PDFs (milestone 8; decisions #036, #037, #065), and
-//! downloading a vehicle's file and uploading one to import (phaseplan-6.md 6c and 6d, #093).
+//! downloading a vehicle's file and uploading one to import (phaseplan-6.md 6c and 6d, #093),
+//! and downloading and restoring a household backup (6e).
 //!
 //! Plain routes, not server functions: an upload's body is the file itself (up to a 50 MB PDF,
 //! so only this route's limit is raised), and a download's answer is the file. Both are under
@@ -13,8 +14,9 @@ use dioxus::prelude::dioxus_server::axum::http::{HeaderValue, StatusCode, header
 use dioxus::prelude::dioxus_server::axum::response::{IntoResponse, Response};
 use dioxus::prelude::dioxus_server::axum::routing::{get, post};
 use domain::api::{
-    ARCHIVE_UPLOAD_PATH, AttachmentPart, AttachmentsOutcome, ExportRequest, ImportOutcome,
-    UPLOAD_PATH, UploadOutcome, UploadPurpose,
+    ARCHIVE_SETUP_UPLOAD_PATH, ARCHIVE_UPLOAD_PATH, AttachmentPart, AttachmentsOutcome,
+    DownloadTicket, ExportRequest, ImportOutcome, SETUP_CODE_HEADER, UPLOAD_PATH, UploadOutcome,
+    UploadPurpose,
 };
 use domain::asset::AssetId;
 use domain::attachment::{AttachmentId, PDF_MAX_BYTES};
@@ -38,6 +40,8 @@ where
         .route("/api/v1/attachments/{id}/{part}", get(download))
         .route("/api/v1/export/vehicle/{id}", get(export_vehicle))
         .route(ARCHIVE_UPLOAD_PATH, post(upload_archive))
+        .route(ARCHIVE_SETUP_UPLOAD_PATH, post(upload_backup_at_setup))
+        .route("/downloads/backup/{ticket}", get(download_backup))
 }
 
 /// An answer as JSON.
@@ -241,6 +245,83 @@ async fn upload_archive(request: Request) -> Response {
         clock: &SystemClock,
     };
     json(&server::archive::import::receive(&context, store, request.into_body()).await)
+}
+
+/// `POST /api/v1/archive/setup-upload`: a backup to restore while setting up a fresh server,
+/// proved by the setup code in its header (no one is signed in). Wrong codes count against the
+/// sign-in limit, as for setup.
+async fn upload_backup_at_setup(request: Request) -> Response {
+    let (Some(database), Some(store)) =
+        (server::startup::database(), server::startup::file_store())
+    else {
+        return json(&ImportOutcome::Unavailable);
+    };
+    let code = request
+        .headers()
+        .get(SETUP_CODE_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+    let forwarded_for = request
+        .headers()
+        .get_all("x-forwarded-for")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .map(str::to_owned)
+        .reduce(|all, next| format!("{all},{next}"));
+    let client_key = format!(
+        "setup:{}",
+        server::client_address::client_from_forwarded(
+            forwarded_for.as_deref(),
+            server::client_address::proxy_hops(),
+        )
+    );
+    let now = SystemClock.now();
+    let limiter = server::startup::login_limiter();
+    if limiter.check(&[&client_key], now).is_err() {
+        return json(&ImportOutcome::NotAllowed);
+    }
+    if !server::setup::code_is_valid(&code) {
+        limiter.record_failure(&[&client_key], now).await;
+        return json(&ImportOutcome::NotAllowed);
+    }
+    json(
+        &server::archive::restore::receive_for_setup(
+            database,
+            store,
+            &SystemClock,
+            &code,
+            request.into_body(),
+        )
+        .await,
+    )
+}
+
+/// `GET /downloads/backup/<ticket>`: the backup the ticket was given for, streamed from its
+/// file. Outside `/api/`, so a browser can download it straight to a file; the ticket is the
+/// proof (only the household's Admin is given one).
+async fn download_backup(Path(ticket): Path<String>) -> Response {
+    let Ok(ticket) = DownloadTicket::try_from(ticket) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Some((name, path, bytes)) = server::archive::backup::download(&ticket) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let mut response = Response::new(server::archive::backup::body(path, ticket));
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/zip"),
+    );
+    headers.insert(header::CONTENT_LENGTH, HeaderValue::from(bytes));
+    if let Ok(value) = HeaderValue::from_str(&format!(
+        "attachment; filename*=UTF-8''{}",
+        encoded_name(&name)
+    )) {
+        headers.insert(header::CONTENT_DISPOSITION, value);
+    }
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
 }
 
 #[cfg(test)]

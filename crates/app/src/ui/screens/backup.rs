@@ -1,5 +1,6 @@
 //! **Manage → Backup and import** (phaseplan-6.md 6d and 6e, #093; sketch parts 1A and 3): the
-//! household's Admin, in Admin mode.
+//! household's Admin, in Admin mode. **Back up the household** and **Restore a backup** are in
+//! `backup_restore`.
 //!
 //! **Import a vehicle** takes a vehicle's file (a `.zip` exported from this app) in three steps:
 //! ① **the file**: what it holds, and if its vehicle is already here, **Import as a copy**;
@@ -46,6 +47,7 @@ fn problem_message(outcome: &ImportOutcome) -> MessageId {
             ImportProblem::Unsafe => messages::IMPORT_UNSAFE,
             ImportProblem::TooLarge => messages::IMPORT_TOO_LARGE,
             ImportProblem::NotAVehicle => messages::IMPORT_NOT_A_VEHICLE,
+            ImportProblem::NotABackup => messages::IMPORT_NOT_A_BACKUP,
             ImportProblem::AlreadyHere => messages::IMPORT_ALREADY_HERE,
             ImportProblem::AlreadyImported => messages::IMPORT_ALREADY_IMPORTED,
             ImportProblem::UploadGone => messages::IMPORT_UPLOAD_GONE,
@@ -58,6 +60,7 @@ fn problem_message(outcome: &ImportOutcome) -> MessageId {
             },
         },
         ImportOutcome::NotAllowed => messages::IMPORT_NOT_ALLOWED,
+        ImportOutcome::BackupReady { .. } => messages::IMPORT_NOT_A_VEHICLE,
         ImportOutcome::Ready { .. }
         | ImportOutcome::Imported { .. }
         | ImportOutcome::Cancelled
@@ -99,9 +102,15 @@ fn choices(
 pub(crate) fn Backup() -> Element {
     rsx! {
         section { class: "backup-section",
+            super::backup_restore::DownloadBackup {}
+        }
+        section { class: "backup-section",
             h2 { class: "section-heading", {tr(messages::IMPORT_HEADING)} }
             p { class: "muted-note", {tr(messages::IMPORT_INTRO)} }
             ImportVehicle {}
+        }
+        section { class: "backup-section backup-danger",
+            super::backup_restore::RestoreBackup {}
         }
     }
 }
@@ -160,6 +169,12 @@ fn ImportVehicle() -> Element {
                     });
                     group.set(in_its_group.or_else(|| summary.groups.first().map(|(id, _)| *id)));
                     stage.set(Stage::Step(1, summary));
+                }
+                Ok(ImportOutcome::BackupReady { summary }) => {
+                    // A backup is restored, not imported: let it go.
+                    let _ = crate::data::cancel_import(summary.upload).await;
+                    problem.set(Some(messages::IMPORT_NOT_A_VEHICLE));
+                    stage.set(Stage::Picking);
                 }
                 Ok(other) => {
                     problem.set(Some(problem_message(&other)));

@@ -932,6 +932,88 @@ pub(crate) async fn import_vehicle(
     api::import_vehicle(upload, choices).await
 }
 
+/// Sends a backup to restore, streamed from the file (`files::upload_backup`); `None` if no
+/// file was chosen.
+///
+/// # Errors
+///
+/// What went wrong reaching the server or reading the file.
+pub(crate) async fn upload_backup(
+    input_id: &str,
+    setup_code: Option<&str>,
+) -> Result<Option<domain::api::ImportOutcome>, String> {
+    crate::files::upload_backup(input_id, setup_code).await
+}
+
+/// Where making a backup stands (`api::backup_status`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn backup_status() -> ServerFnResult<domain::api::BackupOutcome> {
+    api::backup_status().await
+}
+
+/// Starts making a backup (`api::start_backup`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn start_backup(
+    originals: bool,
+    zone: domain::location::TimeZone,
+) -> ServerFnResult<domain::api::BackupOutcome> {
+    api::start_backup(originals, zone).await
+}
+
+/// Starts making the backup of now before a restore (`api::prepare_restore`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn prepare_restore(
+    upload: domain::api::UploadToken,
+    zone: domain::location::TimeZone,
+) -> ServerFnResult<domain::api::BackupOutcome> {
+    api::prepare_restore(upload, zone).await
+}
+
+/// Replaces everything with an uploaded backup (`api::replace_with_backup`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn replace_with_backup(
+    upload: domain::api::UploadToken,
+    first: String,
+    second: String,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    api::replace_with_backup(upload, first, second).await
+}
+
+/// Restores an uploaded backup onto a fresh server (`api::restore_at_setup`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn restore_at_setup(
+    code: domain::secret::Secret,
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    api::restore_at_setup(code, upload).await
+}
+
+/// How a restore is going (`api::restore_status`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn restore_status(
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    api::restore_status(upload).await
+}
+
 /// Cancels an uploaded vehicle file (`api::cancel_import`).
 ///
 /// # Errors

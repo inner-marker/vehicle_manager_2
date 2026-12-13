@@ -1746,6 +1746,37 @@ body:has(.dialog-scrim) {
     max-width: 40rem;
 }
 
+/* Sections apart, and Restore set off as the dangerous one (phaseplan-6.md 6e). */
+.backup-section + .backup-section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+}
+
+.backup-danger .section-heading {
+    color: var(--error);
+}
+
+/* A restore's temporary passwords, shown once. */
+.backup-restored {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.restore-passwords {
+    margin: 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 6px;
+}
+
+.restore-passwords code {
+    user-select: all;
+}
+
 /* The page's actions (⬇ Export ▾, #093). */
 .vehicle-actions {
     display: flex;

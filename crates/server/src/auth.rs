@@ -61,7 +61,15 @@ pub const PUBLIC_API_PATHS: &[&str] = &[
     "/api/v1/rebuild/begin",
     "/api/v1/rebuild/page",
     "/api/v1/rebuild/finish",
+    // Restoring a backup (phaseplan-6.md 6e): onto a fresh server, proved by its setup code;
+    // and how a restore is going, by its upload's token (everyone's session ends with it).
+    "/api/v1/archive/restore-at-setup",
+    "/api/v1/archive/restore-status",
 ];
+
+/// The plain (not server-function) `/api/` routes that work without signing in: a backup
+/// uploaded while setting up a fresh server, proved by the setup code it carries.
+pub const PUBLIC_FILE_ROUTES: &[&str] = &[domain::api::ARCHIVE_SETUP_UPLOAD_PATH];
 
 /// The session cookie's name, from the app ID and this server's instance name:
 /// `vehiclemanager_session` on the main server, `vehiclemanager_test_session` on the `test`
@@ -189,7 +197,8 @@ async fn require_auth(
     if !is_api_path(request.uri()) {
         return next.run(request).await;
     }
-    let public = PUBLIC_API_PATHS.contains(&request.uri().path());
+    let public = PUBLIC_API_PATHS.contains(&request.uri().path())
+        || PUBLIC_FILE_ROUTES.contains(&request.uri().path());
     let method = request.method().as_str().to_owned();
     let path = request.uri().path_and_query().map_or_else(
         || request.uri().path().to_owned(),

@@ -49,11 +49,11 @@ Both JSON files are UTF-8 and pretty-printed, so a person can read them.
 
 | Field | Holds |
 |---|---|
-| `people` | Everyone the records name (in a backup, everyone): `id`, `username`, `display_name`. |
+| `people` | Everyone the records name (in a backup, everyone, deleted people too, since records still name them): `id`, `username`, `display_name`. |
 | `vehicles` | One object per vehicle (exactly one in a vehicle file): its `id` and `asset`, then `meters`, `custom_fields`, `requirements`, `bundles`, `specs`, `usages`, `documents`, `plates`, `squawks`, `events`, and `attachments`. |
 | `references` | The reference documents (recalls, bulletins) the vehicles' requirements name; in a backup, all of them. |
 | `shared_attachments` | The reference documents' own files. |
-| `household` | **In a backup only:** `groups`, `vehicle_types`, `templates`, `custom_roles`, `grants`, `shops`, the household's `preferences`, each person's `accounts` (turned off or not, must change password, email address, own preferences, Garage order and pins), and `places` (saved places). |
+| `household` | **In a backup only:** `groups`, `vehicle_types`, `templates`, `custom_roles`, `grants`, `shops`, the household's `preferences`, each person's `accounts` (turned off or not, must change password, email address, own preferences, Garage order and pins), and `places` (saved places). Preferences are written **as chosen** (each setting present only if it was chosen), so a restored person still follows the household where they hadn't chosen, and the household the built-in defaults. A deleted person's account is written as turned off. |
 
 **Records with an ID** are written as a pair, `[id, record]`, as schedule templates already store theirs. Each record is the app's own type, in the form it uses everywhere else (the API, sync): an event's fuel-up, job, tasks, parts, readings, fields, lifecycle details, and squawk dispositions are all inside the event. IDs are UUIDv7s; quantities are integers in stored units (meters, seconds, milliliters); money is integer minor units with a currency code; times are milliseconds with the zone where it happened.
 
@@ -92,6 +92,20 @@ An uploaded `.zip` is untrusted. The server (`server::archive::import`) refuses 
 A vehicle file is imported as it is (its IDs kept) or **as a copy** (every vehicle record gets a new ID, with every reference to it changed). Each person in it is linked to an account on the server or made as a new account with no password and no role. The vehicle goes in a group chosen on the server; a vehicle type, a parent, or a towed vehicle the server doesn't have is dropped; a photo or document whose file is neither in the `.zip` nor on the server is left out. Reference documents and their files already on the server are kept as they are.
 
 Everything is written in one transaction, as new changes, so the server's desktops pull it like any other. Each import is listed in `archive_imports`; importing the same file as it is a second time is refused, and a copy may be made again.
+
+## Backing up and restoring
+
+A **backup** (`server::archive::backup`) is made on the server, in the background, and written to `data/backups/household-<UTC time>.zip`; the newest 3 are kept. It downloads from a one-time link (`/downloads/backup/<ticket>`, outside `/api/` so a browser can save it straight to a file), streamed from the file; the server notes when the last byte has been sent.
+
+**Restoring** (`server::archive::restore`) replaces everything on the server with what a backup holds. The file is checked as an import's is (above), then:
+
+1. a snapshot of the database is saved in `data/backups/` (`snapshot-<UTC time>.sqlite`);
+2. the files are stored, each checked against its name;
+3. in **one transaction**: every record, field clock, tombstone, session, paired device, sign-in lockout, email link, and email address goes; the backup's records are written as new changes; and the database gets a **new ID**, so every desktop sees that the server changed (#078) and starts its copy again. If anything fails, nothing is changed.
+
+**Passwords:** someone on the server with a password whom the backup holds keeps their password and Admin PIN; everyone else, unless turned off, gets a temporary password, shown once, to change at their first sign-in.
+
+**On a server in use**, the household's Admin, in Admin mode, first sees what would be lost (vehicles, records, and accounts not in the backup), then a backup of what's there is made and must be downloaded to the end, then two sentences are typed: "I am about to overwrite everything in this database." and "Yes, I want to delete all of the data and write new data." (capitals, extra spaces, and a missing final full stop don't matter). **On a fresh server** (no people or vehicles), the setup code proves access instead, as for Rebuild.
 
 ## History
 

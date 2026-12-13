@@ -61,24 +61,24 @@ use crate::user_admin::AdminContext;
 const UPLOAD_LIFETIME_MILLIS: i64 = 24 * 60 * 60 * 1000;
 
 /// Whether the person may import: the household's Admin, in Admin mode.
-fn allowed(context: &AdminContext<'_>) -> bool {
+pub(crate) fn allowed(context: &AdminContext<'_>) -> bool {
     context.admin.mode == ActiveMode::Admin && is_household_admin(&context.admin.grants)
 }
 
 /// Logs a failure and answers "unavailable".
-fn failed(what: &str, error: &dyn std::fmt::Display) -> ImportOutcome {
+pub(super) fn failed(what: &str, error: &dyn std::fmt::Display) -> ImportOutcome {
     tracing::error!(target: log_area::APP, %error, what, "import failed");
     ImportOutcome::Unavailable
 }
 
 /// Refuses the file.
-fn refused(problem: ImportProblem) -> ImportOutcome {
+pub(super) fn refused(problem: ImportProblem) -> ImportOutcome {
     tracing::info!(target: log_area::APP, ?problem, "import refused");
     ImportOutcome::Refused { problem }
 }
 
 /// Where upload `token` waits.
-fn upload_path(folder: &Path, token: &UploadToken) -> PathBuf {
+pub(super) fn upload_path(folder: &Path, token: &UploadToken) -> PathBuf {
     folder.join(format!("{}.zip", token.as_str()))
 }
 
@@ -87,15 +87,24 @@ pub async fn receive(context: &AdminContext<'_>, store: &FileStore, body: Body) 
     if !allowed(context) {
         return ImportOutcome::NotAllowed;
     }
-    let folder = match store.imports_dir() {
-        Ok(folder) => folder,
-        Err(error) => return failed("imports folder", &error),
-    };
-    forget_old(&folder, context.clock.now());
-    let mut random = [0; 16];
-    if let Err(error) = getrandom::fill(&mut random) {
-        return failed("upload name", &error);
+    match save_upload(store, body, context.clock.now()).await {
+        Ok(token) => summary(context, store, &token).await,
+        Err(outcome) => outcome,
     }
+}
+
+/// Writes an uploaded `.zip` to `data/imports/`, as it arrives; its token.
+pub(super) async fn save_upload(
+    store: &FileStore,
+    body: Body,
+    now: UnixMillis,
+) -> Result<UploadToken, ImportOutcome> {
+    let folder = store
+        .imports_dir()
+        .map_err(|error| failed("imports folder", &error))?;
+    forget_old(&folder, now);
+    let mut random = [0; 16];
+    getrandom::fill(&mut random).map_err(|error| failed("upload name", &error))?;
     let token = UploadToken::from_bytes(random);
     let partial = folder.join(format!("{}.part", token.as_str()));
     let received = write_body(&partial, body, Limits::ARCHIVE.total).await;
@@ -107,10 +116,10 @@ pub async fn receive(context: &AdminContext<'_>, store: &FileStore, body: Body) 
     };
     if let Err(outcome) = outcome {
         let _ = std::fs::remove_file(&partial);
-        return outcome;
+        return Err(outcome);
     }
     tracing::info!(target: log_area::APP, upload = token.as_str(), "archive uploaded");
-    summary(context, store, &token).await
+    Ok(token)
 }
 
 /// Why an upload wasn't kept.
@@ -176,17 +185,17 @@ pub fn cancel(context: &AdminContext<'_>, store: &FileStore, token: &UploadToken
 }
 
 /// A `.zip`'s records, with where its files are.
-struct Unpacked {
+pub(super) struct Unpacked {
     /// Its manifest.
-    manifest: Manifest,
+    pub(super) manifest: Manifest,
     /// Its records.
-    data: ArchiveData,
+    pub(super) data: ArchiveData,
     /// Each file's entry.
-    files: BTreeMap<FileHash, usize>,
+    pub(super) files: BTreeMap<FileHash, usize>,
 }
 
 /// Reads upload `token` (off the async threads: it's file work).
-async fn open(
+pub(super) async fn open(
     store: &FileStore,
     token: &UploadToken,
 ) -> Result<(Unpacked, PathBuf), ImportOutcome> {
@@ -317,7 +326,8 @@ async fn here(context: &AdminContext<'_>) -> Result<Here, ImportOutcome> {
     })
 }
 
-/// What upload `token` holds, and what this server has to import it into.
+/// What upload `token` holds: a vehicle file, and what this server has to import it into, or
+/// a backup, and what restoring it would lose.
 pub async fn summary(
     context: &AdminContext<'_>,
     store: &FileStore,
@@ -326,7 +336,14 @@ pub async fn summary(
     if !allowed(context) {
         return ImportOutcome::NotAllowed;
     }
-    match summarize(context, store, token).await {
+    let unpacked = match open(store, token).await {
+        Ok((unpacked, _)) => unpacked,
+        Err(outcome) => return outcome,
+    };
+    if unpacked.manifest.kind == ArchiveKind::Backup {
+        return super::restore::backup_summary(context.database, token, &unpacked).await;
+    }
+    match summarize(context, token, unpacked).await {
         Ok(summary) => ImportOutcome::Ready {
             summary: Box::new(summary),
         },
@@ -336,10 +353,9 @@ pub async fn summary(
 
 async fn summarize(
     context: &AdminContext<'_>,
-    store: &FileStore,
     token: &UploadToken,
+    unpacked: Unpacked,
 ) -> Result<ArchiveSummary, ImportOutcome> {
-    let (unpacked, _) = open(store, token).await?;
     let Unpacked { manifest, data, .. } = unpacked;
     let here = here(context).await?;
     let database = context.database;
@@ -507,11 +523,31 @@ async fn store_files(
     unpacked: &Unpacked,
     planned: &Planned,
 ) -> Result<(), ImportOutcome> {
+    store_from_zip(
+        context.database,
+        store,
+        path,
+        unpacked,
+        &planned.data,
+        context.clock.now(),
+    )
+    .await
+}
+
+/// Stores each file `data` uses that's in the `.zip` at `path` and not here yet, refusing if
+/// one's contents don't match its name.
+pub(super) async fn store_from_zip(
+    database: &storage::Database,
+    store: &FileStore,
+    path: &Path,
+    unpacked: &Unpacked,
+    data: &ArchiveData,
+    now: UnixMillis,
+) -> Result<(), ImportOutcome> {
     let mut wanted = Vec::new();
-    for hash in domain::archive::files(&planned.data) {
+    for hash in domain::archive::files(data) {
         if let Some(index) = unpacked.files.get(&hash)
-            && !context
-                .database
+            && !database
                 .is_stored(&hash)
                 .await
                 .map_err(|error| failed("files", &error))?
@@ -548,9 +584,8 @@ async fn store_files(
         }
     })?;
     for file in stored {
-        context
-            .database
-            .record_stored_file(&file, context.clock.now())
+        database
+            .record_stored_file(&file, now)
             .await
             .map_err(|error| failed("files", &error))?;
     }
@@ -633,7 +668,10 @@ async fn write(
 }
 
 /// Writes one vehicle and its own records.
-async fn write_vehicle(batch: &mut Batch<'_>, vehicle: &VehicleRecords) -> Result<(), ApplyError> {
+pub(super) async fn write_vehicle(
+    batch: &mut Batch<'_>,
+    vehicle: &VehicleRecords,
+) -> Result<(), ApplyError> {
     use storage::{assets, requirements, specs, usages};
     batch
         .create(
@@ -743,7 +781,7 @@ async fn write_paperwork_and_records(
 
 /// Creates each of `records` through `writer`, made a patch by `all`; with `unless_known`, one
 /// that's here already (or was deleted here) is left as it is.
-async fn create_all<R, W>(
+pub(super) async fn create_all<R, W>(
     batch: &mut Batch<'_>,
     writer: &W,
     records: &[(Id<R>, R)],

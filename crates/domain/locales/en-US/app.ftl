@@ -2667,3 +2667,81 @@ import-upload-gone = The file isn't on the server any more. Choose it again.
 import-no-such-group = That group isn't here any more. Choose another.
 import-not-allowed = Switch to Admin mode to import.
 import-unavailable = The server couldn't do this right now. Try again in a moment.
+import-not-a-backup = This is a vehicle's file, not a backup. Import it under Import a vehicle.
+
+## Backing up and restoring the household (phaseplan-6.md 6e)
+
+backup-heading = Back up the household
+backup-intro = A backup holds everything: every vehicle with its records, photos, and documents, and everyone's accounts (never their passwords). It isn't encrypted, so keep it somewhere safe.
+backup-originals = Include photos' originals (larger, and they hold where each photo was taken)
+backup-make = Make a backup
+backup-making = Making the backup. This can take a few minutes.
+# $when (a date).
+backup-last = The last backup was made { $when }.
+backup-never = No backup has been made on this server yet.
+# $name (a file name), $size (e.g. "46 MB").
+backup-ready = { $name } is ready ({ $size }).
+backup-download = Download it
+backup-downloading = Downloading…
+backup-downloaded = Downloaded.
+backup-kept = The server keeps the newest 3 backups in its data/backups folder.
+backup-failed = The backup couldn't be made. Try again; if it keeps failing, the server's log says why.
+backup-not-allowed = Switch to Admin mode to back up.
+restore-heading = Restore a backup
+restore-intro = Replaces everything on this server with what a backup holds. Everyone is signed out, and every desktop sees that the server changed.
+restore-pick = Choose a backup (.zip)…
+restore-pick-hint = A household backup made by this app.
+restore-uploading = Sending the backup…
+restore-step = Step { $step } of 4
+# $vehicles, $records, $people, $files (numbers).
+restore-holds = It holds { $vehicles ->
+        [one] 1 vehicle
+       *[other] { $vehicles } vehicles
+    }, { $records ->
+        [one] 1 record
+       *[other] { $records } records
+    }, { $people ->
+        [one] 1 person
+       *[other] { $people } people
+    }, and { $files ->
+        [one] 1 photo or document
+       *[other] { $files } photos and documents
+    }.
+# $vehicles, $records (numbers).
+restore-here = Here now: { $vehicles ->
+        [one] 1 vehicle
+       *[other] { $vehicles } vehicles
+    } and { $records ->
+        [one] 1 record
+       *[other] { $records } records
+    }.
+# $vehicles, $records (numbers).
+restore-loses = Not in the backup, so lost: { $vehicles ->
+        [one] 1 vehicle
+       *[other] { $vehicles } vehicles
+    } and { $records ->
+        [one] 1 record
+       *[other] { $records } records
+    }.
+# $names (usernames, joined with commas).
+restore-loses-people = Not in the backup, so their accounts go: { $names }.
+restore-loses-nothing = Nothing here is missing from the backup.
+restore-now-heading = A backup of now
+restore-now-intro = First, everything here is backed up, saved on the server, and downloaded to this device, in case you need it back.
+restore-now-wait = Next stays off until the backup of now is downloaded.
+restore-gate-one = Everything here will be replaced by the backup.
+restore-gate-two = This can't be undone, except by restoring the backup of now.
+restore-replace = Replace everything
+restore-running = Restoring. Keep this page open.
+restore-done = Restored. Everyone has been signed out.
+restore-passwords = Temporary passwords, shown only once. Give each person theirs; they choose a new one when they sign in. People already on this server keep their passwords.
+restore-sign-in = Sign in
+restore-not-downloaded = Download the backup of now first.
+restore-mistyped = Type each sentence as it's shown.
+restore-not-fresh = This server has been set up already. Restore from Manage, Backup and import, instead.
+restore-failed = The backup couldn't be restored. Nothing was changed.
+restore-not-allowed = Switch to Admin mode to restore.
+setup-restore-link = Restore from a backup instead
+setup-restore-title = Restore from a backup
+setup-restore-intro = Put a household backup onto this new server. Everyone in it gets a temporary password, shown once.
+setup-restore-action = Restore

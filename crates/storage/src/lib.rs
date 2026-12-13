@@ -33,6 +33,7 @@ pub mod preferences;
 pub mod rebuild;
 pub mod references;
 pub mod requirements;
+pub mod restore;
 pub mod shops;
 pub mod sign_in_lockouts;
 pub mod snapshot;

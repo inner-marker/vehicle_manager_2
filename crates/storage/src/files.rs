@@ -80,6 +80,18 @@ impl FileStore {
         Ok(folder)
     }
 
+    /// Where household backups are kept (`data/backups/`, phaseplan-6.md 6e, beside the copies
+    /// made before migrating), made if needed.
+    ///
+    /// # Errors
+    ///
+    /// The I/O error if it can't be made.
+    pub fn backups_dir(&self) -> io::Result<PathBuf> {
+        let folder = self.data_dir.join(crate::database::BACKUP_DIR_NAME);
+        fs::create_dir_all(&folder)?;
+        Ok(folder)
+    }
+
     /// Where the file with `hash` lives.
     #[must_use]
     pub fn path(&self, hash: &FileHash) -> PathBuf {

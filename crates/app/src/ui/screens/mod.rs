@@ -3,6 +3,7 @@
 mod account;
 mod attachments;
 mod backup;
+mod backup_restore;
 mod catalogue_view;
 mod compliance;
 mod connection;
@@ -52,6 +53,7 @@ pub(crate) use account::{
     too_many_attempts,
 };
 pub(crate) use backup::Backup;
+pub(crate) use backup_restore::{RestoredNotice, SetupRestore};
 pub(crate) use connection::{ConnectionPanel, problem_from_error};
 pub(crate) use diagnostics::Diagnostics;
 pub(crate) use due_list::{Due, DueList};

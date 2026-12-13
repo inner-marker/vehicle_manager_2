@@ -257,6 +257,24 @@ impl Database {
             .collect()
     }
 
+    /// Every user, deleted ones too (records still name them), by username, each with
+    /// whether they're deleted.
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError`] if the query fails or a stored value is invalid.
+    pub async fn every_user(&self) -> Result<Vec<(StoredUser, bool)>, StorageError> {
+        sqlx::query(
+            "SELECT id, username, display_name, disabled, must_change_password, deleted
+             FROM users ORDER BY username",
+        )
+        .fetch_all(self.pool())
+        .await?
+        .iter()
+        .map(|row| Ok((user_from_row(row)?, row.try_get::<bool, _>("deleted")?)))
+        .collect()
+    }
+
     /// Every user (not deleted), by username.
     ///
     /// # Errors

@@ -22,6 +22,7 @@
 mod check;
 pub mod import;
 mod options;
+pub mod restore;
 
 #[cfg(test)]
 mod tests;
@@ -45,7 +46,7 @@ use crate::id::{DatabaseId, Id};
 use crate::location::{SavedPlace, SavedPlaceId};
 use crate::meter::{Meter, MeterId};
 use crate::plate::{LicensePlate, LicensePlateId};
-use crate::preferences::Preferences;
+use crate::preferences::PreferenceChoices;
 use crate::reference::{ReferenceDocument, ReferenceDocumentId};
 use crate::requirement::{Bundle, BundleId, Requirement, RequirementId};
 use crate::shop::{Shop, ShopId};
@@ -261,9 +262,10 @@ pub struct Household {
     /// Its shops.
     #[serde(default)]
     pub shops: Vec<(ShopId, Shop)>,
-    /// The household's preferences (its defaults, labor rate, and so on).
+    /// The household's preferences (its defaults, labor rate, and so on), as chosen: a
+    /// setting not chosen follows the built-in default.
     #[serde(default)]
-    pub preferences: Option<Preferences>,
+    pub preferences: PreferenceChoices,
     /// Each person's account details.
     #[serde(default)]
     pub accounts: Vec<Account>,
@@ -284,9 +286,9 @@ pub struct Account {
     /// Their email address, if they gave one.
     #[serde(default)]
     pub email: Option<EmailAddress>,
-    /// Their own preferences.
+    /// Their own preferences, as chosen: a setting not chosen follows the household's.
     #[serde(default)]
-    pub preferences: Option<Preferences>,
+    pub preferences: PreferenceChoices,
     /// Their Garage order and pins.
     #[serde(default)]
     pub garage: Option<GarageOrder>,

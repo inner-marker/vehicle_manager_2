@@ -204,6 +204,157 @@ pub async fn upload_archive(bytes: Vec<u8>) -> Result<domain::api::ImportOutcome
         .map_err(|error| error.to_string())
 }
 
+/// Sends a household backup to restore (phaseplan-6.md 6e), **streamed from the file** (a
+/// backup can be gigabytes): on a desktop, the file chosen in the Open dialog; in a browser,
+/// the file in the file input `input_id`. While setting up a fresh server, `setup_code` goes
+/// with it (to [`domain::api::ARCHIVE_SETUP_UPLOAD_PATH`]). `None` if no file was chosen.
+///
+/// # Errors
+///
+/// What went wrong reaching the server or reading the file.
+pub async fn upload_backup(
+    input_id: &str,
+    setup_code: Option<&str>,
+) -> Result<Option<domain::api::ImportOutcome>, String> {
+    let path = if setup_code.is_some() {
+        domain::api::ARCHIVE_SETUP_UPLOAD_PATH
+    } else {
+        domain::api::ARCHIVE_UPLOAD_PATH
+    };
+    let mut headers = crate::client::current_headers_for("POST", path);
+    if let Some(code) = setup_code {
+        let value = reqwest::header::HeaderValue::from_str(code.trim())
+            .map_err(|error| error.to_string())?;
+        headers.insert(domain::api::SETUP_CODE_HEADER, value);
+    }
+    #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+    {
+        let _ = input_id;
+        let Some(handle) = rfd::AsyncFileDialog::new()
+            .add_filter("Backup", &["zip"])
+            .pick_file()
+            .await
+        else {
+            return Ok(None);
+        };
+        let file = tokio::fs::File::open(handle.path())
+            .await
+            .map_err(|error| error.to_string())?;
+        let url = format!("{}{path}", base_url().await?);
+        let response = reqwest::Client::new()
+            .post(url)
+            .headers(headers)
+            .body(file)
+            .send()
+            .await
+            .map_err(|error| error.to_string())?;
+        if response.status() == StatusCode::PAYLOAD_TOO_LARGE {
+            return Ok(Some(domain::api::ImportOutcome::Refused {
+                problem: domain::api::ImportProblem::TooLarge,
+            }));
+        }
+        response
+            .json::<domain::api::ImportOutcome>()
+            .await
+            .map(Some)
+            .map_err(|error| error.to_string())
+    }
+    #[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+    {
+        let headers: Vec<(String, String)> = headers
+            .iter()
+            .filter_map(|(name, value)| {
+                Some((name.as_str().to_owned(), value.to_str().ok()?.to_owned()))
+            })
+            .collect();
+        let eval = document::eval(UPLOAD_FILE_SCRIPT);
+        eval.send(UploadFileInput {
+            input: input_id,
+            path,
+            headers,
+        })
+        .map_err(|error| error.to_string())?;
+        let answer: Option<(u16, String)> = eval.join().await.map_err(|error| error.to_string())?;
+        let Some((status, body)) = answer else {
+            return Ok(None);
+        };
+        if status == StatusCode::PAYLOAD_TOO_LARGE.as_u16() {
+            return Ok(Some(domain::api::ImportOutcome::Refused {
+                problem: domain::api::ImportProblem::TooLarge,
+            }));
+        }
+        serde_json::from_str(&body)
+            .map(Some)
+            .map_err(|error| error.to_string())
+    }
+}
+
+/// What the upload script is sent.
+#[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+#[derive(serde::Serialize)]
+struct UploadFileInput<'a> {
+    input: &'a str,
+    path: &'a str,
+    headers: Vec<(String, String)>,
+}
+
+/// Sends the file chosen in the input as the request's body (the browser streams it from the
+/// disk); answers `[status, body]`, or `null` with no file chosen.
+#[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+const UPLOAD_FILE_SCRIPT: &str = r#"
+const input = await dioxus.recv();
+const element = document.getElementById(input.input);
+const file = element && element.files && element.files[0];
+if (!file) { return null; }
+const headers = new Headers();
+for (const [name, value] of input.headers) { headers.append(name, value); }
+headers.set("content-type", "application/zip");
+const response = await fetch(input.path, { method: "POST", headers, body: file, credentials: "same-origin" });
+return [response.status, await response.text()];
+"#;
+
+/// Downloads the backup `ticket` is for to a file the person chooses in the Save dialog,
+/// written as it arrives (phaseplan-6.md 6e; on a desktop: a browser downloads it itself from
+/// the link). `false` if they closed the dialog.
+///
+/// # Errors
+///
+/// What went wrong reaching the server or writing the file.
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+pub async fn download_backup(
+    ticket: &domain::api::DownloadTicket,
+    name: &str,
+) -> Result<bool, String> {
+    use std::io::Write;
+
+    let Some(handle) = rfd::AsyncFileDialog::new()
+        .set_file_name(name)
+        .save_file()
+        .await
+    else {
+        return Ok(false);
+    };
+    let url = format!(
+        "{}{}",
+        base_url().await?,
+        domain::api::backup_download_path(ticket)
+    );
+    let mut response = reqwest::Client::new()
+        .get(url)
+        .send()
+        .await
+        .map_err(|error| error.to_string())?;
+    if !response.status().is_success() {
+        return Err(response.status().to_string());
+    }
+    let mut file = std::fs::File::create(handle.path()).map_err(|error| error.to_string())?;
+    while let Some(chunk) = response.chunk().await.map_err(|error| error.to_string())? {
+        file.write_all(&chunk).map_err(|error| error.to_string())?;
+    }
+    file.sync_all().map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
 /// One part of an attachment's file, for showing: on a desktop, from this computer if it has
 /// it (phaseplan-3.md 6c), otherwise from the server (and then kept); offline, only what's here.
 ///

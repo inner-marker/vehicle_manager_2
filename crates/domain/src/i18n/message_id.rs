@@ -4414,4 +4414,94 @@ define_messages! {
     IMPORT_NOT_ALLOWED => "import-not-allowed",
     /// Backup and import: the server couldn't do it.
     IMPORT_UNAVAILABLE => "import-unavailable",
+    /// Backup and import: a vehicle file was chosen to restore.
+    IMPORT_NOT_A_BACKUP => "import-not-a-backup",
+    /// Backup and import: backing up the household.
+    BACKUP_HEADING => "backup-heading",
+    /// Backup and import: what a backup holds.
+    BACKUP_INTRO => "backup-intro",
+    /// Backup and import: include photos' originals.
+    BACKUP_ORIGINALS => "backup-originals",
+    /// Backup and import: make a backup.
+    BACKUP_MAKE => "backup-make",
+    /// Backup and import: a backup is being made.
+    BACKUP_MAKING => "backup-making",
+    /// Backup and import: when the last backup was made.
+    BACKUP_LAST => "backup-last",
+    /// Backup and import: no backup yet.
+    BACKUP_NEVER => "backup-never",
+    /// Backup and import: a backup is ready to download.
+    BACKUP_READY => "backup-ready",
+    /// Backup and import: download the backup.
+    BACKUP_DOWNLOAD => "backup-download",
+    /// Backup and import: the backup is downloading.
+    BACKUP_DOWNLOADING => "backup-downloading",
+    /// Backup and import: the backup was downloaded.
+    BACKUP_DOWNLOADED => "backup-downloaded",
+    /// Backup and import: how many backups the server keeps.
+    BACKUP_KEPT => "backup-kept",
+    /// Backup and import: making the backup failed.
+    BACKUP_FAILED => "backup-failed",
+    /// Backup and import: backing up needs Admin mode.
+    BACKUP_NOT_ALLOWED => "backup-not-allowed",
+    /// Backup and import: restoring a backup.
+    RESTORE_HEADING => "restore-heading",
+    /// Backup and import: what restoring does.
+    RESTORE_INTRO => "restore-intro",
+    /// Backup and import: choose a backup.
+    RESTORE_PICK => "restore-pick",
+    /// Backup and import: what a backup file is.
+    RESTORE_PICK_HINT => "restore-pick-hint",
+    /// Backup and import: the backup is being sent.
+    RESTORE_UPLOADING => "restore-uploading",
+    /// Backup and import: which restore step.
+    RESTORE_STEP => "restore-step",
+    /// Backup and import: what the backup holds.
+    RESTORE_HOLDS => "restore-holds",
+    /// Backup and import: what's here now.
+    RESTORE_HERE => "restore-here",
+    /// Backup and import: what restoring would lose.
+    RESTORE_LOSES => "restore-loses",
+    /// Backup and import: accounts restoring would remove.
+    RESTORE_LOSES_PEOPLE => "restore-loses-people",
+    /// Backup and import: restoring loses nothing.
+    RESTORE_LOSES_NOTHING => "restore-loses-nothing",
+    /// Backup and import: the backup of now (step 2).
+    RESTORE_NOW_HEADING => "restore-now-heading",
+    /// Backup and import: why the backup of now is made.
+    RESTORE_NOW_INTRO => "restore-now-intro",
+    /// Backup and import: Next waits for the download.
+    RESTORE_NOW_WAIT => "restore-now-wait",
+    /// Backup and import: the first typed sentence's step.
+    RESTORE_GATE_ONE => "restore-gate-one",
+    /// Backup and import: the second typed sentence's step.
+    RESTORE_GATE_TWO => "restore-gate-two",
+    /// Backup and import: replace everything.
+    RESTORE_REPLACE => "restore-replace",
+    /// Backup and import: restoring.
+    RESTORE_RUNNING => "restore-running",
+    /// Backup and import: restored.
+    RESTORE_DONE => "restore-done",
+    /// Backup and import: the temporary passwords.
+    RESTORE_PASSWORDS => "restore-passwords",
+    /// Backup and import: sign in again after restoring.
+    RESTORE_SIGN_IN => "restore-sign-in",
+    /// Backup and import: the backup of now wasn't downloaded.
+    RESTORE_NOT_DOWNLOADED => "restore-not-downloaded",
+    /// Backup and import: a sentence was mistyped.
+    RESTORE_MISTYPED => "restore-mistyped",
+    /// Setup: the server was set up already.
+    RESTORE_NOT_FRESH => "restore-not-fresh",
+    /// Backup and import: restoring failed.
+    RESTORE_FAILED => "restore-failed",
+    /// Backup and import: restoring needs Admin mode.
+    RESTORE_NOT_ALLOWED => "restore-not-allowed",
+    /// Setup: restore from a backup instead.
+    SETUP_RESTORE_LINK => "setup-restore-link",
+    /// Setup: restoring from a backup.
+    SETUP_RESTORE_TITLE => "setup-restore-title",
+    /// Setup: what restoring while setting up does.
+    SETUP_RESTORE_INTRO => "setup-restore-intro",
+    /// Setup: restore.
+    SETUP_RESTORE_ACTION => "setup-restore-action",
 }
