@@ -45,6 +45,7 @@ pub mod sessions;
 pub mod setup;
 pub mod shops;
 pub mod squawks;
+pub mod standalone;
 pub mod startup;
 pub mod sync;
 pub mod templates;

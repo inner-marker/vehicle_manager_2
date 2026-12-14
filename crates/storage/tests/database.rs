@@ -257,7 +257,9 @@ async fn a_corrupted_file_fails_the_integrity_check() {
 #[cfg(test)]
 mod snapshots {
     use storage::jobs::{JobResult, JobRun};
-    use storage::snapshot::{rotate_snapshots, snapshot_file_name, verify_snapshot};
+    use storage::snapshot::{
+        rotate_snapshots, snapshot_file_name, snapshot_unopened, verify_snapshot,
+    };
 
     use super::*;
 
@@ -287,6 +289,33 @@ mod snapshots {
         std::fs::create_dir(&dir).unwrap();
         std::fs::copy(snapshot, dir.join(database_file_name())).unwrap();
         dir
+    }
+
+    #[tokio::test]
+    async fn a_database_not_yet_opened_is_snapshotted_as_it_is() {
+        let temp = tempfile::tempdir().unwrap();
+        let data_dir = temp.path().join("data");
+        let snapshots = temp.path().join("snapshots");
+        std::fs::create_dir(&snapshots).unwrap();
+        // Nothing to keep before the first start.
+        assert_eq!(
+            snapshot_unopened(&data_dir, &snapshots, NOW).await.unwrap(),
+            None
+        );
+        let (database, report) = Database::open(&data_dir, NOW, new_ids(1)).await.unwrap();
+        database.close().await;
+
+        let path = snapshot_unopened(&data_dir, &snapshots, NOW)
+            .await
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(verify_snapshot(&path).await.unwrap(), Vec::<String>::new());
+        let (copy, copy_report) = Database::open(&snapshots_as_data_dir(&path), NOW, new_ids(50))
+            .await
+            .unwrap();
+        assert_eq!(copy_report.database_id, report.database_id);
+        copy.close().await;
     }
 
     #[tokio::test]

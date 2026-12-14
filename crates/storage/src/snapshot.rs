@@ -47,6 +47,45 @@ impl Database {
     }
 }
 
+/// Writes a snapshot of the database in `data_dir` to `dir` (which must exist) **before it's
+/// opened**, so before its migrations run (a standalone computer's snapshot before an update,
+/// phaseplan-6.md 7b). The file is opened read-only and with no migrations; `VACUUM INTO`
+/// reads anything still in its write-ahead log too. Returns `None` when there's no database
+/// yet (nothing to keep).
+///
+/// # Errors
+///
+/// [`StorageError::Sqlx`] if SQLite can't read the database or write the copy. A partly
+/// written file is removed.
+pub async fn snapshot_unopened(
+    data_dir: &Path,
+    dir: &Path,
+    now: UnixMillis,
+) -> Result<Option<PathBuf>, StorageError> {
+    let database_path = data_dir.join(crate::database::database_file_name());
+    if !database_path.exists() {
+        return Ok(None);
+    }
+    let pool = SqlitePool::connect_with(
+        SqliteConnectOptions::new()
+            .filename(&database_path)
+            .read_only(true),
+    )
+    .await?;
+    let path = dir.join(snapshot_file_name(now));
+    let result = sqlx::query("VACUUM INTO ?")
+        .bind(path.display().to_string())
+        .execute(&pool)
+        .await;
+    pool.close().await;
+    if let Err(error) = result {
+        // Never leave a half-written snapshot that looks like a good one.
+        let _ = std::fs::remove_file(&path);
+        return Err(error.into());
+    }
+    Ok(Some(path))
+}
+
 /// Opens a snapshot read-only and runs the integrity check on it. Empty means healthy.
 ///
 /// # Errors

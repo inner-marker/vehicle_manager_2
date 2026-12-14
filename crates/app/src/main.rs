@@ -74,6 +74,14 @@ fn launch(log_handles: Option<LogHandles>) {
         std::sync::Arc::new(logging::SystemClock),
     ));
     let paths = server_paths();
+    // Standalone mode (phaseplan-6.md 7b, #094): started by a desktop app, for it alone.
+    let standalone = match standalone_mode() {
+        Ok(standalone) => standalone,
+        Err(error) => {
+            tracing::error!(target: log_area::APP, %error, "standalone mode can't start; stopping");
+            std::process::exit(STANDALONE_REFUSED_EXIT_CODE);
+        }
+    };
     // Kept across hot reloads, so rebuilding the router doesn't refill every bucket.
     let rate_limiter = std::sync::Arc::new(server::rate_limit::RateLimiter::new(
         std::sync::Arc::new(logging::SystemClock),
@@ -82,7 +90,12 @@ fn launch(log_handles: Option<LogHandles>) {
     server::startup::set_instance(server_instance());
     server::client_address::set_proxy_hops(server_proxy_hops());
     // Optional email (phaseplan-6.md 4h): from `.env` and the password file, read once.
-    server::startup::set_email(server::email::from_environment());
+    // Never in standalone mode (sub-plan 03): it stays off.
+    if standalone {
+        tracing::info!(target: log_area::APP, "standalone mode: serving the desktop app on this computer only; email off");
+    } else {
+        server::startup::set_email(server::email::from_environment());
+    }
     // Called again on every hot reload in development, so it rebuilds the router each time.
     dioxus::serve(move || {
         let log_handles = log_handles.clone();
@@ -118,6 +131,36 @@ fn launch(log_handles: Option<LogHandles>) {
         }
     })
 }
+
+/// The exit code when standalone mode can't start (its address, its setup code, or its
+/// input), so the desktop app can tell that from a crash.
+#[cfg(feature = "server")]
+const STANDALONE_REFUSED_EXIT_CODE: i32 = 3;
+
+/// Whether `VEHICLEMANAGER_STANDALONE=1` asks for standalone mode; if so, checks the address
+/// (`IP`), reads the setup code from the app, watches for the app closing this program's
+/// input (then exits), and turns the mode on with this build's name.
+#[cfg(feature = "server")]
+fn standalone_mode() -> Result<bool, server::standalone::StandaloneError> {
+    use server::standalone;
+
+    let env_var = domain::identity::env_var_name(standalone::STANDALONE_ENV_NAME);
+    if !standalone::is_requested(std::env::var(env_var).ok().as_deref()) {
+        return Ok(false);
+    }
+    standalone::check_listen_address(std::env::var(LISTEN_ADDRESS_ENV_NAME).ok().as_deref())?;
+    standalone::take_setup_code(&mut std::io::stdin().lock())?;
+    // The app is gone: stop at once. Every change is its own SQLite transaction, so nothing
+    // is left half-written.
+    standalone::exit_when_closed(std::io::stdin(), || std::process::exit(0))?;
+    let build = app::build_info::this_build().label("local build", "uncommitted changes");
+    standalone::set_on(format!("{} {build}", env!("CARGO_PKG_VERSION")));
+    Ok(true)
+}
+
+/// Dioxus's listening address setting (the Docker image sets `0.0.0.0`).
+#[cfg(feature = "server")]
+const LISTEN_ADDRESS_ENV_NAME: &str = "IP";
 
 /// Where the server keeps its database: `VEHICLEMANAGER_DATA_DIR` (the Docker image
 /// sets `/data`), or `dev-data/` in the working directory for local `dx serve`

@@ -36,6 +36,10 @@ const CODE_CHARS: usize = 16;
 /// The current code (normalized: uppercase, no dashes), while setup is open.
 static CODE: Mutex<Option<String>> = Mutex::new(None);
 
+/// A code the app that started this server gave it (standalone mode, phaseplan-6.md 7b), used
+/// in place of a random one, normalized.
+static GIVEN_CODE: Mutex<Option<String>> = Mutex::new(None);
+
 /// One setup at a time, so two people entering the code at once can't both become Admin.
 static SETUP_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -79,12 +83,66 @@ pub enum SetupError {
     Unavailable,
 }
 
+/// Why a code given by the app was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GivenCodeError {
+    /// Not 16 characters from the codes' alphabet (`crate::codes::ALPHABET`).
+    NotACode,
+}
+
+impl core::fmt::Display for GivenCodeError {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NotACode => {
+                formatter.write_str("a setup code is 16 characters from the codes' alphabet")
+            }
+        }
+    }
+}
+
+/// Uses `code` as the setup code from now on, in place of a random one (standalone mode: the
+/// desktop app that starts this server gives it, so the person never reads a log). Case,
+/// dashes, and spaces are ignored, as when it's typed.
+///
+/// # Errors
+///
+/// [`GivenCodeError::NotACode`] if it isn't a code this server would make.
+pub fn give_code(code: &Secret) -> Result<(), GivenCodeError> {
+    let normalized = normalize(code.expose());
+    let is_code = normalized.len() == CODE_CHARS
+        && normalized
+            .bytes()
+            .all(|byte| crate::codes::ALPHABET.contains(&byte));
+    if !is_code {
+        return Err(GivenCodeError::NotACode);
+    }
+    *GIVEN_CODE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(normalized);
+    Ok(())
+}
+
+/// The code given by the app, if any.
+fn given_code() -> Option<String> {
+    GIVEN_CODE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
+
 /// Opens setup if there are no users: makes a new code, logs it, and returns it formatted.
-/// Returns `None` (and closes setup) if users exist.
+/// Returns `None` (and closes setup) if users exist. A code the app gave ([`give_code`]) is
+/// used instead, and not logged: the app's own log holds this server's output.
 pub fn open_if_needed(user_count: i64) -> Option<String> {
     if user_count > 0 {
         set_code(None);
         return None;
+    }
+    if let Some(code) = given_code() {
+        let shown = group_by_four(&code);
+        set_code(Some(code));
+        tracing::info!(target: log_area::AUTH, "no users yet: setup is open with the code the app gave");
+        return Some(shown);
     }
     let code = match new_code() {
         Ok(code) => code,
@@ -253,6 +311,19 @@ fn lock_code() -> std::sync::MutexGuard<'static, Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_given_code_must_be_one_this_server_would_make() {
+        assert_eq!(
+            give_code(&Secret::new("K7QM-4XRT-9PWD".to_owned())),
+            Err(GivenCodeError::NotACode)
+        );
+        // `0` and `O` look alike, so codes never use them.
+        assert_eq!(
+            give_code(&Secret::new("K7QM-4XRT-9PWD-H2C0".to_owned())),
+            Err(GivenCodeError::NotACode)
+        );
+    }
 
     #[test]
     fn codes_are_entered_loosely() {
