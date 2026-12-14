@@ -71,6 +71,7 @@ log-area-ui = Interface
 log-area-sync = Sync
 log-area-database = Database
 log-area-auth = Sign-in & permissions
+log-area-standalone = Standalone server
 
 log-level-error = Error
 log-level-warn = Warning

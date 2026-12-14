@@ -353,8 +353,14 @@ fn desktop_config() -> dioxus::desktop::Config {
 /// (decision #027).
 #[cfg(all(feature = "desktop", not(feature = "server")))]
 fn use_saved_server_address() {
-    let saved = app::data_folder::platform_data_folder()
-        .and_then(|data_folder| app::settings::saved_server_address(&data_folder));
+    // This computer's own server (standalone mode, phaseplan-6.md 7c) starts first, and may
+    // have moved to another port.
+    let standalone = app::data_folder::platform_data_folder()
+        .and_then(|data_folder| app::standalone::start_if_chosen(&data_folder));
+    let saved = standalone.or_else(|| {
+        app::data_folder::platform_data_folder()
+            .and_then(|data_folder| app::settings::saved_server_address(&data_folder))
+    });
     match saved {
         Some(address) => {
             tracing::info!(target: log_area::APP, address = address.as_str(), "using the saved server address");

@@ -30,6 +30,10 @@ pub const DATABASE: &str = "database";
 /// Authentication and permissions. Never log tokens, cookies, or credentials.
 pub const AUTH: &str = "auth";
 
+/// Standalone mode on a desktop (phaseplan-6.md 7c): starting and stopping the server program
+/// beside the app, and that program's own log lines.
+pub const STANDALONE: &str = "standalone";
+
 /// A field that keeps an event out of the log files and the in-app viewer: it's printed only
 /// on the console (what `docker logs` shows on the NAS). For one-time codes that prove the
 /// reader has access to the server (the setup and recovery codes), which must not end up in
@@ -37,7 +41,7 @@ pub const AUTH: &str = "auth";
 pub const CONSOLE_ONLY_FIELD: &str = "console_only";
 
 /// Every area, in the order the log viewer lists them.
-pub const ALL: [&str; 5] = [APP, UI, SYNC, DATABASE, AUTH];
+pub const ALL: [&str; 6] = [APP, UI, SYNC, DATABASE, AUTH, STANDALONE];
 
 #[cfg(test)]
 mod tests {

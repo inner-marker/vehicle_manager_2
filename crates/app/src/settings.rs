@@ -38,6 +38,10 @@ pub struct Settings {
     pub lock_after: domain::pin::LockAfter,
     /// How much disk downloaded photos may use (phaseplan-3.md 6c, #077).
     pub photo_limit: domain::attachment::PhotoLimit,
+    /// The port this computer's own server listens on, once standalone mode has been chosen
+    /// (phaseplan-6.md 7c, #094): kept, so its address, and the pairing filed under it, stay
+    /// the same from one start to the next.
+    pub standalone_port: Option<u16>,
 }
 
 /// A server this desktop has signed in to, shown on the sign-in screen (phaseplan-3.md 2d, #073).
@@ -54,6 +58,10 @@ pub struct KnownServer {
     pub database_id: Option<String>,
     /// When this desktop last signed in to it or started with it, in Unix milliseconds.
     pub last_used_ms: i64,
+    /// Whether it's this computer's own server (standalone mode, phaseplan-6.md 7c), shown as
+    /// "This computer only" rather than by its address.
+    #[serde(default)]
+    pub standalone: bool,
 }
 
 /// How many servers the list keeps (the oldest are dropped).
@@ -212,7 +220,9 @@ mod tests {
                 instance: None,
                 database_id: Some("0190f0c4-0000-7000-8000-000000000001".into()),
                 last_used_ms: 1_700_000_000_000,
+                standalone: false,
             }],
+            standalone_port: Some(47_321),
         };
         save(&folder, &settings).unwrap();
         assert_eq!(load(&folder), settings);
@@ -307,6 +317,7 @@ mod tests {
             instance: None,
             database_id: database.map(str::to_owned),
             last_used_ms,
+            standalone: false,
         }
     }
 

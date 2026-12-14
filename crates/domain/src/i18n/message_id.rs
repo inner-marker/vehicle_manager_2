@@ -117,6 +117,8 @@ define_messages! {
     LOG_AREA_DATABASE => "log-area-database",
     /// Log area name: authentication and permissions.
     LOG_AREA_AUTH => "log-area-auth",
+    /// Log area name: standalone mode's server program on a desktop.
+    LOG_AREA_STANDALONE => "log-area-standalone",
 
     /// Log level name: error.
     LOG_LEVEL_ERROR => "log-level-error",

@@ -30,6 +30,8 @@ pub mod save_file;
 pub mod sealed;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod settings;
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+pub mod standalone;
 pub mod ui;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window_placement;

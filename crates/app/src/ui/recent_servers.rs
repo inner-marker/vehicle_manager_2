@@ -64,7 +64,10 @@ pub(crate) async fn remember(instance: Option<String>) {
     // The database ID on file names this server's copy's folder (phaseplan-3.md 4e): kept when
     // there's no handshake, and never replaced by another one: a server whose database ID
     // changed (reset, or another server) puts the desktop in protective mode instead (7c).
-    let on_file = settings::load(&data_folder)
+    let saved = settings::load(&data_folder);
+    // This computer's own server (standalone mode, phaseplan-6.md 7c) is marked as such.
+    let standalone = crate::standalone::is_this_computer(&saved, &address);
+    let on_file = saved
         .servers
         .into_iter()
         .find(|known| known.address == address)
@@ -83,6 +86,7 @@ pub(crate) async fn remember(instance: Option<String>) {
         instance,
         database_id,
         last_used_ms: crate::logging::SystemClock.now().as_millis(),
+        standalone,
     };
     let saved = settings::update(&data_folder, |saved| {
         saved.servers = settings::with_known_server(std::mem::take(&mut saved.servers), server);
@@ -132,6 +136,7 @@ pub(crate) fn ServerList() -> Element {
         .map(settings::load)
         .unwrap_or_default();
     let has_address = saved.server_address.is_some();
+    let this_computer = crate::standalone::is_this_computer(&saved, &current);
     let mut servers = saved.servers;
     // The server this run uses, even if it hasn't been signed in to yet.
     if has_address && !servers.iter().any(|known| known.address == current) {
@@ -142,6 +147,7 @@ pub(crate) fn ServerList() -> Element {
                 instance: None,
                 database_id: None,
                 last_used_ms: 0,
+                standalone: this_computer,
             },
         );
     }

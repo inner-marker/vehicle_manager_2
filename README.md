@@ -47,6 +47,7 @@ Something wrong or missing? Tell the Admin, or open an issue on this repository.
 - **The desktop app,** built from the repository with the Rust toolchain and the Dioxus CLI (`cargo install --locked dioxus-cli@0.7.10`):
   - **To use it:** `cd crates/app && dx bundle --platform desktop --package-types app` (on macOS; `msi` on Windows, `deb` or `appimage` on Linux). The bundle is in `target/dx/app/bundle/`. It isn't signed, so the first launch needs a right-click → **Open** on macOS, or **More info → Run anyway** on Windows.
   - **To develop it:** `cd crates/app && dx serve --platform desktop`.
+  - **Standalone mode** (no server; the desktop starts the server program beside it): build that program with `scripts/desktop/standalone-server.sh`, then start the desktop with `VEHICLEMANAGER_STANDALONE_SERVER` naming it, as the script says.
 
 ## The repository
 

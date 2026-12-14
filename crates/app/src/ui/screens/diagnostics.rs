@@ -471,6 +471,7 @@ fn area_message(area: &str) -> Option<MessageId> {
         log_area::SYNC => Some(messages::LOG_AREA_SYNC),
         log_area::DATABASE => Some(messages::LOG_AREA_DATABASE),
         log_area::AUTH => Some(messages::LOG_AREA_AUTH),
+        log_area::STANDALONE => Some(messages::LOG_AREA_STANDALONE),
         _ => None,
     }
 }
