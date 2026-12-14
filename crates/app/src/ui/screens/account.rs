@@ -6,7 +6,8 @@
 
 use dioxus::prelude::*;
 use domain::api::{
-    ChangePasswordOutcome, CheckSetupCodeOutcome, RecoveryOutcome, SetupOutcome, SignInOutcome,
+    ChangePasswordOutcome, CheckSetupCodeOutcome, RecoveryOutcome, SessionInfo, SetupOutcome,
+    SignInOutcome,
 };
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::log_area;
@@ -521,19 +522,35 @@ fn SignInForm(on_forgot: EventHandler<()>) -> Element {
 )]
 #[component]
 pub(crate) fn Setup() -> Element {
-    let step_two = use_signal(|| false);
+    // This computer's own server (standalone mode, phaseplan-6.md 7d): the app gave it its
+    // code, so setup starts at the account.
+    let standalone_code = use_hook(standalone_setup_code);
+    let standalone = standalone_code.is_some();
+    let step_two = use_signal(|| standalone);
     let mut restoring = use_signal(|| false);
-    let code = use_signal(String::new);
+    let code = use_signal(|| standalone_code.unwrap_or_default());
     let error = use_signal(|| None::<String>);
+    // After a standalone setup: the backups note, then the app.
+    let signed_in = use_signal(|| None::<SessionInfo>);
+    let mut state = use_auth();
+    if let Some(session) = signed_in() {
+        return rsx! {
+            AuthCard {
+                BackupsNote { on_done: move |()| state.set(AuthState::SignedIn(session.clone())) }
+            }
+        };
+    }
     rsx! {
         AuthCard {
             // A fresh server, and this computer has a copy: rebuild from it (7d, 3B).
-            crate::ui::protective::RebuildOffer {}
+            if !standalone {
+                crate::ui::protective::RebuildOffer {}
+            }
             if step_two() && restoring() {
                 // Or restore a backup onto it (phaseplan-6.md 6e, sketch part 5).
                 crate::ui::screens::SetupRestore { code, on_back: move |()| restoring.set(false) }
             } else if step_two() {
-                SetupAccount { code, step_two, error }
+                SetupAccount { code, step_two, error, standalone, signed_in }
                 button {
                     class: "link-button",
                     r#type: "button",
@@ -617,8 +634,13 @@ fn SetupAccount(
     code: Signal<String>,
     step_two: Signal<bool>,
     error: Signal<Option<String>>,
+    /// This computer's own server: no code step to go back to, and its own words.
+    standalone: bool,
+    /// Where a standalone setup's session waits while the backups note shows.
+    signed_in: Signal<Option<SessionInfo>>,
 ) -> Element {
     let mut state = use_auth();
+    let mut signed_in = signed_in;
     let mut step_two = step_two;
     let mut error = error;
     let username = use_signal(String::new);
@@ -653,7 +675,11 @@ fn SetupAccount(
                     if token.is_some() {
                         client::set_session_token(token);
                     }
-                    state.set(AuthState::SignedIn(session));
+                    if standalone {
+                        signed_in.set(Some(session));
+                    } else {
+                        state.set(AuthState::SignedIn(session));
+                    }
                 }
                 Ok(SetupOutcome::WrongCode) => {
                     error.set(Some(tr(messages::SETUP_WRONG_CODE)));
@@ -684,9 +710,15 @@ fn SetupAccount(
 
     rsx! {
         form { class: "auth-form", onsubmit: submit,
-            p { class: "auth-step", {tr_with(messages::SETUP_STEP, &[("step", MessageArg::from(2))])} }
-            h1 { class: "auth-title", {tr(messages::SETUP_ACCOUNT_TITLE)} }
-            p { class: "auth-subtitle", {tr(messages::SETUP_CODE_ACCEPTED)} }
+            if standalone {
+                h1 { class: "auth-title", {tr(messages::STANDALONE_SETUP_TITLE)} }
+                p { class: "auth-subtitle", {tr(messages::STANDALONE_SETUP_SUBTITLE)} }
+                p { class: "auth-help", {tr(messages::STANDALONE_SETUP_ENCRYPTION)} }
+            } else {
+                p { class: "auth-step", {tr_with(messages::SETUP_STEP, &[("step", MessageArg::from(2))])} }
+                h1 { class: "auth-title", {tr(messages::SETUP_ACCOUNT_TITLE)} }
+                p { class: "auth-subtitle", {tr(messages::SETUP_CODE_ACCEPTED)} }
+            }
             Field { label: messages::FIELD_USERNAME, value: username, autocomplete: "username", autofocus: true }
             Field { label: messages::FIELD_DISPLAY_NAME, value: display_name, autocomplete: "name" }
             Field { label: messages::FIELD_NEW_PASSWORD, value: password, kind: "password", autocomplete: "new-password" }
@@ -695,17 +727,53 @@ fn SetupAccount(
             button { class: "primary-button", r#type: "submit", disabled: busy(),
                 if busy() { {tr(messages::SETUP_CREATING)} } else { {tr(messages::SETUP_CREATE)} }
             }
-            button {
-                class: "link-button",
-                r#type: "button",
-                onclick: move |_| {
-                    error.set(None);
-                    step_two.set(false);
-                },
-                {tr(messages::ACTION_BACK)}
+            if !standalone {
+                button {
+                    class: "link-button",
+                    r#type: "button",
+                    onclick: move |_| {
+                        error.set(None);
+                        step_two.set(false);
+                    },
+                    {tr(messages::ACTION_BACK)}
+                }
             }
         }
     }
+}
+
+/// The note after setting up this computer (sketch part 2): there's no second copy, what the
+/// snapshots do, and Export backup…. Shown once, since setup happens once.
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
+#[component]
+fn BackupsNote(on_done: EventHandler<()>) -> Element {
+    rsx! {
+        div { class: "auth-form",
+            h1 { class: "auth-title", {tr(messages::STANDALONE_BACKUPS_TITLE)} }
+            p { class: "auth-help", {tr(messages::STANDALONE_BACKUPS_SNAPSHOTS)} }
+            p { class: "auth-help", {tr(messages::STANDALONE_BACKUPS_EXPORT)} }
+            button { class: "primary-button", r#type: "button", autofocus: true, onclick: move |_| on_done.call(()),
+                {tr(messages::STANDALONE_BACKUPS_OK)}
+            }
+        }
+    }
+}
+
+/// The setup code this app gave its own server, when this run uses it (desktop only).
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+fn standalone_setup_code() -> Option<String> {
+    use dioxus::prelude::dioxus_fullstack;
+    crate::standalone::setup_code_for(dioxus_fullstack::get_server_url())
+        .map(|code| code.expose().to_owned())
+}
+
+/// No standalone mode on the web or the server.
+#[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+fn standalone_setup_code() -> Option<String> {
+    None
 }
 
 // --- Changing a password -----------------------------------------------------------------

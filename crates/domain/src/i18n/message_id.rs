@@ -426,6 +426,32 @@ define_messages! {
     SIGN_IN_USE_SERVER => "sign-in-use-server",
     /// Sign-in (desktop): another server was chosen; it takes a restart.
     SIGN_IN_REOPEN_TO_SWITCH => "sign-in-reopen-to-switch",
+    /// Sign-in (desktop): the card for this computer's own server (standalone mode).
+    SIGN_IN_THIS_COMPUTER => "sign-in-this-computer",
+    /// Sign-in (desktop): the line under it.
+    SIGN_IN_THIS_COMPUTER_DETAIL => "sign-in-this-computer-detail",
+    /// Sign-in (desktop): this computer was chosen; it takes a restart.
+    SIGN_IN_REOPEN_FOR_THIS_COMPUTER => "sign-in-reopen-for-this-computer",
+    /// Sign-in (desktop): choosing this computer couldn't be saved.
+    SIGN_IN_THIS_COMPUTER_SAVE_FAILED => "sign-in-this-computer-save-failed",
+    /// Standalone mode: the server program isn't beside the app.
+    STANDALONE_PROGRAM_MISSING => "standalone-program-missing",
+    /// Standalone mode: the server program didn't start.
+    STANDALONE_NOT_STARTED => "standalone-not-started",
+    /// Standalone setup: heading.
+    STANDALONE_SETUP_TITLE => "standalone-setup-title",
+    /// Standalone setup: who and where.
+    STANDALONE_SETUP_SUBTITLE => "standalone-setup-subtitle",
+    /// Standalone setup: the database isn't encrypted by the app (#31).
+    STANDALONE_SETUP_ENCRYPTION => "standalone-setup-encryption",
+    /// Standalone setup's backups note: heading.
+    STANDALONE_BACKUPS_TITLE => "standalone-backups-title",
+    /// Standalone setup's backups note: the snapshots.
+    STANDALONE_BACKUPS_SNAPSHOTS => "standalone-backups-snapshots",
+    /// Standalone setup's backups note: Export backup and its reminder.
+    STANDALONE_BACKUPS_EXPORT => "standalone-backups-export",
+    /// Standalone setup's backups note: its button.
+    STANDALONE_BACKUPS_OK => "standalone-backups-ok",
     /// A recent server: used today.
     SERVER_LAST_USED_TODAY => "server-last-used-today",
     /// A recent server: used yesterday.

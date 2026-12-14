@@ -155,8 +155,34 @@ pub(crate) fn ServerList() -> Element {
     let mut adding = use_signal(move || !has_address);
     let mut typed = use_signal(String::new);
     let mut chosen = use_signal(|| None::<String>);
+    // Whether the choice just made is this computer's own server (standalone mode, 7d).
+    let mut chose_this_computer = use_signal(|| false);
     let mut problem = use_signal(|| None::<MessageId>);
     let now = crate::logging::SystemClock.now().as_millis();
+    // This computer's card is offered even before it's ever been chosen (sketch 1A).
+    let has_this_computer_card = servers.iter().any(|known| known.standalone);
+    // Why this computer's server isn't running, when it's the one this run uses.
+    let not_running = this_computer
+        .then(|| crate::standalone::problem(&crate::standalone::status()))
+        .flatten();
+
+    let mut choose_this_computer = move || {
+        let result = crate::data_folder::platform_data_folder()
+            .ok_or_else(|| std::io::Error::other("no data folder"))
+            .and_then(|folder| crate::standalone::choose_this_computer(&folder));
+        match result {
+            Ok(address) => {
+                problem.set(None);
+                adding.set(false);
+                chose_this_computer.set(true);
+                chosen.set(Some(address));
+            }
+            Err(error) => {
+                tracing::warn!(target: domain::log_area::STANDALONE, %error, "couldn't choose this computer");
+                problem.set(Some(messages::SIGN_IN_THIS_COMPUTER_SAVE_FAILED));
+            }
+        }
+    };
 
     let mut choose = move |address: String| {
         let result = settings::save_server_address(
@@ -167,6 +193,7 @@ pub(crate) fn ServerList() -> Element {
             Ok(saved) => {
                 problem.set(None);
                 adding.set(false);
+                chose_this_computer.set(false);
                 chosen.set(Some(saved.as_str().to_owned()));
             }
             Err(settings::SaveAddressError::Invalid(error)) => problem.set(Some(error.message())),
@@ -183,6 +210,7 @@ pub(crate) fn ServerList() -> Element {
                 {
                     let on = chosen().map_or(server.address == current, |picked| picked == server.address);
                     let address = server.address.clone();
+                    let standalone = server.standalone;
                     rsx! {
                         button {
                             key: "{server.address}",
@@ -190,8 +218,11 @@ pub(crate) fn ServerList() -> Element {
                             r#type: "button",
                             role: "radio",
                             "aria-checked": on,
-                            onclick: move |_| choose(address.clone()),
+                            onclick: move |_| if standalone { choose_this_computer() } else { choose(address.clone()) },
                             span { class: "server-dot" }
+                            if standalone {
+                                ThisComputerText {}
+                            } else {
                             span { class: "server-text",
                                 span { class: "server-address",
                                     {server.address.clone()}
@@ -205,9 +236,24 @@ pub(crate) fn ServerList() -> Element {
                                     span { class: "server-detail", {last_used_label(now, server.last_used_ms)} }
                                 }
                             }
+                            }
                         }
                     }
                 }
+            }
+            if !has_this_computer_card {
+                button {
+                    class: if chose_this_computer() { "server-card on" } else { "server-card" },
+                    r#type: "button",
+                    role: "radio",
+                    "aria-checked": chose_this_computer(),
+                    onclick: move |_| choose_this_computer(),
+                    span { class: "server-dot" }
+                    ThisComputerText {}
+                }
+            }
+            if let Some(message) = not_running {
+                p { class: "check-problem", role: "alert", {tr(message)} }
             }
             if adding() {
                 label { class: "field",
@@ -238,9 +284,25 @@ pub(crate) fn ServerList() -> Element {
             }
             if let Some(address) = chosen().filter(|address| *address != current) {
                 p { class: "check-detail", role: "status",
-                    {tr_with(messages::SIGN_IN_REOPEN_TO_SWITCH, &[("address", MessageArg::from(address.as_str()))])}
+                    if chose_this_computer() {
+                        {tr(messages::SIGN_IN_REOPEN_FOR_THIS_COMPUTER)}
+                    } else {
+                        {tr_with(messages::SIGN_IN_REOPEN_TO_SWITCH, &[("address", MessageArg::from(address.as_str()))])}
+                    }
                 }
             }
+        }
+    }
+}
+
+/// "This computer only" and its line, in place of a server's address (standalone mode, 7d).
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+#[component]
+fn ThisComputerText() -> Element {
+    rsx! {
+        span { class: "server-text",
+            span { class: "server-address", {tr(messages::SIGN_IN_THIS_COMPUTER)} }
+            span { class: "server-detail", {tr(messages::SIGN_IN_THIS_COMPUTER_DETAIL)} }
         }
     }
 }

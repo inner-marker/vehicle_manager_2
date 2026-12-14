@@ -133,6 +133,61 @@ pub fn is_this_computer(saved: &Settings, address_in_use: &str) -> bool {
         .is_some_and(|port| address(port) == address_in_use)
 }
 
+/// Chooses this computer's own server (the sign-in card, 7d): its port (kept, or a free one
+/// the first time), the address saved as the server to use from the next start, and its entry
+/// in the recent servers. Returns the address.
+///
+/// # Errors
+///
+/// The I/O error if no port could be had or the settings can't be written.
+pub fn choose_this_computer(data_folder: &Path) -> std::io::Result<String> {
+    let saved = settings::load(data_folder);
+    let port = match saved.standalone_port {
+        Some(port) => port,
+        None => free_port()?,
+    };
+    let chosen = address(port);
+    settings::update(data_folder, |saved| {
+        saved.standalone_port = Some(port);
+        saved.server_address = Some(chosen.clone());
+        if !saved.servers.iter().any(|known| known.address == chosen) {
+            let entry = settings::KnownServer {
+                address: chosen.clone(),
+                instance: None,
+                database_id: None,
+                last_used_ms: 0,
+                standalone: true,
+            };
+            saved.servers = settings::with_known_server(std::mem::take(&mut saved.servers), entry);
+        }
+    })?;
+    tracing::info!(target: log_area::STANDALONE, port, "this computer chosen; it starts its server at the next start");
+    Ok(chosen)
+}
+
+/// What the sign-in card says when this computer's server isn't running, if anything.
+#[must_use]
+pub fn problem(status: &Status) -> Option<domain::i18n::MessageId> {
+    use domain::i18n::messages;
+    match status {
+        Status::NotChosen | Status::Running(_) | Status::RunByAnotherApp(_) => None,
+        Status::ProgramMissing(_) => Some(messages::STANDALONE_PROGRAM_MISSING),
+        Status::Stopped(_) | Status::NotStarted => Some(messages::STANDALONE_NOT_STARTED),
+    }
+}
+
+/// The setup code for the server at `current`, if it's this computer's own and has one (the
+/// setup screen sends it, so the person never types one).
+#[must_use]
+pub fn setup_code_for(current: &str) -> Option<Secret> {
+    let data_folder = crate::data_folder::platform_data_folder()?;
+    if is_this_computer(&settings::load(&data_folder), current) {
+        setup_code()
+    } else {
+        None
+    }
+}
+
 /// Whether standalone mode is the chosen server in `saved`.
 #[must_use]
 pub fn is_chosen(saved: &Settings) -> bool {
@@ -369,7 +424,12 @@ fn find_program() -> Result<PathBuf, Status> {
     let exe_dir = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf));
-    let program = program_path(named.as_deref(), exe_dir.as_deref()).ok_or(Status::NotStarted)?;
+    checked_program(program_path(named.as_deref(), exe_dir.as_deref()))
+}
+
+/// `program`, if it's a file there.
+fn checked_program(program: Option<PathBuf>) -> Result<PathBuf, Status> {
+    let program = program.ok_or(Status::NotStarted)?;
     if program.is_file() {
         Ok(program)
     } else {
@@ -634,17 +694,20 @@ mod tests {
         assert_eq!(address_used.as_str(), address(port));
         assert_eq!(status(), Status::Running(port));
         assert_eq!(setup_code().unwrap().expose().len(), SETUP_CODE_CHARS);
-        let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
-        write!(
-            stream,
-            "GET /api/v1/handshake HTTP/1.1\r\nHost: 127.0.0.1\r\nx-api-version: {}\r\nConnection: close\r\n\r\n",
-            domain::api::API_VERSION
-        )
-        .unwrap();
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).unwrap();
+        let answer = ask(port, "GET", "/api/v1/handshake", "");
         assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
         assert!(answer.contains("database_id"), "{answer}");
+        // Set up with the code the app gave it (7d's setup screen sends it the same way).
+        let setup = format!(
+            r#"{{"code":"{}","username":"jordan","display_name":"Jordan","password":"correct horse battery","want_token":true}}"#,
+            setup_code().unwrap().expose()
+        );
+        let answer = ask(port, "POST", "/api/v1/setup", &setup);
+        assert!(answer.contains(r#""outcome":"signed-in""#), "{answer}");
+        // Nobody else can set it up afterwards.
+        let again = setup.replace("jordan", "sam");
+        let answer = ask(port, "POST", "/api/v1/setup", &again);
+        assert!(answer.contains(r#""outcome":"already"#), "{answer}");
         let server_data = temp
             .path()
             .join(STANDALONE_DIR_NAME)
@@ -658,11 +721,68 @@ mod tests {
     }
 
     #[test]
+    fn choosing_this_computer_keeps_one_port_and_one_entry() {
+        let temp = tempfile::tempdir().unwrap();
+        settings::save_server_address(Some(temp.path()), "https://nas.example.ts.net").unwrap();
+
+        let first = choose_this_computer(temp.path()).unwrap();
+        let saved = settings::load(temp.path());
+        assert!(is_chosen(&saved));
+        assert_eq!(saved.server_address.as_deref(), Some(first.as_str()));
+        assert_eq!(saved.servers.len(), 1);
+        assert!(saved.servers[0].standalone);
+
+        // Back to the server, then this computer again: the same port and entry.
+        settings::save_server_address(Some(temp.path()), "https://nas.example.ts.net").unwrap();
+        assert_eq!(choose_this_computer(temp.path()).unwrap(), first);
+        assert_eq!(settings::load(temp.path()).servers.len(), 1);
+    }
+
+    #[test]
+    fn the_card_says_why_it_isn_t_running() {
+        use domain::i18n::messages;
+        assert_eq!(problem(&Status::Running(47_321)), None);
+        assert_eq!(problem(&Status::RunByAnotherApp(47_321)), None);
+        assert_eq!(problem(&Status::NotChosen), None);
+        assert_eq!(
+            problem(&Status::ProgramMissing(PathBuf::from("x"))),
+            Some(messages::STANDALONE_PROGRAM_MISSING)
+        );
+        assert_eq!(
+            problem(&Status::Stopped(Some(REFUSED_EXIT_CODE))),
+            Some(messages::STANDALONE_NOT_STARTED)
+        );
+        assert_eq!(
+            problem(&Status::NotStarted),
+            Some(messages::STANDALONE_NOT_STARTED)
+        );
+    }
+
+    /// A plain HTTP/1.1 request to this computer's server on `port`, and its whole answer.
+    fn ask(port: u16, method: &str, path: &str, json: &str) -> String {
+        let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+        write!(
+            stream,
+            "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nx-api-version: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{json}",
+            domain::api::API_VERSION,
+            json.len()
+        )
+        .unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        answer
+    }
+
+    #[test]
     fn a_missing_program_is_reported() {
         let temp = tempfile::tempdir().unwrap();
-        let lock = take_lock(temp.path()).unwrap().unwrap();
-        // Not named and not beside the test program: the name doesn't exist anywhere.
-        let status = run(temp.path(), free_port().unwrap(), lock);
-        assert!(matches!(status, Status::ProgramMissing(_)), "{status:?}");
+        let missing = program_path(None, Some(temp.path()));
+        assert_eq!(
+            checked_program(missing.clone()),
+            Err(Status::ProgramMissing(missing.unwrap()))
+        );
+        assert_eq!(checked_program(None), Err(Status::NotStarted));
+        std::fs::write(temp.path().join(program_name()), "").unwrap();
+        assert!(checked_program(program_path(None, Some(temp.path()))).is_ok());
     }
 }

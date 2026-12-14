@@ -267,6 +267,22 @@ sign-in-another-server = + Another server…
 sign-in-server-address = Server address
 sign-in-use-server = Use this server
 sign-in-reopen-to-switch = Saved. Quit and reopen the app to switch to { $address }.
+
+## Standalone mode (phaseplan-6.md 7d, decision #094)
+
+sign-in-this-computer = This computer only
+sign-in-this-computer-detail = No server: records stay on this computer
+sign-in-reopen-for-this-computer = Saved. Quit and reopen the app to use this computer only.
+sign-in-this-computer-save-failed = Couldn't save that choice. See Settings → Diagnostics.
+standalone-program-missing = This computer's server program is missing. Install the app again.
+standalone-not-started = This computer's server didn't start. The reason is in Settings → Diagnostics, under Standalone server.
+standalone-setup-title = Set up this computer
+standalone-setup-subtitle = You're the Admin. Your records stay in this computer's data folder.
+standalone-setup-encryption = They aren't encrypted by the app yet: your computer's disk encryption (FileVault or BitLocker) protects them.
+standalone-backups-title = There's no second copy anywhere
+standalone-backups-snapshots = The app keeps a snapshot each day it's used, and before each update: the newest 7, in this computer's data folder. They don't help if this computer is lost or its disk fails.
+standalone-backups-export = Export backup… in the account menu saves everything, photos included, to a folder you choose, such as a USB drive. A message reminds you after 30 days without one.
+standalone-backups-ok = Got it
 server-last-used-today = Last used today
 server-last-used-yesterday = Last used yesterday
 server-last-used-days = Last used { $days } days ago
