@@ -1505,14 +1505,13 @@ The server is one Rust binary plus a SQLite file, so the "hub" can run on **any 
 - Integrity checks, nightly snapshots, and backups work the same.
 
 **Standalone mode (single device, no server)**
-- The desktop or mobile app runs **entirely on its own local database.** No server, no Tailscale, and **no sync.**
-- Uses the same app, `domain`, and `storage` crates: the app is already local-first, so standalone is the same app with sync turned off.
+- The desktop app runs **with no separate server, no Tailscale, and nothing shared.** It starts **the same server program** the NAS runs, beside it on **127.0.0.1 only**, with its data in the app's data folder, and connects to it like any server, so every screen works (decision #094; this replaced "the same app with sync turned off", which would have needed every server-side change made on the device too).
 - **One local user** holding every role. Mode switching and Admin safety gates still apply, to guard against accidental destructive actions.
 - **Backups matter more,** since there's no second copy anywhere:
   - Automatic rotating local snapshots (`VACUUM INTO`)
-  - Easy export to a location the user chooses
+  - Easy export to a location the user chooses: **Export backup…** saves the household backup `.zip` (#094)
   - A visible warning when no recent backup exists
-- **Upgrade path:** a standalone device can later **become the source of a new server** using the existing "rebuild server from this device" flow. Then it switches to normal synced operation, with other devices joining.
+- **Upgrade path:** **Move to a server…** sends a backup to a newly set-up server and restores it there (#093, #094). Then the app switches to it, with other devices joining.
 - The **web UI isn't available** in standalone mode, since it's served by the server.
 
 **Moving the hub**
@@ -1861,7 +1860,7 @@ Each phase has open questions in section 10 that must be resolved before work on
 - What's due (including **official document expirations** with lead times and a renew flow; the initial-deadline and terminating-action modes and supersession moved to the aircraft phase, #082), service bundles, due-soon and overdue messages in the message center (with snooze), squawk sign-off/deferral enforcement, fuel economy statistics (missed fill-up handling, per-condition and per-towed-vehicle breakdowns).
 
 ### Phase 6: Polish.
-- *Phase plan: [`phase_plans/phaseplan-6.md`](phase_plans/phaseplan-6.md) (agreed 2026-11-20; nine milestones, then `v0.6.0`).*
+- *Phase plan: [`phase_plans/phaseplan-6.md`](phase_plans/phaseplan-6.md) (agreed 2026-11-20; ten milestones since #73 was added as milestone 8 on 2026-12-14, then `v0.6.0`).*
 - **Phase 6: Polish.** Import/export, reports (pairing moved to Phase 3, #072)
 - **multi-page document capture in the web UI**
 - **standalone mode** (single device, no server, local backups, upgrade path to a server).
