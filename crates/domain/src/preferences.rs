@@ -555,6 +555,38 @@ pub struct PreferencesPatch {
     pub own_names: Option<Choice<bool>>,
 }
 
+impl PreferencesPatch {
+    /// A patch setting each setting `choices` chose (a restored backup's, phaseplan-6.md 6e),
+    /// leaving the rest not chosen.
+    #[must_use]
+    pub const fn from_choices(choices: &PreferenceChoices) -> Self {
+        /// `Some(Set)` for a chosen setting.
+        const fn chosen<T: Copy>(value: Option<T>) -> Option<Choice<T>> {
+            match value {
+                Some(value) => Some(Choice::Set(value)),
+                None => None,
+            }
+        }
+        Self {
+            distance: chosen(choices.distance),
+            volume: chosen(choices.volume),
+            economy: chosen(choices.economy),
+            pressure: chosen(choices.pressure),
+            date_format: chosen(choices.date_format),
+            currency: chosen(choices.currency),
+            language: chosen(choices.language),
+            idle_sign_out: chosen(choices.idle_sign_out),
+            garage_sort: chosen(choices.garage_sort),
+            squawk_word: chosen(choices.squawk_word),
+            originals: chosen(choices.originals),
+            due_warnings: chosen(choices.due_warnings),
+            due_messages_from: chosen(choices.due_messages_from),
+            labor_rate: chosen(choices.labor_rate),
+            own_names: chosen(choices.own_names),
+        }
+    }
+}
+
 impl Patch for PreferencesPatch {
     fn changed_fields(&self) -> Vec<&'static str> {
         [

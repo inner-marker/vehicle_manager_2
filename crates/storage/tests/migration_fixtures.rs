@@ -278,11 +278,11 @@ async fn phase_five_starts_empty(database: &Database, fixture: &Path) {
     );
 }
 
-/// Migrations 0028 to 0037 read as empty in every fixture (all made before Phase 6): no shops,
+/// Migrations 0028 to 0038 read as empty in every fixture (all made before Phase 6): no shops,
 /// no household labor rate, no main photos, no pinned vehicles (each Garage order kept), no
 /// In service since dates, no vehicle types, no choice about changing one's own name, no
 /// custom roles (every grant a built-in role, as before), no Admin-mode PINs, no sign-in
-/// lockouts, and no email addresses or links.
+/// lockouts, no email addresses or links, and no archives imported.
 #[cfg(test)]
 async fn phase_six_starts_empty(database: &Database, fixture: &Path) {
     let count = |sql: &'static str| sqlx::query_scalar::<_, i64>(sql).fetch_one(database.pool());
@@ -308,7 +308,8 @@ async fn phase_six_starts_empty(database: &Database, fixture: &Path) {
                 .await
                 .unwrap()
             + count("SELECT count(*) FROM user_emails").await.unwrap()
-            + count("SELECT count(*) FROM email_links").await.unwrap(),
+            + count("SELECT count(*) FROM email_links").await.unwrap()
+            + count("SELECT count(*) FROM archive_imports").await.unwrap(),
         0,
         "{}",
         fixture.display()

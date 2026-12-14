@@ -25,10 +25,15 @@ pub const FILES_DIR_NAME: &str = "files";
 /// The folder, inside the files folder, where a file is written before it's renamed into place.
 const INCOMING_DIR_NAME: &str = "incoming";
 
+/// The data folder's folder of uploaded archives waiting to be imported.
+pub const IMPORTS_DIR_NAME: &str = "imports";
+
 /// The files folder.
 #[derive(Debug, Clone)]
 pub struct FileStore {
     root: PathBuf,
+    /// The data folder it's in.
+    data_dir: PathBuf,
 }
 
 /// What checking a stored file found.
@@ -45,7 +50,7 @@ pub enum FileCheck {
 /// The SHA-256 of `bytes`.
 #[must_use]
 pub fn hash_of(bytes: &[u8]) -> FileHash {
-    FileHash::from_bytes(Sha256::digest(bytes).into())
+    FileHash::of(bytes)
 }
 
 impl FileStore {
@@ -57,7 +62,34 @@ impl FileStore {
     pub fn open(data_dir: &Path) -> io::Result<Self> {
         let root = data_dir.join(FILES_DIR_NAME);
         fs::create_dir_all(root.join(INCOMING_DIR_NAME))?;
-        Ok(Self { root })
+        Ok(Self {
+            root,
+            data_dir: data_dir.to_path_buf(),
+        })
+    }
+
+    /// Where uploaded archives wait to be imported (`data/imports/`, phaseplan-6.md 6d),
+    /// made if needed.
+    ///
+    /// # Errors
+    ///
+    /// The I/O error if it can't be made.
+    pub fn imports_dir(&self) -> io::Result<PathBuf> {
+        let folder = self.data_dir.join(IMPORTS_DIR_NAME);
+        fs::create_dir_all(&folder)?;
+        Ok(folder)
+    }
+
+    /// Where household backups are kept (`data/backups/`, phaseplan-6.md 6e, beside the copies
+    /// made before migrating), made if needed.
+    ///
+    /// # Errors
+    ///
+    /// The I/O error if it can't be made.
+    pub fn backups_dir(&self) -> io::Result<PathBuf> {
+        let folder = self.data_dir.join(crate::database::BACKUP_DIR_NAME);
+        fs::create_dir_all(&folder)?;
+        Ok(folder)
     }
 
     /// Where the file with `hash` lives.

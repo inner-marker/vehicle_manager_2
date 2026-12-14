@@ -4,10 +4,10 @@ use dioxus::prelude::*;
 use domain::i18n::{MessageId, messages};
 
 use super::screens::{
-    AllVehicles, CorrectEvent, Diagnostics, Due, DueList, EditEvent, EventDetail, GroupVehicles,
-    Groups, LogEvent, LogForm, LogService, Messages, NotFound, Places, RepairSquawk, Reports,
-    Roles, Settings, SquawkDetail, Templates, Timeline, Users, VehicleDetail, VehicleReport,
-    VehicleTab, VehicleTypes,
+    AllVehicles, Backup, CorrectEvent, Diagnostics, Due, DueList, EditEvent, EventDetail,
+    GroupVehicles, Groups, LogEvent, LogForm, LogService, Messages, NotFound, Places, RepairSquawk,
+    Reports, Roles, Settings, SquawkDetail, Templates, Timeline, Users, VehicleDetail,
+    VehicleReport, VehicleTab, VehicleTypes,
 };
 use super::shell::Shell;
 
@@ -80,6 +80,9 @@ pub(crate) enum Route {
         // The household's own roles (#091).
         #[route("/roles")]
         Roles {},
+        // Backing up and importing (#093).
+        #[route("/backup")]
+        Backup {},
         #[route("/settings")]
         Settings {},
         #[route("/diagnostics")]
@@ -115,6 +118,7 @@ impl Route {
             Self::Templates {} => messages::NAV_TEMPLATES,
             Self::VehicleTypes {} => messages::NAV_VEHICLE_TYPES,
             Self::Roles {} => messages::NAV_ROLES,
+            Self::Backup {} => messages::NAV_BACKUP,
             Self::Settings {} => messages::NAV_SETTINGS,
             Self::Diagnostics {} => messages::NAV_DIAGNOSTICS,
             Self::NotFound { .. } => messages::SCREEN_NOT_FOUND,
@@ -181,6 +185,7 @@ mod tests {
             Route::Templates {},
             Route::VehicleTypes {},
             Route::Roles {},
+            Route::Backup {},
             Route::Settings {},
             Route::Diagnostics {},
         ]

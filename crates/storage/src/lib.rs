@@ -7,6 +7,7 @@
 //!
 //! Native only: the web (WASM) build must never depend on this crate.
 
+pub mod archive_imports;
 pub mod assets;
 pub mod attachments;
 pub mod commands;
@@ -32,6 +33,7 @@ pub mod preferences;
 pub mod rebuild;
 pub mod references;
 pub mod requirements;
+pub mod restore;
 pub mod shops;
 pub mod sign_in_lockouts;
 pub mod snapshot;

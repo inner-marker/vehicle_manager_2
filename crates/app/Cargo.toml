@@ -45,11 +45,14 @@ getrandom.workspace = true
 argon2.workspace = true
 chacha20poly1305.workspace = true
 # Desktop only (the `desktop` feature): the keychain, the computer's name, the timer that
-# renews the session signature, and a blocking thread for unlocking (Argon2 takes ~0.3 s;
-# Dioxus desktop already runs on tokio).
+# renews the session signature, a blocking thread for unlocking (Argon2 takes ~0.3 s;
+# Dioxus desktop already runs on tokio), and a backup's file streamed to the server (`fs`).
 keyring = { workspace = true, optional = true }
 gethostname = { workspace = true, optional = true }
-tokio = { version = "1", default-features = false, features = ["time", "rt", "sync"], optional = true }
+tokio = { version = "1", default-features = false, features = ["time", "rt", "sync", "fs"], optional = true }
+# The desktop's Save and Open dialogs, for an exported vehicle file and a backup
+# (phaseplan-6.md 6c, 6e).
+rfd = { workspace = true, optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 tracing-wasm.workspace = true
@@ -68,7 +71,7 @@ web = ["dioxus/web"]
 # The desktop also keeps an encrypted copy of its server's records (phaseplan-3.md 4c, #075):
 # `storage` with SQLCipher. The server's build (`server`, built on its own) keeps plain SQLite.
 # Its screens read the copy with the server crate's own read code (`app::data`, 4d).
-desktop = ["dioxus/desktop", "dep:keyring", "dep:gethostname", "dep:tokio", "dep:storage", "storage/sqlcipher", "dep:server"]
+desktop = ["dioxus/desktop", "dep:rfd", "dep:keyring", "dep:gethostname", "dep:tokio", "dep:storage", "storage/sqlcipher", "dep:server"]
 mobile = ["dioxus/mobile"]
 server = ["dioxus/server", "dep:storage", "dep:server"]
 # Short timers for manual testing (#054): honoured only with this feature, which only the

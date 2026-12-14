@@ -116,6 +116,7 @@ pub(crate) fn Shell() -> Element {
         | Route::Templates {}
         | Route::VehicleTypes {}
         | Route::Roles {}
+        | Route::Backup {}
         | Route::Settings {}
         | Route::Diagnostics {}
         | Route::NotFound { .. } => tr(route.title()),
@@ -146,6 +147,7 @@ pub(crate) fn Shell() -> Element {
         | Route::Templates {}
         | Route::VehicleTypes {}
         | Route::Roles {}
+        | Route::Backup {}
         | Route::Settings {}
         | Route::Diagnostics {}
         | Route::NotFound { .. } => None,

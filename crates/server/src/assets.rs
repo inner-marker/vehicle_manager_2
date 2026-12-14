@@ -115,7 +115,11 @@ impl AssetsContext<'_> {
     }
 
     /// The vehicle, if the person may do `action` on it now.
-    async fn allowed(&self, id: AssetId, action: AssetAction) -> Result<Asset, AssetsOutcome> {
+    pub(crate) async fn allowed(
+        &self,
+        id: AssetId,
+        action: AssetAction,
+    ) -> Result<Asset, AssetsOutcome> {
         let scope = self.visible(id).await?;
         if !permits_on_asset(&self.user.grants, self.user.mode, action, scope) {
             return Err(AssetsOutcome::NotAllowed);

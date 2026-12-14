@@ -2408,6 +2408,7 @@ permission-manage-events = Change others' records
 permission-keep-originals = Keep a photo's original
 permission-manage-documents = Documents and plates
 permission-send-out = Send out for service
+permission-export-vehicle = Export the vehicle as a file
 admin-pin-invalid = A PIN is 6 to 12 digits.
 wrong-pin = That PIN isn't right.
 field-pin = PIN
@@ -2577,3 +2578,210 @@ reports-record-count = { $count ->
 }
 reports-other-total = Also in { $currency }: { $amount }
 reports-history-of = Service history: { $vehicle }
+
+# Exporting a vehicle (phaseplan-6.md 6c, #093).
+export-menu = Export
+export-vehicle-file = Vehicle file (.zip)…
+export-title = Export { $vehicle }
+export-intro = Every record, meter, schedule, { $squawk } and document of this vehicle, in one .zip.
+export-files = Photos and documents
+export-files-note = Off: only their records go in, which makes a small file.
+export-originals = Originals (as taken)
+export-originals-note = Off: they hold the camera's location and details.
+export-coordinates = Exact locations (coordinates)
+export-coordinates-note = Off: towns and place names stay; map points are left out.
+export-action = ⬇ Export
+export-busy = Making the file…
+export-saved = Saved { $name }.
+# $count (number): files left out.
+export-left-out =
+    { $count ->
+        [one] 1 file wasn't here, so it was left out.
+       *[other] { $count } files weren't here, so they were left out.
+    }
+export-keep-safe = The file isn't encrypted. Keep it somewhere safe, and share it only with people who may see this vehicle.
+export-not-allowed = You can't export this vehicle in this mode.
+export-not-found = This vehicle isn't there any more.
+export-unavailable = The file couldn't be made right now. Try again in a moment.
+export-save-failed = The file was made but couldn't be saved. Try again, or pick another folder.
+
+# The Export menu's spreadsheets (phaseplan-6.md 6f, #093).
+export-fuel-ups = Fuel-ups (.csv)
+export-jobs = Jobs (.csv)
+export-costs = Costs by year (.csv)
+export-sheet-busy = Making the spreadsheet…
+export-sheet-unavailable = The spreadsheet couldn't be made right now. Try again in a moment.
+csv-file-fuel-ups = fuel-ups
+csv-file-jobs = jobs
+csv-file-costs = costs
+csv-date = Date
+csv-time = Time
+csv-zone = Time zone
+csv-odometer = Odometer ({ $unit })
+csv-hour-meter = Hour meter ({ $unit })
+csv-fuel = Fuel ({ $unit })
+csv-cost = Cost
+csv-currency = Currency
+csv-price = Price per { $unit }
+csv-full = Full tank
+csv-missed = Missed a fill-up before
+csv-highway = Highway (%)
+csv-towing = Towing (%)
+csv-hauling = Hauling (%)
+csv-economy = Economy ({ $unit })
+csv-notes = Notes
+csv-yes = Yes
+csv-no = No
+csv-kind = Kind
+csv-done-by = Done by
+csv-task = Task
+csv-labor-time = Labor ({ $unit })
+csv-labor-cost = Labor cost
+csv-parts = Parts
+csv-parts-cost = Parts cost
+csv-part = { $description } × { $quantity }
+csv-part-numbered = { $description } ({ $number }) × { $quantity }
+csv-year = Year
+csv-distance = Distance ({ $unit })
+csv-cost-per = Cost per { $unit }
+
+# Backup and import: importing a vehicle (phaseplan-6.md 6d, #093).
+nav-backup = Backup and import
+import-heading = Import a vehicle
+import-intro = Bring in a vehicle exported from this app, here or on another server, with its records, photos, and documents.
+import-pick = Choose a vehicle file (.zip)…
+import-pick-hint = From the vehicle page's Export menu.
+import-uploading = Reading the file…
+import-step = Step { $step } of 3
+import-made = Exported { $when } by version { $app }.
+# $records, $issue-count, $files, $people (numbers).
+import-holds = { $records ->
+        [one] 1 record
+       *[other] { $records } records
+    }, { $issue-count ->
+        [one] 1 { $squawk }
+       *[other] { $issue-count } { $squawks }
+    }, { $files ->
+        [one] 1 photo or document
+       *[other] { $files } photos and documents
+    }, and { $people ->
+        [one] 1 person
+       *[other] { $people } people
+    }.
+# $count (number).
+import-left-out =
+    { $count ->
+        [one] 1 photo or document isn't in the file, so it's left out.
+       *[other] { $count } photos and documents aren't in the file, so they're left out.
+    }
+import-already-here = This vehicle is already on this server, so it can only be imported as a copy.
+import-as-copy = Import as a copy
+import-as-copy-note = A copy is a separate vehicle: every record in it is new, and changing one doesn't change the other.
+import-copy-name-label = The copy's name
+import-copy-name = { $name } (imported)
+import-next = Next
+import-back = Back
+import-people-heading = People
+import-people-intro = The file's records name these people. Choose who each is on this server.
+import-person-new = A new account
+import-person-link = { $name } (@{ $username })
+import-person-new-note = A new account has no password and no role: it can't sign in until you give it both in Users.
+import-people-problem = Each account can be chosen for one person only.
+import-group-heading = Group
+import-group = Put it in
+import-all-at-once = Everything is imported at once: if anything can't be, nothing is.
+import-action = Import
+import-importing = Importing…
+import-done = Imported.
+import-people-made = New accounts: { $names }. Give them a password and a role in Users.
+import-another = Import another
+import-open = Open the vehicle
+import-not-an-archive = This isn't a vehicle file from this app.
+import-newer-version = This file was made by a newer version of the app. Update this server to import it.
+import-damaged = This file was changed or damaged, so it can't be imported.
+import-unsafe = This file holds something a vehicle file never does, so it wasn't imported. Nothing was changed.
+import-too-large = This file is too big to import (the most is 10 GB).
+import-not-a-vehicle = This is a backup of a whole household, not a vehicle file.
+import-already-imported = This file was already imported here. Import it as a copy instead.
+import-upload-gone = The file isn't on the server any more. Choose it again.
+import-no-such-group = That group isn't here any more. Choose another.
+import-not-allowed = Switch to Admin mode to import.
+import-unavailable = The server couldn't do this right now. Try again in a moment.
+import-not-a-backup = This is a vehicle's file, not a backup. Import it under Import a vehicle.
+
+## Backing up and restoring the household (phaseplan-6.md 6e)
+
+backup-heading = Back up the household
+backup-intro = A backup holds everything: every vehicle with its records, photos, and documents, and everyone's accounts (never their passwords). It isn't encrypted, so keep it somewhere safe.
+backup-originals = Include photos' originals (larger, and they hold where each photo was taken)
+backup-make = Make a backup
+backup-making = Making the backup. This can take a few minutes.
+# $when (a date).
+backup-last = The last backup was made { $when }.
+backup-never = No backup has been made on this server yet.
+# $name (a file name), $size (e.g. "46 MB").
+backup-ready = { $name } is ready ({ $size }).
+backup-download = Download it
+backup-downloading = Downloading…
+backup-downloaded = Downloaded.
+backup-kept = The server keeps the newest 3 backups in its data/backups folder.
+backup-failed = The backup couldn't be made. Try again; if it keeps failing, the server's log says why.
+backup-not-allowed = Switch to Admin mode to back up.
+restore-heading = Restore a backup
+restore-intro = Replaces everything on this server with what a backup holds. Everyone is signed out, and every desktop sees that the server changed.
+restore-pick = Choose a backup (.zip)…
+restore-pick-hint = A household backup made by this app.
+restore-uploading = Sending the backup…
+restore-step = Step { $step } of 4
+# $vehicles, $records, $people, $files (numbers).
+restore-holds = It holds { $vehicles ->
+        [one] 1 vehicle
+       *[other] { $vehicles } vehicles
+    }, { $records ->
+        [one] 1 record
+       *[other] { $records } records
+    }, { $people ->
+        [one] 1 person
+       *[other] { $people } people
+    }, and { $files ->
+        [one] 1 photo or document
+       *[other] { $files } photos and documents
+    }.
+# $vehicles, $records (numbers).
+restore-here = Here now: { $vehicles ->
+        [one] 1 vehicle
+       *[other] { $vehicles } vehicles
+    } and { $records ->
+        [one] 1 record
+       *[other] { $records } records
+    }.
+# $vehicles, $records (numbers).
+restore-loses = Not in the backup, so lost: { $vehicles ->
+        [one] 1 vehicle
+       *[other] { $vehicles } vehicles
+    } and { $records ->
+        [one] 1 record
+       *[other] { $records } records
+    }.
+# $names (usernames, joined with commas).
+restore-loses-people = Not in the backup, so their accounts go: { $names }.
+restore-loses-nothing = Nothing here is missing from the backup.
+restore-now-heading = A backup of now
+restore-now-intro = First, everything here is backed up, saved on the server, and downloaded to this device, in case you need it back.
+restore-now-wait = Next stays off until the backup of now is downloaded.
+restore-gate-one = Everything here will be replaced by the backup.
+restore-gate-two = This can't be undone, except by restoring the backup of now.
+restore-replace = Replace everything
+restore-running = Restoring. Keep this page open.
+restore-done = Restored. Everyone has been signed out.
+restore-passwords = Temporary passwords, shown only once. Give each person theirs; they choose a new one when they sign in. People already on this server keep their passwords.
+restore-sign-in = Sign in
+restore-not-downloaded = Download the backup of now first.
+restore-mistyped = Type each sentence as it's shown.
+restore-not-fresh = This server has been set up already. Restore from Manage, Backup and import, instead.
+restore-failed = The backup couldn't be restored. Nothing was changed.
+restore-not-allowed = Switch to Admin mode to restore.
+setup-restore-link = Restore from a backup instead
+setup-restore-title = Restore from a backup
+setup-restore-intro = Put a household backup onto this new server. Everyone in it gets a temporary password, shown once.
+setup-restore-action = Restore

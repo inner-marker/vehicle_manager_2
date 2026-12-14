@@ -215,5 +215,52 @@ fn permissions_are_stored_as_names_and_survive_the_trip() {
     assert_eq!(offered[0], AssetAction::LogFuel);
     assert!(!offered.contains(&AssetAction::ManageAsset));
     assert!(!offered.contains(&AssetAction::View));
-    assert_eq!(offered.len(), 10);
+    assert!(offered.contains(&AssetAction::ExportVehicle));
+    assert_eq!(offered.len(), 11);
+}
+
+#[test]
+fn a_permission_this_app_does_not_know_is_skipped() {
+    // As a newer app might store a role: one name this app knows, one it doesn't.
+    let stored = r#"["log-fuel","drive-to-the-moon"]"#;
+    assert_eq!(
+        serde_json::from_str::<Permissions>(stored).unwrap(),
+        Permissions::of(&[AssetAction::LogFuel])
+    );
+    assert_eq!(
+        serde_json::from_str::<Permissions>("[]").unwrap(),
+        Permissions::NONE
+    );
+}
+
+#[test]
+fn exporting_a_vehicle_is_for_maintainers_and_admins_and_roles_that_tick_it() {
+    let built_in = |role: Role| RoleGrant {
+        user: test_id(1),
+        target: GrantTarget::AllAssets,
+        role,
+        custom: None,
+    };
+    let export = |grant: RoleGrant, mode| {
+        permits_on_asset(&[grant], mode, AssetAction::ExportVehicle, truck())
+    };
+    assert!(!export(built_in(Role::Driver), ActiveMode::Driver));
+    assert!(!export(built_in(Role::Maintainer), ActiveMode::Driver));
+    assert!(export(built_in(Role::Maintainer), ActiveMode::Maintainer));
+    assert!(export(built_in(Role::Admin), ActiveMode::Admin));
+    assert_eq!(AssetAction::ExportVehicle.required_role(), Role::Maintainer);
+
+    // A custom role with it ticked, in Maintainer mode.
+    let archivist = role("Archivist", &[AssetAction::ExportVehicle]);
+    let grant = RoleGrant {
+        user: test_id(1),
+        target: GrantTarget::AllAssets,
+        role: Role::Viewer,
+        custom: Some(CustomGrant {
+            role: test_id(50),
+            permissions: archivist.permissions,
+        }),
+    };
+    assert!(export(grant, ActiveMode::Maintainer));
+    assert!(!export(grant, ActiveMode::Driver));
 }

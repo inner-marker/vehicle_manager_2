@@ -1020,13 +1020,7 @@ impl UploadPurpose {
     /// The purpose from a query string (without the `?`), if it's one.
     #[must_use]
     pub fn from_query(query: &str) -> Option<Self> {
-        let value = |key: &str| {
-            query
-                .split('&')
-                .filter_map(|pair| pair.split_once('='))
-                .find(|(name, _)| *name == key)
-                .map(|(_, value)| value)
-        };
+        let value = |key: &str| query_value(query, key);
         let size = || match value("size")? {
             "small" => Some(crate::attachment::PhotoSize::Small),
             "medium" => Some(crate::attachment::PhotoSize::Medium),
@@ -1044,6 +1038,385 @@ impl UploadPurpose {
             _ => None,
         }
     }
+}
+
+/// The value of `key` in a query string (without the `?`), as it's written there.
+fn query_value<'a>(query: &'a str, key: &str) -> Option<&'a str> {
+    query
+        .split('&')
+        .filter_map(|pair| pair.split_once('='))
+        .find(|(name, _)| *name == key)
+        .map(|(_, value)| value)
+}
+
+/// Where a vehicle's file downloads from (phaseplan-6.md 6c, #093): this, then `/<vehicle id>`,
+/// with an [`ExportRequest`] as the query.
+pub const EXPORT_VEHICLE_PATH: &str = "/api/v1/export/vehicle";
+
+/// The header a vehicle file's download says how many of its files weren't on the server in.
+pub const EXPORT_LEFT_OUT_HEADER: &str = "x-files-left-out";
+
+/// The download path for vehicle `asset`'s file (without its query).
+#[must_use]
+pub fn export_vehicle_path(asset: crate::asset::AssetId) -> String {
+    format!("{EXPORT_VEHICLE_PATH}/{asset}")
+}
+
+/// What a vehicle's file is made with, and the device's zone (for the date in its name), as the
+/// download's query (`files=1&originals=0&coordinates=0&zone=America/Chicago`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportRequest {
+    /// What it holds.
+    pub options: crate::archive::ExportOptions,
+    /// The device's zone.
+    pub zone: crate::location::TimeZone,
+}
+
+impl ExportRequest {
+    /// The query string, without the `?`.
+    #[must_use]
+    pub fn to_query(&self) -> String {
+        let flag = |on: bool| if on { "1" } else { "0" };
+        format!(
+            "files={}&originals={}&coordinates={}&zone={}",
+            flag(self.options.files),
+            flag(self.options.originals),
+            flag(self.options.coordinates),
+            self.zone.as_str()
+        )
+    }
+
+    /// The request from a query string (without the `?`), if it's one.
+    #[must_use]
+    pub fn from_query(query: &str) -> Option<Self> {
+        let flag = |key: &str| match query_value(query, key)? {
+            "1" => Some(true),
+            "0" => Some(false),
+            _ => None,
+        };
+        Some(Self {
+            options: crate::archive::ExportOptions {
+                files: flag("files")?,
+                originals: flag("originals")?,
+                coordinates: flag("coordinates")?,
+            },
+            zone: crate::location::TimeZone::parse(query_value(query, "zone")?).ok()?,
+        })
+    }
+}
+
+/// Where a vehicle's file and a backup download from (the size and time limits' prefix).
+pub const EXPORT_PATH_PREFIX: &str = "/api/v1/export/";
+
+/// Where a `.zip` to import is uploaded (phaseplan-6.md 6d, #093): its body is the file,
+/// streamed to disk; the answer is an [`ImportOutcome`].
+pub const ARCHIVE_UPLOAD_PATH: &str = "/api/v1/archive/upload";
+
+/// An uploaded `.zip` waiting to be imported: its name on the server (32 lowercase hex digits).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct UploadToken(String);
+
+impl UploadToken {
+    /// Its hex digits.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// A token from 16 random bytes.
+    #[must_use]
+    pub fn from_bytes(bytes: [u8; 16]) -> Self {
+        const HEX: &[u8; 16] = b"0123456789abcdef";
+        Self(
+            bytes
+                .iter()
+                .flat_map(|byte| [HEX[usize::from(byte >> 4)], HEX[usize::from(byte & 0xF)]])
+                .map(char::from)
+                .collect(),
+        )
+    }
+}
+
+impl TryFrom<String> for UploadToken {
+    type Error = &'static str;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        if text.len() == 32
+            && text
+                .bytes()
+                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+        {
+            Ok(Self(text))
+        } else {
+            Err("not an upload token")
+        }
+    }
+}
+
+impl From<UploadToken> for String {
+    fn from(token: UploadToken) -> Self {
+        token.0
+    }
+}
+
+/// A person in a file to import, and what they're suggested to be here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersonInFile {
+    /// The person.
+    pub person: crate::archive::Person,
+    /// The suggestion: the same account, one with their username, or a new one.
+    pub suggestion: crate::archive::import::PersonChoice,
+}
+
+/// An account here a person in the file may be linked to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccountHere {
+    /// Its ID.
+    pub id: crate::user::UserId,
+    /// Its username.
+    pub username: crate::user::Username,
+    /// Its display name.
+    pub display_name: String,
+}
+
+/// What a vehicle file holds (step ①).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VehicleInFile {
+    /// The vehicle.
+    pub asset: crate::asset::Asset,
+    /// How many records.
+    pub events: usize,
+    /// How many squawks.
+    pub squawks: usize,
+    /// How many photos and documents.
+    pub attachments: usize,
+    /// How many files the export couldn't put in.
+    pub left_out: usize,
+}
+
+/// What an uploaded `.zip` holds, and what this server has to import it into (step ①).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArchiveSummary {
+    /// The upload, to import or cancel.
+    pub upload: UploadToken,
+    /// Its manifest.
+    pub manifest: crate::archive::Manifest,
+    /// In a vehicle file, its vehicle.
+    pub vehicle: Option<VehicleInFile>,
+    /// The people its records name, with suggestions.
+    pub people: Vec<PersonInFile>,
+    /// Whether its vehicle is already here (or was, and was deleted): then only as a copy.
+    pub already_here: bool,
+    /// When this very file was imported here before, if it was (then it's refused).
+    pub imported_before: Option<crate::time::UnixMillis>,
+    /// The accounts here.
+    pub accounts: Vec<AccountHere>,
+    /// The groups here, with their names.
+    pub groups: Vec<(crate::group::GroupId, String)>,
+}
+
+/// Why a file can't be imported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ImportProblem {
+    /// It isn't an archive this app makes.
+    NotAnArchive,
+    /// A newer app made it.
+    NewerVersion,
+    /// It was changed or damaged.
+    Damaged,
+    /// It holds something an archive never does (a path elsewhere, a file not matching its
+    /// name, more than it says): refused, and nothing was written.
+    Unsafe,
+    /// It's bigger than an archive may be.
+    TooLarge,
+    /// A backup, not a vehicle file (restored from Backup, 6e).
+    NotAVehicle,
+    /// A vehicle file, not a backup (imported from Import a vehicle).
+    NotABackup,
+    /// Its vehicle is already here: import it as a copy.
+    AlreadyHere,
+    /// This file was already imported here.
+    AlreadyImported,
+    /// The upload is gone (cancelled, or a day old): upload it again.
+    UploadGone,
+    /// The choices don't fit.
+    Choices {
+        /// Which.
+        problem: crate::archive::import::ChoiceProblem,
+    },
+}
+
+/// The answer to an upload or an import (phaseplan-6.md 6d).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum ImportOutcome {
+    /// Uploaded and read: what it holds.
+    Ready {
+        /// What it holds.
+        summary: Box<ArchiveSummary>,
+    },
+    /// Uploaded and read: a backup, and what it holds (phaseplan-6.md 6e).
+    BackupReady {
+        /// What it holds.
+        summary: Box<BackupSummary>,
+    },
+    /// Imported.
+    Imported {
+        /// The vehicle, as it's now here.
+        asset: crate::asset::AssetId,
+        /// The new accounts made.
+        people_made: Vec<crate::user::Username>,
+        /// Photos and documents left out because their files didn't come.
+        left_out: usize,
+    },
+    /// The upload was cancelled.
+    Cancelled,
+    /// It can't be imported.
+    Refused {
+        /// Why.
+        problem: ImportProblem,
+    },
+    /// Only the household's Admin, in Admin mode.
+    NotAllowed,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
+/// Where a backup is uploaded to restore while setting up a fresh server (phaseplan-6.md 6e):
+/// no one is signed in, so the setup code comes in [`SETUP_CODE_HEADER`]. The answer is an
+/// [`ImportOutcome`].
+pub const ARCHIVE_SETUP_UPLOAD_PATH: &str = "/api/v1/archive/setup-upload";
+
+/// The header carrying the setup code with a backup uploaded while setting up.
+pub const SETUP_CODE_HEADER: &str = "x-setup-code";
+
+/// Where a made backup downloads from, by its one-time ticket (phaseplan-6.md 6e): outside
+/// `/api/`, so a browser can download it straight to a file (a link can't send the API
+/// version header); the ticket is what proves who may.
+pub const BACKUP_DOWNLOAD_PATH_PREFIX: &str = "/downloads/backup/";
+
+/// A one-time ticket to download a backup: 32 lowercase hex digits, like an upload's name.
+pub type DownloadTicket = UploadToken;
+
+/// The path to download a backup with `ticket`.
+#[must_use]
+pub fn backup_download_path(ticket: &DownloadTicket) -> String {
+    format!("{BACKUP_DOWNLOAD_PATH_PREFIX}{}", ticket.as_str())
+}
+
+/// What an uploaded backup holds, and what restoring it would lose here (sketch part 4, ①).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BackupSummary {
+    /// The upload, to restore or cancel.
+    pub upload: UploadToken,
+    /// Its manifest.
+    pub manifest: crate::archive::Manifest,
+    /// How many vehicles it holds.
+    pub vehicles: usize,
+    /// How many records (events).
+    pub records: usize,
+    /// How many people.
+    pub people: usize,
+    /// How many photos and documents.
+    pub attachments: usize,
+    /// What's here now: vehicles.
+    pub vehicles_here: usize,
+    /// What's here now: records.
+    pub records_here: usize,
+    /// What restoring it would lose here.
+    pub loss: crate::archive::restore::Loss,
+}
+
+/// A backup made on the server (phaseplan-6.md 6e).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MadeBackup {
+    /// Its file name, e.g. `household-2026-12-11.zip`.
+    pub name: String,
+    /// Its size.
+    pub bytes: u64,
+    /// When it was made.
+    pub made: crate::time::UnixMillis,
+    /// The ticket to download it with (once).
+    pub ticket: DownloadTicket,
+    /// Whether it's been downloaded to the end.
+    pub downloaded: bool,
+}
+
+/// Where making a backup stands.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum BackupOutcome {
+    /// None is being made; the last one, if any, was made then.
+    Idle {
+        /// When the newest backup on the server was made.
+        last: Option<crate::time::UnixMillis>,
+    },
+    /// One is being made.
+    Making,
+    /// Made, and waiting to be downloaded.
+    Ready {
+        /// The backup.
+        backup: MadeBackup,
+    },
+    /// Making it failed (logged).
+    Failed,
+    /// Only the household's Admin, in Admin mode.
+    NotAllowed,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
+/// Why a backup can't be restored.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "why", rename_all = "kebab-case")]
+pub enum RestoreProblem {
+    /// The file can't be read as a backup.
+    File {
+        /// Why.
+        problem: ImportProblem,
+    },
+    /// The backup of what's here hasn't been made and downloaded yet.
+    NotDownloaded,
+    /// A sentence wasn't typed as shown.
+    Mistyped,
+    /// The server isn't fresh any more (someone set it up).
+    NotFresh,
+}
+
+/// The answer to a step of restoring a backup (phaseplan-6.md 6e).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum RestoreOutcome {
+    /// It's started: ask how it's going with the upload's token.
+    Started,
+    /// It's still going.
+    Running,
+    /// It's done: every session has ended. The temporary passwords, shown once (everyone
+    /// not already here with a password).
+    Restored {
+        /// The temporary passwords.
+        passwords: Vec<crate::sync::TemporaryPassword>,
+        /// Photos and documents left out because their files didn't come.
+        left_out: usize,
+    },
+    /// It can't be restored (nothing was changed).
+    Refused {
+        /// Why.
+        problem: RestoreProblem,
+    },
+    /// The setup code was wrong.
+    WrongCode,
+    /// Too many wrong codes: wait this long.
+    TooManyAttempts {
+        /// Seconds to wait.
+        retry_after_seconds: i64,
+    },
+    /// Only the household's Admin, in Admin mode (or, on a fresh server, the setup code).
+    NotAllowed,
+    /// It failed, or the server couldn't do it right now (logged; nothing was changed).
+    Unavailable,
 }
 
 /// A photo size as an upload's query names it.
@@ -2176,5 +2549,51 @@ mod tests {
             Some(AttachmentPart::Thumbnail)
         );
         assert_eq!(AttachmentPart::parse("raw"), None);
+    }
+
+    #[test]
+    fn an_upload_token_is_32_lowercase_hex_digits() {
+        let token = UploadToken::from_bytes([0xAB; 16]);
+        assert_eq!(token.as_str(), "ab".repeat(16));
+        assert_eq!(UploadToken::try_from("ab".repeat(16)), Ok(token));
+        for bad in ["AB".repeat(16), "ab".repeat(15), "../etc/passwd".to_owned()] {
+            assert!(UploadToken::try_from(bad).is_err());
+        }
+    }
+
+    #[test]
+    fn an_export_request_reads_back_from_its_query() {
+        let request = ExportRequest {
+            options: crate::archive::ExportOptions {
+                files: true,
+                originals: false,
+                coordinates: true,
+            },
+            zone: crate::location::TimeZone::parse("America/Chicago").unwrap(),
+        };
+        let query = request.to_query();
+        assert_eq!(
+            query,
+            "files=1&originals=0&coordinates=1&zone=America/Chicago"
+        );
+        assert_eq!(ExportRequest::from_query(&query), Some(request));
+        assert_eq!(
+            ExportRequest::from_query("files=1&originals=0&zone=UTC"),
+            None,
+            "every option is named"
+        );
+        assert_eq!(
+            ExportRequest::from_query("files=yes&originals=0&coordinates=0&zone=UTC"),
+            None
+        );
+        let asset = crate::asset::AssetId::generate(
+            crate::time::UnixMillis::EPOCH,
+            [0; crate::id::RANDOM_BYTES],
+        )
+        .unwrap();
+        assert_eq!(
+            export_vehicle_path(asset),
+            format!("/api/v1/export/vehicle/{asset}")
+        );
     }
 }

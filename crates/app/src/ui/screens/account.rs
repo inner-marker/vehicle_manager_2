@@ -134,6 +134,8 @@ fn AuthCard(children: Element) -> Element {
         div { class: "auth-page",
             div { class: "auth-card",
                 crate::ui::auth::InstanceTag {}
+                // A restore's temporary passwords, still shown after it signed this device out.
+                crate::ui::screens::RestoredNotice {}
                 {children}
             }
         }
@@ -511,18 +513,33 @@ fn SignInForm(on_forgot: EventHandler<()>) -> Element {
 
 // --- First-Admin setup -------------------------------------------------------------------
 
-/// First-Admin setup: step 1 checks the code; step 2 asks for the account.
+/// First-Admin setup: step 1 checks the code; step 2 asks for the account, or a backup to
+/// restore instead.
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
 #[component]
 pub(crate) fn Setup() -> Element {
     let step_two = use_signal(|| false);
+    let mut restoring = use_signal(|| false);
     let code = use_signal(String::new);
     let error = use_signal(|| None::<String>);
     rsx! {
         AuthCard {
             // A fresh server, and this computer has a copy: rebuild from it (7d, 3B).
             crate::ui::protective::RebuildOffer {}
-            if step_two() {
+            if step_two() && restoring() {
+                // Or restore a backup onto it (phaseplan-6.md 6e, sketch part 5).
+                crate::ui::screens::SetupRestore { code, on_back: move |()| restoring.set(false) }
+            } else if step_two() {
                 SetupAccount { code, step_two, error }
+                button {
+                    class: "link-button",
+                    r#type: "button",
+                    onclick: move |_| restoring.set(true),
+                    {tr(messages::SETUP_RESTORE_LINK)}
+                }
             } else {
                 SetupCode { code, step_two, error }
             }

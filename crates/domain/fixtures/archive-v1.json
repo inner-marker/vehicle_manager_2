@@ -1,0 +1,188 @@
+{
+  "people": [
+    {
+      "id": "018bcfe5-6864-7000-8064-000000000000",
+      "username": "jordan",
+      "display_name": "Jordan"
+    },
+    {
+      "id": "018bcfe5-6865-7000-8065-000000000000",
+      "username": "sam",
+      "display_name": "Sam"
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "018bcfe5-6801-7000-8001-000000000000",
+      "asset": {
+        "kind": "truck",
+        "name": "Test truck",
+        "make": "Ford",
+        "model": "F-150",
+        "year": 2019,
+        "colour": null,
+        "description": "",
+        "group": "018bcfe5-6802-7000-8002-000000000000",
+        "parent": null,
+        "status": "in-service",
+        "identifiers": [],
+        "main_photo": "018bcfe5-6828-7000-8028-000000000000"
+      },
+      "meters": [
+        [
+          "018bcfe5-680a-7000-800a-000000000000",
+          {
+            "asset": "018bcfe5-6801-7000-8001-000000000000",
+            "name": "Odometer",
+            "dimension": "distance",
+            "unit": "miles",
+            "precision": 0,
+            "description": null,
+            "required_for": [
+              "fuel"
+            ],
+            "direction": "up",
+            "key": "odometer"
+          }
+        ]
+      ],
+      "custom_fields": [],
+      "requirements": [],
+      "bundles": [],
+      "specs": [],
+      "usages": [],
+      "documents": [],
+      "plates": [],
+      "squawks": [
+        [
+          "018bcfe5-681e-7000-801e-000000000000",
+          {
+            "asset": "018bcfe5-6801-7000-8001-000000000000",
+            "description": "Wipers streak",
+            "notes": "",
+            "severity": "low",
+            "opened_at": 1773489600000,
+            "opened_by": "018bcfe5-6865-7000-8065-000000000000",
+            "found_on": "018bcfe5-6814-7000-8014-000000000000",
+            "received_at": 1773489600000
+          }
+        ]
+      ],
+      "events": [
+        [
+          "018bcfe5-6814-7000-8014-000000000000",
+          {
+            "asset": "018bcfe5-6801-7000-8001-000000000000",
+            "kind": "fuel",
+            "dates": {
+              "start": 1773489600000,
+              "end": null,
+              "zone": "America/Chicago"
+            },
+            "location": {
+              "place": {
+                "city": "Springfield",
+                "region": "IL",
+                "country": "US"
+              },
+              "coordinates": {
+                "lat_e7": 397817000,
+                "lon_e7": -896501000
+              },
+              "accuracy_m": 12,
+              "fix_time": 1773489600000,
+              "source": "gps",
+              "place_name": "Corner station",
+              "saved_place": null,
+              "geocoder_version": null,
+              "missing_reason": null
+            },
+            "readings": [
+              {
+                "meter": "018bcfe5-680a-7000-800a-000000000000",
+                "value": 77588000
+              }
+            ],
+            "skipped": [],
+            "fields": [],
+            "notes": "",
+            "source": "typed",
+            "logged_by": "018bcfe5-6864-7000-8064-000000000000",
+            "performed_by": null,
+            "fuel": {
+              "volume_ml": 60000,
+              "cost_minor": 5400,
+              "currency": "USD",
+              "filled_full": true,
+              "missed_previous": false,
+              "highway_pct": 0,
+              "towing_pct": 0,
+              "hauling_pct": 0,
+              "towed": [],
+              "reported_economy": null
+            },
+            "work": null,
+            "lifecycle": null,
+            "reading_override": null,
+            "status": "finalized",
+            "last_edited_at": 1773489600000,
+            "received_at": 1773489600000,
+            "finalized": null,
+            "corrects": null,
+            "correction_reason": null
+          }
+        ]
+      ],
+      "attachments": [
+        [
+          "018bcfe5-6828-7000-8028-000000000000",
+          {
+            "asset": "018bcfe5-6801-7000-8001-000000000000",
+            "owner": {
+              "on": "vehicle"
+            },
+            "file": {
+              "hash": "0101010101010101010101010101010101010101010101010101010101010101",
+              "bytes": 600000
+            },
+            "thumbnail": {
+              "hash": "0202020202020202020202020202020202020202020202020202020202020202",
+              "bytes": 30000
+            },
+            "name": "IMG_0412.HEIC",
+            "content": {
+              "kind": "photo",
+              "size": "medium",
+              "width": 2560,
+              "height": 1920,
+              "metadata": {
+                "taken_at": 1773489600000,
+                "coordinates": {
+                  "lat_e7": 397817000,
+                  "lon_e7": -896501000
+                },
+                "camera": "Example phone",
+                "raw": {
+                  "hash": "0303030303030303030303030303030303030303030303030303030303030303",
+                  "bytes": 4000
+                }
+              },
+              "original": {
+                "file": {
+                  "hash": "0404040404040404040404040404040404040404040404040404040404040404",
+                  "bytes": 2000000
+                },
+                "file_type": "heic"
+              }
+            },
+            "added_at": 1773489600000,
+            "added_by": "018bcfe5-6864-7000-8064-000000000000",
+            "received_at": 1773489600000
+          }
+        ]
+      ]
+    }
+  ],
+  "references": [],
+  "shared_attachments": []
+}

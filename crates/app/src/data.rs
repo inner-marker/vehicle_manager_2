@@ -866,6 +866,165 @@ pub(crate) async fn get_garage() -> ServerFnResult<AssetsOutcome> {
     read!(reader => ::server::assets::garage(&reader.assets(), &zone).await, api::get_garage(zone.clone()))
 }
 
+/// Vehicle `asset`'s file (phaseplan-6.md 6c, #093), named with the device's date: from the
+/// server, or on a desktop that can't reach it, made from its copy and the files it has here.
+///
+/// # Errors
+///
+/// Why it wasn't made.
+pub(crate) async fn export_vehicle(
+    asset: AssetId,
+    options: domain::archive::ExportOptions,
+) -> Result<crate::files::VehicleFile, crate::files::ExportFailure> {
+    let zone = crate::ui::device_zone().await;
+    #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+    if crate::local_copy::is_offline()
+        && let Some(reader) = Box::pin(local::Reader::new()).await
+    {
+        use crate::files::{ExportFailure, VehicleFile};
+        use ::server::archive::ExportOutcome;
+        let Some(files) = reader.files_here() else {
+            return Err(ExportFailure::Unavailable);
+        };
+        return match ::server::archive::export_vehicle(
+            &reader.assets(),
+            &files,
+            asset,
+            options,
+            &zone,
+            env!("CARGO_PKG_VERSION"),
+        )
+        .await
+        {
+            ExportOutcome::Exported(archive) => Ok(VehicleFile {
+                name: archive.name,
+                bytes: archive.bytes,
+                left_out: archive.left_out,
+            }),
+            ExportOutcome::NotFound => Err(ExportFailure::NotFound),
+            ExportOutcome::NotAllowed => Err(ExportFailure::NotAllowed),
+            ExportOutcome::Unavailable => Err(ExportFailure::Unavailable),
+        };
+    }
+    let request = domain::api::ExportRequest { options, zone };
+    crate::files::export_vehicle(asset, &request).await
+}
+
+/// Sends a vehicle file to import (phaseplan-6.md 6d): the server's only (the import writes
+/// there).
+///
+/// # Errors
+///
+/// What went wrong reaching the server.
+pub(crate) async fn upload_archive(bytes: Vec<u8>) -> Result<domain::api::ImportOutcome, String> {
+    crate::files::upload_archive(bytes).await
+}
+
+/// Imports an uploaded vehicle file (`api::import_vehicle`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn import_vehicle(
+    upload: domain::api::UploadToken,
+    choices: domain::archive::import::ImportChoices,
+) -> ServerFnResult<domain::api::ImportOutcome> {
+    api::import_vehicle(upload, choices).await
+}
+
+/// Sends a backup to restore, streamed from the file (`files::upload_backup`); `None` if no
+/// file was chosen.
+///
+/// # Errors
+///
+/// What went wrong reaching the server or reading the file.
+pub(crate) async fn upload_backup(
+    input_id: &str,
+    setup_code: Option<&str>,
+) -> Result<Option<domain::api::ImportOutcome>, String> {
+    crate::files::upload_backup(input_id, setup_code).await
+}
+
+/// Where making a backup stands (`api::backup_status`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn backup_status() -> ServerFnResult<domain::api::BackupOutcome> {
+    api::backup_status().await
+}
+
+/// Starts making a backup (`api::start_backup`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn start_backup(
+    originals: bool,
+    zone: domain::location::TimeZone,
+) -> ServerFnResult<domain::api::BackupOutcome> {
+    api::start_backup(originals, zone).await
+}
+
+/// Starts making the backup of now before a restore (`api::prepare_restore`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn prepare_restore(
+    upload: domain::api::UploadToken,
+    zone: domain::location::TimeZone,
+) -> ServerFnResult<domain::api::BackupOutcome> {
+    api::prepare_restore(upload, zone).await
+}
+
+/// Replaces everything with an uploaded backup (`api::replace_with_backup`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn replace_with_backup(
+    upload: domain::api::UploadToken,
+    first: String,
+    second: String,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    api::replace_with_backup(upload, first, second).await
+}
+
+/// Restores an uploaded backup onto a fresh server (`api::restore_at_setup`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn restore_at_setup(
+    code: domain::secret::Secret,
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    api::restore_at_setup(code, upload).await
+}
+
+/// How a restore is going (`api::restore_status`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn restore_status(
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    api::restore_status(upload).await
+}
+
+/// Cancels an uploaded vehicle file (`api::cancel_import`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn cancel_import(
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::ImportOutcome> {
+    api::cancel_import(upload).await
+}
+
 /// What comes due on one vehicle (`api::vehicle_due`), in the device's zone.
 ///
 /// # Errors

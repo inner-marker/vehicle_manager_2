@@ -4038,6 +4038,8 @@ define_messages! {
     PERMISSION_MANAGE_DOCUMENTS => "permission-manage-documents",
     /// A permission.
     PERMISSION_SEND_OUT => "permission-send-out",
+    /// A permission.
+    PERMISSION_EXPORT_VEHICLE => "permission-export-vehicle",
     /// Error: an Admin-mode PIN isn't 6 to 12 digits.
     ADMIN_PIN_INVALID => "admin-pin-invalid",
     /// Error: the Admin-mode PIN was wrong.
@@ -4288,4 +4290,294 @@ define_messages! {
     REPORTS_OTHER_TOTAL => "reports-other-total",
     /// The printed history's heading. $vehicle (text): its name.
     REPORTS_HISTORY_OF => "reports-history-of",
+    /// The vehicle page's Export menu button.
+    EXPORT_MENU => "export-menu",
+    /// The Export menu: the vehicle's whole file.
+    EXPORT_VEHICLE_FILE => "export-vehicle-file",
+    /// The export dialog's title. $vehicle (text): its name.
+    EXPORT_TITLE => "export-title",
+    /// The export dialog: what the file holds.
+    EXPORT_INTRO => "export-intro",
+    /// The export dialog's option: the photos and PDFs.
+    EXPORT_FILES => "export-files",
+    /// The export dialog: what leaving the files out does.
+    EXPORT_FILES_NOTE => "export-files-note",
+    /// The export dialog's option: the photos as taken.
+    EXPORT_ORIGINALS => "export-originals",
+    /// The export dialog: why originals are off.
+    EXPORT_ORIGINALS_NOTE => "export-originals-note",
+    /// The export dialog's option: map points.
+    EXPORT_COORDINATES => "export-coordinates",
+    /// The export dialog: what leaving coordinates out does.
+    EXPORT_COORDINATES_NOTE => "export-coordinates-note",
+    /// The export dialog's button.
+    EXPORT_ACTION => "export-action",
+    /// The export dialog while the file is made.
+    EXPORT_BUSY => "export-busy",
+    /// The export dialog: the file was saved. $name (text): its name.
+    EXPORT_SAVED => "export-saved",
+    /// The export dialog: files that weren't there. $count (number).
+    EXPORT_LEFT_OUT => "export-left-out",
+    /// The export dialog: the file isn't encrypted.
+    EXPORT_KEEP_SAFE => "export-keep-safe",
+    /// The export dialog: the person may not export the vehicle.
+    EXPORT_NOT_ALLOWED => "export-not-allowed",
+    /// The export dialog: the vehicle is gone.
+    EXPORT_NOT_FOUND => "export-not-found",
+    /// The export dialog: the file couldn't be made.
+    EXPORT_UNAVAILABLE => "export-unavailable",
+    /// The export dialog: the file couldn't be saved.
+    EXPORT_SAVE_FAILED => "export-save-failed",
+    /// The Export menu: the fuel-ups spreadsheet.
+    EXPORT_FUEL_UPS => "export-fuel-ups",
+    /// The Export menu: the jobs spreadsheet (a row per task).
+    EXPORT_JOBS => "export-jobs",
+    /// The Export menu: the costs-by-year spreadsheet.
+    EXPORT_COSTS => "export-costs",
+    /// The Export menu: a spreadsheet is being made.
+    EXPORT_SHEET_BUSY => "export-sheet-busy",
+    /// The Export menu: the vehicle's records couldn't be loaded.
+    EXPORT_SHEET_UNAVAILABLE => "export-sheet-unavailable",
+    /// A spreadsheet file's name: the word for fuel-ups ("Test truck fuel-ups 2026-12-13.csv").
+    CSV_FILE_FUEL_UPS => "csv-file-fuel-ups",
+    /// A spreadsheet file's name: the word for jobs.
+    CSV_FILE_JOBS => "csv-file-jobs",
+    /// A spreadsheet file's name: the word for costs.
+    CSV_FILE_COSTS => "csv-file-costs",
+    /// A spreadsheet heading: the local date.
+    CSV_DATE => "csv-date",
+    /// A spreadsheet heading: the local time.
+    CSV_TIME => "csv-time",
+    /// A spreadsheet heading: the time zone the date and time are in.
+    CSV_ZONE => "csv-zone",
+    /// A spreadsheet heading. $unit (text): the distance unit, e.g. mi.
+    CSV_ODOMETER => "csv-odometer",
+    /// A spreadsheet heading. $unit (text): the hours unit, h.
+    CSV_HOUR_METER => "csv-hour-meter",
+    /// A spreadsheet heading. $unit (text): the volume unit, e.g. gal.
+    CSV_FUEL => "csv-fuel",
+    /// A spreadsheet heading: what a fill-up cost.
+    CSV_COST => "csv-cost",
+    /// A spreadsheet heading: the amounts' currency code.
+    CSV_CURRENCY => "csv-currency",
+    /// A spreadsheet heading. $unit (text): the volume unit, e.g. gal.
+    CSV_PRICE => "csv-price",
+    /// A spreadsheet heading: the tank was filled to full.
+    CSV_FULL => "csv-full",
+    /// A spreadsheet heading: an earlier fill-up wasn't logged.
+    CSV_MISSED => "csv-missed",
+    /// A spreadsheet heading: the share of highway driving.
+    CSV_HIGHWAY => "csv-highway",
+    /// A spreadsheet heading: the share spent towing.
+    CSV_TOWING => "csv-towing",
+    /// A spreadsheet heading: the share spent hauling.
+    CSV_HAULING => "csv-hauling",
+    /// A spreadsheet heading. $unit (text): the economy unit, e.g. mpg.
+    CSV_ECONOMY => "csv-economy",
+    /// A spreadsheet heading: the record's notes.
+    CSV_NOTES => "csv-notes",
+    /// A spreadsheet cell: yes.
+    CSV_YES => "csv-yes",
+    /// A spreadsheet cell: no.
+    CSV_NO => "csv-no",
+    /// A spreadsheet heading: maintenance or repair.
+    CSV_KIND => "csv-kind",
+    /// A spreadsheet heading: who did the job.
+    CSV_DONE_BY => "csv-done-by",
+    /// A spreadsheet heading: what was done.
+    CSV_TASK => "csv-task",
+    /// A spreadsheet heading. $unit (text): the hours unit, h.
+    CSV_LABOR_TIME => "csv-labor-time",
+    /// A spreadsheet heading: what the labor cost.
+    CSV_LABOR_COST => "csv-labor-cost",
+    /// A spreadsheet heading: the task's parts, in one cell.
+    CSV_PARTS => "csv-parts",
+    /// A spreadsheet heading: what the task's parts cost.
+    CSV_PARTS_COST => "csv-parts-cost",
+    /// A part in a spreadsheet's Parts cell. $description (text), $quantity (text): e.g. 5.5.
+    CSV_PART => "csv-part",
+    /// A part with its part number. $description (text), $number (text), $quantity (text).
+    CSV_PART_NUMBERED => "csv-part-numbered",
+    /// A spreadsheet heading: the year.
+    CSV_YEAR => "csv-year",
+    /// A spreadsheet heading. $unit (text): the distance unit, or h for an hour meter.
+    CSV_DISTANCE => "csv-distance",
+    /// A spreadsheet heading. $unit (text): mi, km, or h.
+    CSV_COST_PER => "csv-cost-per",
+    /// Navigation: backing up and importing (the household's Admin).
+    NAV_BACKUP => "nav-backup",
+    /// Backup and import: importing a vehicle's file.
+    IMPORT_HEADING => "import-heading",
+    /// Backup and import: what importing does.
+    IMPORT_INTRO => "import-intro",
+    /// Backup and import: choose the file.
+    IMPORT_PICK => "import-pick",
+    /// Backup and import: where the file comes from.
+    IMPORT_PICK_HINT => "import-pick-hint",
+    /// Backup and import: sending and reading the file.
+    IMPORT_UPLOADING => "import-uploading",
+    /// Backup and import: which step. $step (number).
+    IMPORT_STEP => "import-step",
+    /// Backup and import: when and by what the file was made. $when (text); $app (text): its version.
+    IMPORT_MADE => "import-made",
+    /// Backup and import: what the file holds. $records, $issue-count, $files, $people (numbers).
+    IMPORT_HOLDS => "import-holds",
+    /// Backup and import: photos and documents whose files aren't in it. $count (number).
+    IMPORT_LEFT_OUT => "import-left-out",
+    /// Backup and import: the vehicle is already here.
+    IMPORT_ALREADY_HERE => "import-already-here",
+    /// Backup and import: import as a copy.
+    IMPORT_AS_COPY => "import-as-copy",
+    /// Backup and import: what a copy is.
+    IMPORT_AS_COPY_NOTE => "import-as-copy-note",
+    /// Backup and import: the copy's name field.
+    IMPORT_COPY_NAME_LABEL => "import-copy-name-label",
+    /// Backup and import: a copy's suggested name. $name (text): the vehicle's.
+    IMPORT_COPY_NAME => "import-copy-name",
+    /// Backup and import: the next step.
+    IMPORT_NEXT => "import-next",
+    /// Backup and import: the step before.
+    IMPORT_BACK => "import-back",
+    /// Backup and import: step 2's heading.
+    IMPORT_PEOPLE_HEADING => "import-people-heading",
+    /// Backup and import: what step 2 is for.
+    IMPORT_PEOPLE_INTRO => "import-people-intro",
+    /// Backup and import: make a new account for a person.
+    IMPORT_PERSON_NEW => "import-person-new",
+    /// Backup and import: link a person to an account. $name (text); $username (text).
+    IMPORT_PERSON_LINK => "import-person-link",
+    /// Backup and import: what a new account is.
+    IMPORT_PERSON_NEW_NOTE => "import-person-new-note",
+    /// Backup and import: two people linked to one account, or the people don't fit.
+    IMPORT_PEOPLE_PROBLEM => "import-people-problem",
+    /// Backup and import: step 3's heading.
+    IMPORT_GROUP_HEADING => "import-group-heading",
+    /// Backup and import: the group field.
+    IMPORT_GROUP => "import-group",
+    /// Backup and import: the import is all or nothing.
+    IMPORT_ALL_AT_ONCE => "import-all-at-once",
+    /// Backup and import: the import button.
+    IMPORT_ACTION => "import-action",
+    /// Backup and import: while importing.
+    IMPORT_IMPORTING => "import-importing",
+    /// Backup and import: imported.
+    IMPORT_DONE => "import-done",
+    /// Backup and import: the new accounts. $names (text): their usernames.
+    IMPORT_PEOPLE_MADE => "import-people-made",
+    /// Backup and import: import another file.
+    IMPORT_ANOTHER => "import-another",
+    /// Backup and import: open the imported vehicle.
+    IMPORT_OPEN => "import-open",
+    /// Backup and import: not a file this app makes.
+    IMPORT_NOT_AN_ARCHIVE => "import-not-an-archive",
+    /// Backup and import: made by a newer app.
+    IMPORT_NEWER_VERSION => "import-newer-version",
+    /// Backup and import: the file was changed or damaged.
+    IMPORT_DAMAGED => "import-damaged",
+    /// Backup and import: the file holds what an archive never does.
+    IMPORT_UNSAFE => "import-unsafe",
+    /// Backup and import: the file is too big.
+    IMPORT_TOO_LARGE => "import-too-large",
+    /// Backup and import: a backup, not a vehicle file.
+    IMPORT_NOT_A_VEHICLE => "import-not-a-vehicle",
+    /// Backup and import: this file was imported before.
+    IMPORT_ALREADY_IMPORTED => "import-already-imported",
+    /// Backup and import: the upload is gone.
+    IMPORT_UPLOAD_GONE => "import-upload-gone",
+    /// Backup and import: the group is gone.
+    IMPORT_NO_SUCH_GROUP => "import-no-such-group",
+    /// Backup and import: only the household's Admin.
+    IMPORT_NOT_ALLOWED => "import-not-allowed",
+    /// Backup and import: the server couldn't do it.
+    IMPORT_UNAVAILABLE => "import-unavailable",
+    /// Backup and import: a vehicle file was chosen to restore.
+    IMPORT_NOT_A_BACKUP => "import-not-a-backup",
+    /// Backup and import: backing up the household.
+    BACKUP_HEADING => "backup-heading",
+    /// Backup and import: what a backup holds.
+    BACKUP_INTRO => "backup-intro",
+    /// Backup and import: include photos' originals.
+    BACKUP_ORIGINALS => "backup-originals",
+    /// Backup and import: make a backup.
+    BACKUP_MAKE => "backup-make",
+    /// Backup and import: a backup is being made.
+    BACKUP_MAKING => "backup-making",
+    /// Backup and import: when the last backup was made.
+    BACKUP_LAST => "backup-last",
+    /// Backup and import: no backup yet.
+    BACKUP_NEVER => "backup-never",
+    /// Backup and import: a backup is ready to download.
+    BACKUP_READY => "backup-ready",
+    /// Backup and import: download the backup.
+    BACKUP_DOWNLOAD => "backup-download",
+    /// Backup and import: the backup is downloading.
+    BACKUP_DOWNLOADING => "backup-downloading",
+    /// Backup and import: the backup was downloaded.
+    BACKUP_DOWNLOADED => "backup-downloaded",
+    /// Backup and import: how many backups the server keeps.
+    BACKUP_KEPT => "backup-kept",
+    /// Backup and import: making the backup failed.
+    BACKUP_FAILED => "backup-failed",
+    /// Backup and import: backing up needs Admin mode.
+    BACKUP_NOT_ALLOWED => "backup-not-allowed",
+    /// Backup and import: restoring a backup.
+    RESTORE_HEADING => "restore-heading",
+    /// Backup and import: what restoring does.
+    RESTORE_INTRO => "restore-intro",
+    /// Backup and import: choose a backup.
+    RESTORE_PICK => "restore-pick",
+    /// Backup and import: what a backup file is.
+    RESTORE_PICK_HINT => "restore-pick-hint",
+    /// Backup and import: the backup is being sent.
+    RESTORE_UPLOADING => "restore-uploading",
+    /// Backup and import: which restore step.
+    RESTORE_STEP => "restore-step",
+    /// Backup and import: what the backup holds.
+    RESTORE_HOLDS => "restore-holds",
+    /// Backup and import: what's here now.
+    RESTORE_HERE => "restore-here",
+    /// Backup and import: what restoring would lose.
+    RESTORE_LOSES => "restore-loses",
+    /// Backup and import: accounts restoring would remove.
+    RESTORE_LOSES_PEOPLE => "restore-loses-people",
+    /// Backup and import: restoring loses nothing.
+    RESTORE_LOSES_NOTHING => "restore-loses-nothing",
+    /// Backup and import: the backup of now (step 2).
+    RESTORE_NOW_HEADING => "restore-now-heading",
+    /// Backup and import: why the backup of now is made.
+    RESTORE_NOW_INTRO => "restore-now-intro",
+    /// Backup and import: Next waits for the download.
+    RESTORE_NOW_WAIT => "restore-now-wait",
+    /// Backup and import: the first typed sentence's step.
+    RESTORE_GATE_ONE => "restore-gate-one",
+    /// Backup and import: the second typed sentence's step.
+    RESTORE_GATE_TWO => "restore-gate-two",
+    /// Backup and import: replace everything.
+    RESTORE_REPLACE => "restore-replace",
+    /// Backup and import: restoring.
+    RESTORE_RUNNING => "restore-running",
+    /// Backup and import: restored.
+    RESTORE_DONE => "restore-done",
+    /// Backup and import: the temporary passwords.
+    RESTORE_PASSWORDS => "restore-passwords",
+    /// Backup and import: sign in again after restoring.
+    RESTORE_SIGN_IN => "restore-sign-in",
+    /// Backup and import: the backup of now wasn't downloaded.
+    RESTORE_NOT_DOWNLOADED => "restore-not-downloaded",
+    /// Backup and import: a sentence was mistyped.
+    RESTORE_MISTYPED => "restore-mistyped",
+    /// Setup: the server was set up already.
+    RESTORE_NOT_FRESH => "restore-not-fresh",
+    /// Backup and import: restoring failed.
+    RESTORE_FAILED => "restore-failed",
+    /// Backup and import: restoring needs Admin mode.
+    RESTORE_NOT_ALLOWED => "restore-not-allowed",
+    /// Setup: restore from a backup instead.
+    SETUP_RESTORE_LINK => "setup-restore-link",
+    /// Setup: restoring from a backup.
+    SETUP_RESTORE_TITLE => "setup-restore-title",
+    /// Setup: what restoring while setting up does.
+    SETUP_RESTORE_INTRO => "setup-restore-intro",
+    /// Setup: restore.
+    SETUP_RESTORE_ACTION => "setup-restore-action",
 }

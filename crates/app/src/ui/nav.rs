@@ -96,6 +96,7 @@ pub(crate) fn nav_items() -> Vec<NavItem> {
             Icon::VehicleTypes,
         ),
         manage(Route::Roles {}, messages::NAV_ROLES, Icon::Roles),
+        admin(Route::Backup {}, messages::NAV_BACKUP, Icon::Down),
         manage(Route::Settings {}, messages::NAV_SETTINGS, Icon::Settings),
         manage(
             Route::Diagnostics {},
@@ -112,7 +113,7 @@ mod tests {
     #[test]
     fn every_nav_item_has_a_route_message_and_icon() {
         let items = nav_items();
-        assert_eq!(items.len(), 13);
+        assert_eq!(items.len(), 14);
         // The nav label and the top-bar title come from the same message, except the phone's
         // Vehicles tab, whose screen is titled "All vehicles".
         for item in items
@@ -124,13 +125,16 @@ mod tests {
     }
 
     #[test]
-    fn only_users_and_groups_are_admin_only() {
+    fn only_users_groups_and_backup_are_admin_only() {
         let admin_only: Vec<Route> = nav_items()
             .into_iter()
             .filter(|item| item.admin_only)
             .map(|item| item.route)
             .collect();
-        assert_eq!(admin_only, [Route::Users {}, Route::Groups {}]);
+        assert_eq!(
+            admin_only,
+            [Route::Users {}, Route::Groups {}, Route::Backup {}]
+        );
     }
 
     #[test]

@@ -2330,6 +2330,194 @@ pub(crate) async fn list_custom_roles() -> ServerFnResult<domain::api::RolesOutc
     Ok(server_side::with_roles(async |context| ::server::custom_roles::list(&context).await).await)
 }
 
+/// Imports an uploaded vehicle file with the choices made (phaseplan-6.md 6d; the household's
+/// Admin, in Admin mode).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `ImportOutcome` values.
+#[post("/api/v1/archive/import")]
+pub(crate) async fn import_vehicle(
+    upload: domain::api::UploadToken,
+    choices: domain::archive::import::ImportChoices,
+) -> ServerFnResult<domain::api::ImportOutcome> {
+    Ok(server_side::with_import(async |context, store| {
+        ::server::archive::import::import_vehicle(&context, store, &upload, choices).await
+    })
+    .await)
+}
+
+/// Cancels an uploaded file waiting to be imported (removes it).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `ImportOutcome` values.
+#[post("/api/v1/archive/cancel")]
+pub(crate) async fn cancel_import(
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::ImportOutcome> {
+    Ok(server_side::with_import(async |context, store| {
+        ::server::archive::import::cancel(&context, store, &upload)
+    })
+    .await)
+}
+
+/// Where making a household backup stands (phaseplan-6.md 6e; the household's Admin, in Admin
+/// mode).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `BackupOutcome` values.
+#[get("/api/v1/archive/backup-status")]
+pub(crate) async fn backup_status() -> ServerFnResult<domain::api::BackupOutcome> {
+    Ok(server_side::with_admin_files(
+        domain::api::BackupOutcome::Unavailable,
+        async |context, store| ::server::archive::backup::status(&context, store),
+    )
+    .await)
+}
+
+/// Starts making a household backup (in the background), its name dated in `zone`.
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `BackupOutcome` values.
+#[post("/api/v1/archive/backup")]
+pub(crate) async fn start_backup(
+    originals: bool,
+    zone: domain::location::TimeZone,
+) -> ServerFnResult<domain::api::BackupOutcome> {
+    Ok(server_side::with_admin_files(
+        domain::api::BackupOutcome::Unavailable,
+        async |context, store| {
+            let Some(database_id) = ::server::startup::database_id() else {
+                return domain::api::BackupOutcome::Unavailable;
+            };
+            let request = ::server::archive::backup::BackupRequest {
+                database_id,
+                originals,
+                zone: &zone,
+                app: env!("CARGO_PKG_VERSION"),
+                for_restore: None,
+            };
+            ::server::archive::backup::start(&context, store, request)
+        },
+    )
+    .await)
+}
+
+/// Starts making the backup of what's here that must be downloaded before the backup
+/// uploaded as `upload` replaces it (step ②).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `BackupOutcome` values.
+#[post("/api/v1/archive/restore-prepare")]
+pub(crate) async fn prepare_restore(
+    upload: domain::api::UploadToken,
+    zone: domain::location::TimeZone,
+) -> ServerFnResult<domain::api::BackupOutcome> {
+    Ok(server_side::with_admin_files(
+        domain::api::BackupOutcome::Unavailable,
+        async |context, store| {
+            let Some(database_id) = ::server::startup::database_id() else {
+                return domain::api::BackupOutcome::Unavailable;
+            };
+            let request = ::server::archive::backup::BackupRequest {
+                database_id,
+                originals: true,
+                zone: &zone,
+                app: env!("CARGO_PKG_VERSION"),
+                for_restore: None,
+            };
+            ::server::archive::restore::prepare(&context, store, &upload, &request)
+        },
+    )
+    .await)
+}
+
+/// Replaces everything here with the backup uploaded as `upload`, once its backup of now has
+/// been downloaded and both sentences typed (`first`, `second`): starts it in the background.
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `RestoreOutcome` values.
+#[post("/api/v1/archive/restore")]
+pub(crate) async fn replace_with_backup(
+    upload: domain::api::UploadToken,
+    first: String,
+    second: String,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    Ok(server_side::with_admin_files(
+        domain::api::RestoreOutcome::Unavailable,
+        async |context, store| {
+            let actor = domain::access::Actor {
+                user: context.admin.user,
+                mode: context.admin.mode,
+            };
+            let Some(restore) = server_side::restore_context(store, Some(actor)) else {
+                return domain::api::RestoreOutcome::Unavailable;
+            };
+            ::server::archive::restore::replace(&context, restore, &upload, &first, &second)
+        },
+    )
+    .await)
+}
+
+/// Restores the backup uploaded as `upload` onto this fresh server, proved by the setup
+/// `code` (wrong codes count against the sign-in limit, as for setup). A public path.
+///
+/// # Errors
+///
+/// Only transport errors.
+#[post("/api/v1/archive/restore-at-setup")]
+pub(crate) async fn restore_at_setup(
+    code: Secret,
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    use domain::api::RestoreOutcome;
+    let Some(store) = ::server::startup::file_store() else {
+        return Ok(RestoreOutcome::Unavailable);
+    };
+    let now = server_side::now();
+    let client_key = format!("setup:{}", server_side::client_key());
+    if let Err(retry_after_millis) = ::server::startup::login_limiter().check(&[&client_key], now) {
+        return Ok(RestoreOutcome::TooManyAttempts {
+            retry_after_seconds: (retry_after_millis + 999) / 1000,
+        });
+    }
+    let Some(restore) = server_side::restore_context(store, None) else {
+        return Ok(RestoreOutcome::Unavailable);
+    };
+    let outcome = ::server::archive::restore::at_setup(restore, code.expose(), &upload).await;
+    if outcome == RestoreOutcome::WrongCode {
+        ::server::startup::login_limiter()
+            .record_failure(&[&client_key], now)
+            .await;
+    }
+    Ok(outcome)
+}
+
+/// How the restore of `upload` is going; its result is given once. A public path: the
+/// restore ends every session, the asker's too, and the upload's token is the proof.
+///
+/// # Errors
+///
+/// Only transport errors.
+#[post("/api/v1/archive/restore-status")]
+#[cfg_attr(
+    feature = "server",
+    expect(
+        clippy::unused_async,
+        reason = "server functions must be async; this one only reads where the restore is"
+    )
+)]
+pub(crate) async fn restore_status(
+    upload: domain::api::UploadToken,
+) -> ServerFnResult<domain::api::RestoreOutcome> {
+    Ok(::server::archive::restore::status(&upload))
+}
+
 /// Adds a custom role (the household's Admin, in Admin mode).
 ///
 /// # Errors
@@ -2644,6 +2832,67 @@ mod server_side {
             clock: &SystemClock,
         };
         action(context).await
+    }
+
+    /// Runs `action` as the signed-in user, with the file store, for an import, or answers
+    /// that it's unavailable.
+    pub(super) async fn with_import(
+        action: impl AsyncFnOnce(
+            server::user_admin::AdminContext<'_>,
+            &storage::files::FileStore,
+        ) -> domain::api::ImportOutcome,
+    ) -> domain::api::ImportOutcome {
+        let (Some(database), Some(store), Some(person)) = (
+            server::startup::database(),
+            server::startup::file_store(),
+            signed_in(),
+        ) else {
+            return domain::api::ImportOutcome::Unavailable;
+        };
+        let context = server::user_admin::AdminContext {
+            database,
+            admin: &person,
+            health: server::health::current(),
+            clock: &SystemClock,
+        };
+        action(context, store).await
+    }
+
+    /// Runs `action` as the signed-in user, with the file store, for a backup or restore, or
+    /// answers `unavailable`.
+    pub(super) async fn with_admin_files<T>(
+        unavailable: T,
+        action: impl AsyncFnOnce(server::user_admin::AdminContext<'_>, &storage::files::FileStore) -> T,
+    ) -> T {
+        let (Some(database), Some(store), Some(person)) = (
+            server::startup::database(),
+            server::startup::file_store(),
+            signed_in(),
+        ) else {
+            return unavailable;
+        };
+        let context = server::user_admin::AdminContext {
+            database,
+            admin: &person,
+            health: server::health::current(),
+            clock: &SystemClock,
+        };
+        action(context, store).await
+    }
+
+    /// What a restore runs with (it runs in the background), as `actor`.
+    pub(super) fn restore_context(
+        store: &storage::files::FileStore,
+        actor: Option<domain::access::Actor>,
+    ) -> Option<server::archive::restore::RestoreContext> {
+        Some(server::archive::restore::RestoreContext {
+            database: server::startup::database()?.clone(),
+            store: store.clone(),
+            health: server::health::current(),
+            clock: std::sync::Arc::new(SystemClock),
+            device: server::startup::server_device()?,
+            actor,
+        })
     }
 
     /// Runs `action` as the signed-in user for a custom roles request, or answers that it's

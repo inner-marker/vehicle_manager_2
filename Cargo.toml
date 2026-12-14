@@ -78,6 +78,12 @@ tower = { version = "0.5.3", default-features = false }
 # TLS, through rustls with ring and the bundled Mozilla roots (both already in the tree), so
 # the image needs no system certificates or OpenSSL.
 lettre = { version = "0.11.24", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls-tls"] }
+# Archives (vehicle files and backups) as .zip files (phaseplan-6.md 6c, #093; approved
+# 2026-12-10). Deflate only, through flate2 (already in the tree); no encryption or other codecs.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+# The desktop's Save dialog (phaseplan-6.md 6c; approved 2026-12-10). Already in the tree through
+# dioxus-desktop, with the same features.
+rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
 tracing = "0.1.44"
 # No env-filter: per-area levels use the lighter `Targets` filter. No ansi: colored
 # terminal output would add nu-ansi-term (phaseplan-1.md step 4).

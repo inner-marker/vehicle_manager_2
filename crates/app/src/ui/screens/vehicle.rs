@@ -342,6 +342,10 @@ fn VehicleScreen(id: AssetId, start: Tab, maintenance_view: MaintenanceView) -> 
     // Record return is a Maintainer's (in that mode or above).
     let may_return = view.standing.takes_new_records
         && mode().is_some_and(|mode| view.may(mode, domain::access::AssetAction::SendOut));
+    // Its file is a Maintainer's, or a custom role's that ticks it (#093); the spreadsheets
+    // are anyone's who can see it.
+    let may_export =
+        mode().is_some_and(|mode| view.may(mode, domain::access::AssetAction::ExportVehicle));
     let current = if shown.contains(&tab()) {
         tab()
     } else {
@@ -349,7 +353,7 @@ fn VehicleScreen(id: AssetId, start: Tab, maintenance_view: MaintenanceView) -> 
     };
     rsx! {
         div { class: "vehicle-page",
-            Header { view: view.clone() }
+            Header { view: view.clone(), may_export }
             LifeBanner { view: view.clone(), may_return }
             TabBar { shown, current, squawks: squawks().as_ref().map(VehicleSquawks::outstanding), on_pick: move |picked| tab.set(picked) }
             match current {
@@ -377,7 +381,7 @@ fn VehicleScreen(id: AssetId, start: Tab, maintenance_view: MaintenanceView) -> 
 
 /// The header: back to the group, name, kind and model, identifiers, group, and status.
 #[component]
-fn Header(view: AssetView) -> Element {
+fn Header(view: AssetView, may_export: bool) -> Element {
     let context = use_vehicles();
     let asset = &view.asset;
     let garage = context.garage.read().clone();
@@ -430,6 +434,9 @@ fn Header(view: AssetView) -> Element {
                     },
                     {tr(status_label(view.standing.status))}
                 }
+            }
+            div { class: "vehicle-actions",
+                super::vehicle_export::ExportMenu { asset: view.id, vehicle: asset.name.as_str().to_owned(), may_export }
             }
         }
     }

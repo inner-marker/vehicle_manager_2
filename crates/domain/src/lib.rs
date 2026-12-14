@@ -7,6 +7,7 @@
 
 pub mod access;
 pub mod api;
+pub mod archive;
 pub mod asset;
 pub mod asset_form;
 pub mod attachment;
@@ -14,6 +15,7 @@ pub mod build_info;
 pub mod calculated;
 pub mod catalogue;
 pub mod command;
+pub mod csv_utils;
 pub mod custom_field;
 pub mod custom_role;
 pub mod dates;
