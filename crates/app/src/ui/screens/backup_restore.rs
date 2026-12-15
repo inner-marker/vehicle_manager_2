@@ -158,13 +158,14 @@ fn follow_restore(upload: UploadToken, mut on_problem: impl FnMut(MessageId) + '
     });
 }
 
-/// **Back up the household**: Make a backup, then download it.
+/// **Back up the household**: Make a backup, then download it. `in_dialog`: inside Export
+/// backup… (standalone, phaseplan-6.md 7e), which has its own title and text.
 #[expect(
     unused_qualifications,
     reason = "false positive in rsx! event-handler expansion"
 )]
 #[component]
-pub(super) fn DownloadBackup() -> Element {
+pub(crate) fn DownloadBackup(in_dialog: bool) -> Element {
     let mut status = use_backup_status();
     let mut originals = use_signal(|| false);
     let zone = super::squawks::use_device_zone();
@@ -187,14 +188,20 @@ pub(super) fn DownloadBackup() -> Element {
     };
     let making = matches!(status(), Some(BackupOutcome::Making));
     rsx! {
-        h2 { class: "section-heading", {tr(messages::BACKUP_HEADING)} }
-        p { class: "muted-note", {tr(messages::BACKUP_INTRO)} }
+        if !in_dialog {
+            h2 { class: "section-heading", {tr(messages::BACKUP_HEADING)} }
+            p { class: "muted-note", {tr(messages::BACKUP_INTRO)} }
+        }
         match status() {
-            Some(BackupOutcome::Idle { last: Some(when) }) => rsx! {
-                p { class: "muted-note", {tr_with(messages::BACKUP_LAST, &[("when", MessageArg::from(date(when).as_str()))])} }
-            },
-            Some(BackupOutcome::Idle { last: None }) => rsx! {
-                p { class: "muted-note", {tr(messages::BACKUP_NEVER)} }
+            Some(BackupOutcome::Idle { last, downloaded }) => rsx! {
+                if let Some(when) = last {
+                    p { class: "muted-note", {tr_with(messages::BACKUP_LAST, &[("when", MessageArg::from(date(when).as_str()))])} }
+                } else {
+                    p { class: "muted-note", {tr(messages::BACKUP_NEVER)} }
+                }
+                if let Some(when) = downloaded {
+                    p { class: "muted-note", {tr_with(messages::BACKUP_LAST_DOWNLOADED, &[("when", MessageArg::from(date(when).as_str()))])} }
+                }
             },
             Some(BackupOutcome::Making) => rsx! {
                 p { class: "muted-note", role: "status", {tr(messages::BACKUP_MAKING)} }

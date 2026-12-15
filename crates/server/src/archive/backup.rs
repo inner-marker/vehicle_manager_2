@@ -53,6 +53,10 @@ const FILE_PREFIX: &str = "household-";
 /// How much of a file is read at a time while streaming a backup.
 const CHUNK: usize = 1024 * 1024;
 
+/// The file in `data/backups/` holding when a backup was last downloaded to the end (Unix
+/// milliseconds): the standalone backup reminder counts from it (phaseplan-6.md 7e).
+pub const LAST_DOWNLOADED_FILE_NAME: &str = "last-downloaded.txt";
+
 /// The backup being made, or the newest made since the server started.
 struct Job {
     /// Where it stands.
@@ -197,6 +201,7 @@ pub fn status(context: &AdminContext<'_>, store: &FileStore) -> BackupOutcome {
         Some(State::Failed) => BackupOutcome::Failed,
         None => BackupOutcome::Idle {
             last: newest(store),
+            downloaded: last_downloaded(store),
         },
     }
 }
@@ -237,7 +242,39 @@ fn mark_downloaded(ticket: &DownloadTicket) {
     {
         made.downloaded = true;
         tracing::info!(target: log_area::APP, "backup downloaded");
+        if let Some(folder) = made.path.parent() {
+            note_downloaded(folder, now());
+        }
     }
+}
+
+/// The time now, by the system clock.
+fn now() -> UnixMillis {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .and_then(|since| i64::try_from(since.as_millis()).ok())
+        .map_or(UnixMillis::from_millis(0), UnixMillis::from_millis)
+}
+
+/// Notes in `folder` (the backups folder) that a backup was downloaded `at`.
+pub fn note_downloaded(folder: &Path, at: UnixMillis) {
+    let path = folder.join(LAST_DOWNLOADED_FILE_NAME);
+    if let Err(error) = std::fs::write(&path, at.as_millis().to_string()) {
+        tracing::warn!(target: log_area::APP, %error, "backup: can't note the download");
+    }
+}
+
+/// When a backup was last downloaded to the end, from the note in the backups folder.
+#[must_use]
+pub fn last_downloaded(store: &FileStore) -> Option<UnixMillis> {
+    let folder = store.backups_dir().ok()?;
+    std::fs::read_to_string(folder.join(LAST_DOWNLOADED_FILE_NAME))
+        .ok()?
+        .trim()
+        .parse::<i64>()
+        .ok()
+        .map(UnixMillis::from_millis)
 }
 
 /// The backup at `path` as a response body, read as it's sent; marked downloaded once its last

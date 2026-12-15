@@ -295,7 +295,8 @@ fn body_text(kind: &MessageKind, units: &domain::preferences::Preferences) -> St
         MessageKind::JobFailed { .. }
         | MessageKind::JobSkipped { .. }
         | MessageKind::ServerUnhealthy { .. }
-        | MessageKind::PlaceLookupUnavailable => tr(kind.body()),
+        | MessageKind::PlaceLookupUnavailable
+        | MessageKind::BackupReminder => tr(kind.body()),
     }
 }
 
@@ -356,6 +357,9 @@ fn MessageDetail(
                         }
                         MessageAction::OpenDocuments { asset } => {
                             navigator.push(Route::VehicleTab { asset_id: asset.to_string(), tab: "documents".into() });
+                        }
+                        MessageAction::ExportBackup => {
+                            *crate::ui::account::EXPORT_BACKUP_OPEN.write() = true;
                         }
                     },
                     {tr(action.label())}

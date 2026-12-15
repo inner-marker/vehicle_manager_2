@@ -385,6 +385,11 @@ lock-sign-out = Sign out of this computer
 lock-signed-out = Signed out of this computer after too many wrong tries. Sign in to use it again.
 settings-lock-after = Lock after
 lock-now = Lock now
+export-backup-menu = Export backup…
+export-backup-title = Export backup
+export-backup-intro = Saves everything, photos included, to a folder you choose, such as a USB drive. Until you do, your records are only on this computer.
+export-backup-needs-admin = Exporting a backup needs Admin mode.
+export-backup-admin = Switch to Admin mode…
 lock-now-note = Locks at once, as Lock after does.
 settings-pin = PIN
 pin-change = Change PIN
@@ -2243,6 +2248,9 @@ inbox-due-overdue = ⚠ Overdue
 inbox-due-body = { $vehicle }: { $item }, { $left }.
 inbox-open-maintenance = Open on Maintenance
 inbox-open-documents = Open Documents
+inbox-backup-reminder = Time to export a backup
+inbox-backup-reminder-body = Your records are only on this computer, and no backup has been exported for 30 days. Export one to a USB drive or another folder, so a lost or broken computer doesn't take them.
+inbox-export-backup = Export backup…
 messages-bad-snooze = That snooze can't be used. Choose days, or an amount more than zero.
 inbox-due-row = { $vehicle }: { $item }
 snooze = Snooze
@@ -2736,6 +2744,8 @@ backup-making = Making the backup. This can take a few minutes.
 # $when (a date).
 backup-last = The last backup was made { $when }.
 backup-never = No backup has been made on this server yet.
+# $when (a date).
+backup-last-downloaded = The last backup was downloaded { $when }.
 # $name (a file name), $size (e.g. "46 MB").
 backup-ready = { $name } is ready ({ $size }).
 backup-download = Download it

@@ -1352,6 +1352,9 @@ pub enum BackupOutcome {
     Idle {
         /// When the newest backup on the server was made.
         last: Option<crate::time::UnixMillis>,
+        /// When a backup was last downloaded to the end (phaseplan-6.md 7e).
+        #[serde(default)]
+        downloaded: Option<crate::time::UnixMillis>,
     },
     /// One is being made.
     Making,

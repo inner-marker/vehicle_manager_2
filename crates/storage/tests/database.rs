@@ -45,7 +45,10 @@ async fn reopening_keeps_the_original_ids_and_makes_no_backup() {
     let (database, _) = Database::open(temp.path(), NOW, new_ids(1)).await.unwrap();
     database.close().await;
 
-    let (database, report) = Database::open(temp.path(), NOW, new_ids(10)).await.unwrap();
+    let later = UnixMillis::from_millis(NOW.as_millis() + 60_000);
+    let (database, report) = Database::open(temp.path(), later, new_ids(10))
+        .await
+        .unwrap();
 
     assert!(!report.created);
     assert_eq!(report.schema_before, latest());
@@ -56,6 +59,8 @@ async fn reopening_keeps_the_original_ids_and_makes_no_backup() {
         "a reopened database keeps its ID"
     );
     assert_eq!(report.server_device_id, new_ids(1).server_device_id);
+    // When it was made stays the first opening's.
+    assert_eq!(database.created_at().await.unwrap(), NOW);
     database.close().await;
 }
 

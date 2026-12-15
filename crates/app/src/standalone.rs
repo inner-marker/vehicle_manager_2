@@ -104,6 +104,13 @@ pub fn status() -> Status {
         .clone()
 }
 
+/// Whether this app is using this computer's own server (run by it or by another copy of the
+/// app): the account menu then offers Export backup… (7e).
+#[must_use]
+pub fn in_use() -> bool {
+    matches!(status(), Status::Running(_) | Status::RunByAnotherApp(_))
+}
+
 fn set_status(status: Status) {
     *STATUS
         .lock()

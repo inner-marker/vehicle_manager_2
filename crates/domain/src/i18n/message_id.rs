@@ -3598,6 +3598,12 @@ define_messages! {
     INBOX_OPEN_MAINTENANCE => "inbox-open-maintenance",
     /// Messages: open the vehicle's Documents tab.
     INBOX_OPEN_DOCUMENTS => "inbox-open-documents",
+    /// Messages: no backup exported from this computer for 30 days (title).
+    INBOX_BACKUP_REMINDER => "inbox-backup-reminder",
+    /// Messages: no backup exported from this computer for 30 days (text).
+    INBOX_BACKUP_REMINDER_BODY => "inbox-backup-reminder-body",
+    /// Messages: open Export backup….
+    INBOX_EXPORT_BACKUP => "inbox-export-backup",
     /// Messages: a snooze that can't be used.
     MESSAGES_BAD_SNOOZE => "messages-bad-snooze",
     /// Messages: a due message's row and title, "Outback: Engine oil & filter".
@@ -3886,6 +3892,16 @@ define_messages! {
     CONFIRM_TYPE => "confirm-type",
     /// The account menu and Settings → Lock and PIN: lock this desktop at once.
     LOCK_NOW => "lock-now",
+    /// The account menu on this computer only: export a backup.
+    EXPORT_BACKUP_MENU => "export-backup-menu",
+    /// Export backup: the dialog's title.
+    EXPORT_BACKUP_TITLE => "export-backup-title",
+    /// Export backup: what it does.
+    EXPORT_BACKUP_INTRO => "export-backup-intro",
+    /// Export backup: Admin mode needed first.
+    EXPORT_BACKUP_NEEDS_ADMIN => "export-backup-needs-admin",
+    /// Export backup: switch to Admin mode.
+    EXPORT_BACKUP_ADMIN => "export-backup-admin",
     /// Settings → Lock and PIN, beside Lock now.
     LOCK_NOW_NOTE => "lock-now-note",
     /// The timeline's paging bar: which records this page shows. $first, $last, $total (text).
@@ -4534,6 +4550,8 @@ define_messages! {
     BACKUP_LAST => "backup-last",
     /// Backup and import: no backup yet.
     BACKUP_NEVER => "backup-never",
+    /// Backup and import: when a backup was last downloaded.
+    BACKUP_LAST_DOWNLOADED => "backup-last-downloaded",
     /// Backup and import: a backup is ready to download.
     BACKUP_READY => "backup-ready",
     /// Backup and import: download the backup.

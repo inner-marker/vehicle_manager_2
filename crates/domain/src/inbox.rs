@@ -213,6 +213,9 @@ pub enum MessageKind {
     /// Something on a vehicle comes due (Phase 5 milestone 3, #083): for anyone whose role
     /// covers the vehicle.
     Due(DueNotice),
+    /// A household on this computer only (standalone, #094) with no backup downloaded for
+    /// [`BACKUP_REMINDER_MILLIS`] (phaseplan-6.md 7e): for the household Admin.
+    BackupReminder,
 }
 
 /// What a due message is about (#083).
@@ -261,6 +264,7 @@ impl MessageKind {
             Self::OverdueReturn { .. } => messages::INBOX_OVERDUE_RETURN,
             Self::FailedUnlocks { .. } => messages::INBOX_FAILED_UNLOCKS,
             Self::ClockAhead { .. } => messages::INBOX_CLOCK_AHEAD,
+            Self::BackupReminder => messages::INBOX_BACKUP_REMINDER,
             Self::Due(notice) => match notice.due.step {
                 DueStep::Ok | DueStep::ComingUp => messages::INBOX_DUE_COMING_UP,
                 DueStep::DueSoon => messages::INBOX_DUE_SOON,
@@ -298,6 +302,7 @@ impl MessageKind {
             Self::OverdueReturn { .. } => messages::INBOX_OVERDUE_RETURN_BODY,
             Self::FailedUnlocks { .. } => messages::INBOX_FAILED_UNLOCKS_BODY,
             Self::ClockAhead { .. } => messages::INBOX_CLOCK_AHEAD_BODY,
+            Self::BackupReminder => messages::INBOX_BACKUP_REMINDER_BODY,
             Self::Due(_) => messages::INBOX_DUE_BODY,
         }
     }
@@ -329,6 +334,8 @@ pub enum MessageAction {
         /// Which vehicle.
         asset: crate::asset::AssetId,
     },
+    /// Open Export backup… (the standalone backup reminder).
+    ExportBackup,
 }
 
 impl MessageAction {
@@ -341,6 +348,7 @@ impl MessageAction {
             Self::OpenSendOut { .. } => messages::INBOX_OPEN_SEND_OUT,
             Self::OpenMaintenance { .. } => messages::INBOX_OPEN_MAINTENANCE,
             Self::OpenDocuments { .. } => messages::INBOX_OPEN_DOCUMENTS,
+            Self::ExportBackup => messages::INBOX_EXPORT_BACKUP,
         }
     }
 }
@@ -495,6 +503,38 @@ pub fn forgotten_job_message(
         detail: String::new(),
         action: Some(MessageAction::OpenEvent { event: id }),
     }
+}
+
+/// How long a standalone household goes without a downloaded backup before it's reminded
+/// (phaseplan-6.md 7e): 30 days.
+pub const BACKUP_REMINDER_MILLIS: i64 = 30 * 24 * 60 * 60 * 1000;
+
+/// The backup reminder (phaseplan-6.md 7e, #094), when it's due: only for a household on this
+/// computer only (`standalone`), once `after_millis` have passed since the last backup was
+/// downloaded, or since the database was `created` if none has been. Downloading one ends it;
+/// the next is a new message, `after_millis` after that download.
+#[must_use]
+pub fn backup_reminder_message(
+    standalone: bool,
+    last_downloaded: Option<UnixMillis>,
+    created: UnixMillis,
+    now: UnixMillis,
+    after_millis: i64,
+) -> Option<Message> {
+    if !standalone {
+        return None;
+    }
+    let since = last_downloaded.unwrap_or(created).as_millis();
+    let due = since.saturating_add(after_millis);
+    (now.as_millis() >= due).then(|| Message {
+        key: MessageKey(format!("backup-reminder:{since}")),
+        kind: MessageKind::BackupReminder,
+        severity: Severity::Warning,
+        audience: Audience::AdminMode,
+        raised_at: UnixMillis::from_millis(due),
+        detail: String::new(),
+        action: Some(MessageAction::ExportBackup),
+    })
 }
 
 /// The message for an overdue return (#067): the send-out `id` of the vehicle named `vehicle`,
@@ -905,6 +945,47 @@ mod tests {
     }
 
     #[test]
+    fn the_backup_reminder_comes_after_thirty_days_standalone_only() {
+        const DAY: i64 = 24 * 60 * 60 * 1000;
+        let created = UnixMillis::from_millis(1_000);
+        let at = |days: i64| UnixMillis::from_millis(1_000 + days * DAY);
+        let remind = |standalone, last, now| {
+            backup_reminder_message(standalone, last, created, now, BACKUP_REMINDER_MILLIS)
+        };
+        // Never downloaded: counted from when the database was made.
+        assert_eq!(remind(true, None, at(29)), None);
+        let never = remind(true, None, at(30));
+        let never = never
+            .as_ref()
+            .map(|message| (&message.kind, message.audience, message.raised_at));
+        assert_eq!(
+            never,
+            Some((&MessageKind::BackupReminder, Audience::AdminMode, at(30)))
+        );
+        // Downloaded on day 10: 29 days later, nothing; 30, the reminder, with a new key.
+        assert_eq!(remind(true, Some(at(10)), at(39)), None);
+        let later = remind(true, Some(at(10)), at(40));
+        assert_eq!(
+            later.as_ref().map(|message| message.raised_at),
+            Some(at(40))
+        );
+        assert_eq!(
+            later.as_ref().and_then(|message| message.action),
+            Some(MessageAction::ExportBackup)
+        );
+        assert_ne!(
+            later.map(|message| message.key),
+            remind(true, None, at(40)).map(|message| message.key)
+        );
+        // A household on a server has its own backups: never reminded.
+        assert_eq!(remind(false, None, at(400)), None);
+        // Test timers shorten it.
+        let short =
+            crate::timers::Timers::test(1).map(crate::timers::Timers::backup_reminder_millis);
+        assert_eq!(short, Some(60_000));
+    }
+
+    #[test]
     fn a_healthy_server_with_good_jobs_has_no_messages() {
         let state = ServerState {
             problem: None,
@@ -1133,6 +1214,7 @@ mod tests {
                 | MessageKind::OverdueReturn { .. }
                 | MessageKind::FailedUnlocks { .. }
                 | MessageKind::ClockAhead { .. }
+                | MessageKind::BackupReminder
                 | MessageKind::Due(_) => "",
             })
             .collect();
