@@ -4,6 +4,8 @@
 #
 #   scripts/desktop/standalone-server.sh            a debug build
 #   scripts/desktop/standalone-server.sh --release  a release build
+#   scripts/desktop/standalone-server.sh --test-timers  a debug build with test timers (#054):
+#       then VEHICLEMANAGER_TEST_MINUTES=N, set where the desktop starts, reaches it too
 #
 # It's the same program the Docker image runs (`app` with the `server` feature), copied to
 # target/standalone/vehiclemanager-server (.exe on Windows). Then start the desktop app with
@@ -16,14 +18,16 @@ set -eu
 
 cd "$(dirname "$0")/../.."
 profile=debug
-if [ "${1:-}" = "--release" ]; then
-    profile=release
-fi
+features=server
+case "${1:-}" in
+    --release) profile=release ;;
+    --test-timers) features=server,test-timers ;;
+esac
 
 if [ "$profile" = release ]; then
-    cargo build -p app --no-default-features --features server --release
+    cargo build -p app --no-default-features --features "$features" --release
 else
-    cargo build -p app --no-default-features --features server
+    cargo build -p app --no-default-features --features "$features"
 fi
 
 suffix=""
