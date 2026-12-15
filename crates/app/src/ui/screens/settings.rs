@@ -207,6 +207,9 @@ enum Section {
     Lock,
     /// Where you're signed in (phaseplan-3.md 2e).
     Devices,
+    /// Records left on this computer after moving to a server (phaseplan-6.md 7f), and
+    /// removing them: a desktop's.
+    ThisComputer,
     /// The household's labor rate and shops (#089), for Maintainers and Admins in that mode.
     LaborRates,
     /// The household's defaults, for the household Admin in Admin mode (#069).
@@ -232,7 +235,7 @@ impl Group {
 }
 
 impl Section {
-    const ALL: [Self; 9] = [
+    const ALL: [Self; 10] = [
         Self::Units,
         Self::Vehicles,
         Self::Photos,
@@ -240,6 +243,7 @@ impl Section {
         Self::Appearance,
         Self::Lock,
         Self::Devices,
+        Self::ThisComputer,
         Self::LaborRates,
         Self::Household,
     ];
@@ -253,6 +257,7 @@ impl Section {
             Self::Appearance => messages::SETTINGS_SECTION_APPEARANCE,
             Self::Lock => messages::SETTINGS_SECTION_LOCK,
             Self::Devices => messages::SETTINGS_TAB_DEVICES,
+            Self::ThisComputer => messages::SETTINGS_SECTION_THIS_COMPUTER,
             Self::LaborRates => messages::SETTINGS_SECTION_LABOR_RATES,
             Self::Household => messages::SETTINGS_SECTION_HOUSEHOLD,
         }
@@ -261,7 +266,7 @@ impl Section {
     const fn group(self) -> Group {
         match self {
             Self::Units | Self::Vehicles | Self::Photos | Self::SignIn => Group::You,
-            Self::Appearance | Self::Lock | Self::Devices => Group::ThisDevice,
+            Self::Appearance | Self::Lock | Self::Devices | Self::ThisComputer => Group::ThisDevice,
             Self::LaborRates | Self::Household => Group::Household,
         }
     }
@@ -276,6 +281,7 @@ impl Section {
             Self::Appearance => "appearance",
             Self::Lock => "lock",
             Self::Devices => "devices",
+            Self::ThisComputer => "this-computer",
             Self::LaborRates => "labor-rates",
             Self::Household => "household",
         }
@@ -291,18 +297,28 @@ impl Section {
 struct Offered {
     /// In Maintainer mode or above: keeping originals (#036, #069) and the labor rates (#089).
     maintainer: bool,
-    /// On a desktop with a PIN.
-    lock: bool,
+    /// This device's own sections.
+    device: DeviceOffered,
     /// The household Admin, in Admin mode (#069).
     household: bool,
+}
+
+/// The sections only some devices have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct DeviceOffered {
+    /// On a desktop with a PIN.
+    lock: bool,
+    /// A desktop with records of its own left after moving to a server (phaseplan-6.md 7f).
+    records: bool,
 }
 
 impl Offered {
     const fn includes(self, section: Section) -> bool {
         match section {
             Section::Photos | Section::LaborRates => self.maintainer,
-            Section::Lock => self.lock,
+            Section::Lock => self.device.lock,
             Section::Household => self.household,
+            Section::ThisComputer => self.device.records,
             Section::Units
             | Section::Vehicles
             | Section::SignIn
@@ -338,6 +354,31 @@ impl Offered {
     }
 }
 
+/// Whether this desktop has records of its own left after moving to a server.
+fn has_records_to_remove() -> bool {
+    #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+    {
+        crate::ui::move_server::has_records_to_remove()
+    }
+    #[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+    {
+        false
+    }
+}
+
+/// Settings → This computer's records (a desktop's).
+#[component]
+fn ThisComputerRecords() -> Element {
+    #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+    {
+        rsx! { crate::ui::move_server::RemoveRecords {} }
+    }
+    #[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+    {
+        rsx! {}
+    }
+}
+
 /// The device memory's key for the section last open.
 const SECTION_KEY: &str = "settingsSection";
 
@@ -354,7 +395,10 @@ pub(crate) fn Settings() -> Element {
     let auth = use_auth();
     let offered = Offered {
         maintainer: matches!(auth(), AuthState::SignedIn(session) if session.mode >= ActiveMode::Maintainer),
-        lock: crate::ui::lock::has_lock(),
+        device: DeviceOffered {
+            lock: crate::ui::lock::has_lock(),
+            records: has_records_to_remove(),
+        },
         household: matches!(auth(), AuthState::SignedIn(session) if session.mode == ActiveMode::Admin),
     };
     // Test timers (#054) show each sign-out choice's real length.
@@ -461,6 +505,7 @@ fn SectionBody(
         },
         Section::Lock => rsx! { crate::ui::lock::LockSettings {} },
         Section::Devices => rsx! { super::devices::DevicesTab {} },
+        Section::ThisComputer => rsx! { ThisComputerRecords {} },
         Section::LaborRates => rsx! { super::labor_rates::LaborRates {} },
         Section::Units
         | Section::Vehicles
@@ -1112,12 +1157,18 @@ mod tests {
 
     const EVERYTHING: Offered = Offered {
         maintainer: true,
-        lock: true,
+        device: DeviceOffered {
+            lock: true,
+            records: true,
+        },
         household: true,
     };
     const DRIVER_ON_THE_WEB: Offered = Offered {
         maintainer: false,
-        lock: false,
+        device: DeviceOffered {
+            lock: false,
+            records: false,
+        },
         household: false,
     };
 

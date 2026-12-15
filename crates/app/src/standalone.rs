@@ -378,6 +378,12 @@ pub fn start_if_chosen(data_folder: &Path) -> Option<ServerAddress> {
     ServerAddress::parse(&address(port)).ok()
 }
 
+/// Whether another app holds `server.lock` in `folder` (it runs this computer's server).
+#[must_use]
+pub fn lock_is_held(folder: &Path) -> bool {
+    matches!(take_lock(folder), Ok(None))
+}
+
 /// Takes `server.lock` in `folder`: `None` if another app holds it.
 fn take_lock(folder: &Path) -> std::io::Result<Option<std::fs::File>> {
     let file = std::fs::OpenOptions::new()
@@ -446,7 +452,12 @@ fn checked_program(program: Option<PathBuf>) -> Result<PathBuf, Status> {
 }
 
 /// Starts the server program, its output copied into this log, and sends it `code`.
-fn spawn(program: &Path, folder: &Path, port: u16, code: &Secret) -> Option<(Child, ChildStdin)> {
+pub(crate) fn spawn(
+    program: &Path,
+    folder: &Path,
+    port: u16,
+    code: &Secret,
+) -> Option<(Child, ChildStdin)> {
     let mut command = Command::new(program);
     command
         .envs(program_environment(folder, port))
@@ -470,7 +481,7 @@ fn spawn(program: &Path, folder: &Path, port: u16, code: &Secret) -> Option<(Chi
 }
 
 /// Waits for the server to listen on `port`, or to stop, for up to [`START_WAIT`].
-fn wait_until_listening(child: &mut Child, port: u16) -> Status {
+pub(crate) fn wait_until_listening(child: &mut Child, port: u16) -> Status {
     let started = Instant::now();
     let address = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
     while started.elapsed() < START_WAIT {

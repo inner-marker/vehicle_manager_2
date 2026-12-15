@@ -24,6 +24,9 @@ use crate::api;
 /// phaseplan-6.md 7e).
 pub(crate) static EXPORT_BACKUP_OPEN: GlobalSignal<bool> = Signal::global(|| false);
 
+/// Whether Move to a server… is open (phaseplan-6.md 7f).
+static MOVE_OPEN: GlobalSignal<bool> = Signal::global(|| false);
+
 /// Whether this app uses this computer's own server (standalone, #094).
 fn this_computer_only() -> bool {
     #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
@@ -375,6 +378,16 @@ pub(crate) fn AccountChip() -> Element {
                             span { class: "menu-check" }
                             span { {tr(messages::EXPORT_BACKUP_MENU)} }
                         }
+                        button {
+                            class: "menu-item",
+                            role: "menuitem",
+                            onclick: move |_| {
+                                menu_open.set(false);
+                                *MOVE_OPEN.write() = true;
+                            },
+                            span { class: "menu-check" }
+                            span { {tr(messages::MOVE_SERVER_MENU)} }
+                        }
                     }
                     button { class: "menu-item", role: "menuitem", onclick: sign_out_now,
                         span { class: "menu-check" }
@@ -433,6 +446,9 @@ pub(crate) fn AccountChip() -> Element {
             if EXPORT_BACKUP_OPEN() {
                 ExportBackupDialog {}
             }
+            if MOVE_OPEN() {
+                MoveToServer {}
+            }
             if unsent_check() {
                 crate::ui::outbox::SignOutCheck {
                     on_cancel: move |()| unsent_check.set(false),
@@ -485,6 +501,32 @@ fn ExportBackupDialog() -> Element {
         if admin_dialog() {
             AdminDialog { on_close: move |()| admin_dialog.set(false) }
         }
+    }
+}
+
+/// **Move to a server…** (phaseplan-6.md 7f): the dialog, with the Admin dialog it may ask
+/// for first. A desktop's only.
+#[component]
+fn MoveToServer() -> Element {
+    #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+    {
+        let state = use_auth();
+        let mut admin_dialog = use_signal(|| false);
+        let admin = matches!(&*state.read(), AuthState::SignedIn(session) if session.mode == ActiveMode::Admin);
+        rsx! {
+            super::move_server::MoveDialog {
+                admin,
+                on_admin: move |()| admin_dialog.set(true),
+                on_close: move |()| *MOVE_OPEN.write() = false,
+            }
+            if admin_dialog() {
+                AdminDialog { on_close: move |()| admin_dialog.set(false) }
+            }
+        }
+    }
+    #[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+    {
+        rsx! {}
     }
 }
 
