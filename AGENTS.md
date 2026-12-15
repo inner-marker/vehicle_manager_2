@@ -87,7 +87,8 @@ Shared helpers live in `*_utils.rs` modules, grouped by topic, in the **lowest c
 | `units_utils.rs` | Unit conversion and display rounding |
 | `hlc_utils.rs` | Hybrid logical clock helpers |
 | `time_utils.rs` | Date and calendar-interval helpers |
-| `csv_utils.rs` | Writing CSV a spreadsheet opens: quoting, the formula guard, CRLF, the byte-order mark |
+| `csv_utils.rs` | Writing CSV a spreadsheet opens (quoting, the formula guard, CRLF, the byte-order mark), and reading it back |
+| `sheet_utils.rs` | Reading spreadsheet cells as people type them: numbers with separators and signs, yes and no, dates in any order, times, Excel date numbers |
 | *(add rows as modules are created)* | |
 
 If a helper doesn't fit an existing module, propose a new `xxx_utils.rs` in your plan.

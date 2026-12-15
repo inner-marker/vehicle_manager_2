@@ -2702,6 +2702,21 @@ csv-year = Year
 csv-distance = Distance ({ $unit })
 csv-cost-per = Cost per { $unit }
 
+# Importing past fuel-ups (phaseplan-6.md 8b, #095).
+fuel-import-need-date = Choose the column with the date.
+fuel-import-need-fuel = Choose the column with how much fuel.
+fuel-import-twice = Each thing can come from one column only.
+fuel-import-no-date = No date
+fuel-import-bad-date = Not a date in the order chosen
+fuel-import-bad-time = Not a time of day
+fuel-import-bad-zone = Not a time zone (e.g. America/New_York)
+fuel-import-bad-currency = Not a currency code (e.g. USD)
+fuel-import-no-fuel = No amount of fuel
+fuel-import-bad-number = Not a number
+fuel-import-bad-yes-no = Not yes or no
+fuel-import-bad-percent = Not a percentage from 0 to 100
+fuel-import-bad-coordinates = Needs both a latitude and a longitude, in degrees
+
 # Backup and import: importing a vehicle (phaseplan-6.md 6d, #093).
 nav-backup = Backup and import
 import-heading = Import a vehicle

@@ -4512,6 +4512,32 @@ define_messages! {
     CSV_DISTANCE => "csv-distance",
     /// A spreadsheet heading. $unit (text): mi, km, or h.
     CSV_COST_PER => "csv-cost-per",
+    /// Importing fuel-ups: no column holds the date.
+    FUEL_IMPORT_NEED_DATE => "fuel-import-need-date",
+    /// Importing fuel-ups: no column holds the amount of fuel.
+    FUEL_IMPORT_NEED_FUEL => "fuel-import-need-fuel",
+    /// Importing fuel-ups: two columns were set to hold the same thing.
+    FUEL_IMPORT_TWICE => "fuel-import-twice",
+    /// Importing fuel-ups, a row's problem: its date is empty.
+    FUEL_IMPORT_NO_DATE => "fuel-import-no-date",
+    /// Importing fuel-ups, a row's problem: the date can't be read.
+    FUEL_IMPORT_BAD_DATE => "fuel-import-bad-date",
+    /// Importing fuel-ups, a row's problem: the time can't be read.
+    FUEL_IMPORT_BAD_TIME => "fuel-import-bad-time",
+    /// Importing fuel-ups, a row's problem: an unknown time zone.
+    FUEL_IMPORT_BAD_ZONE => "fuel-import-bad-zone",
+    /// Importing fuel-ups, a row's problem: an unknown currency.
+    FUEL_IMPORT_BAD_CURRENCY => "fuel-import-bad-currency",
+    /// Importing fuel-ups, a row's problem: the amount of fuel is empty or zero.
+    FUEL_IMPORT_NO_FUEL => "fuel-import-no-fuel",
+    /// Importing fuel-ups, a row's problem: a cell that should be a number isn't.
+    FUEL_IMPORT_BAD_NUMBER => "fuel-import-bad-number",
+    /// Importing fuel-ups, a row's problem: a cell that should be yes or no isn't.
+    FUEL_IMPORT_BAD_YES_NO => "fuel-import-bad-yes-no",
+    /// Importing fuel-ups, a row's problem: a share that isn't 0–100 %.
+    FUEL_IMPORT_BAD_PERCENT => "fuel-import-bad-percent",
+    /// Importing fuel-ups, a row's problem: the coordinates can't be read.
+    FUEL_IMPORT_BAD_COORDINATES => "fuel-import-bad-coordinates",
     /// Navigation: backing up and importing (the household's Admin).
     NAV_BACKUP => "nav-backup",
     /// Backup and import: importing a vehicle's file.
