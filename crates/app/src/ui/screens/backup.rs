@@ -102,7 +102,7 @@ fn choices(
 pub(crate) fn Backup() -> Element {
     rsx! {
         section { class: "backup-section",
-            super::backup_restore::DownloadBackup {}
+            super::backup_restore::DownloadBackup { in_dialog: false }
         }
         section { class: "backup-section",
             h2 { class: "section-heading", {tr(messages::IMPORT_HEADING)} }

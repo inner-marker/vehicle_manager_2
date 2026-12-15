@@ -27,6 +27,8 @@ pub(crate) mod idle;
 pub(crate) mod inbox;
 pub(crate) mod location;
 pub(crate) mod lock;
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+mod move_server;
 pub(crate) mod nav;
 pub(crate) mod offline;
 pub(crate) mod outbox;

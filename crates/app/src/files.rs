@@ -325,8 +325,6 @@ pub async fn download_backup(
     ticket: &domain::api::DownloadTicket,
     name: &str,
 ) -> Result<bool, String> {
-    use std::io::Write;
-
     let Some(handle) = rfd::AsyncFileDialog::new()
         .set_file_name(name)
         .save_file()
@@ -334,6 +332,23 @@ pub async fn download_backup(
     else {
         return Ok(false);
     };
+    download_backup_to(ticket, handle.path()).await?;
+    Ok(true)
+}
+
+/// Downloads the backup `ticket` is for to `path`, written as it arrives (moving to a server
+/// keeps it in the data folder while it's sent on; phaseplan-6.md 7f).
+///
+/// # Errors
+///
+/// What went wrong reaching the server or writing the file.
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+pub async fn download_backup_to(
+    ticket: &domain::api::DownloadTicket,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    use std::io::Write;
+
     let url = format!(
         "{}{}",
         base_url().await?,
@@ -347,12 +362,12 @@ pub async fn download_backup(
     if !response.status().is_success() {
         return Err(response.status().to_string());
     }
-    let mut file = std::fs::File::create(handle.path()).map_err(|error| error.to_string())?;
+    let mut file = std::fs::File::create(path).map_err(|error| error.to_string())?;
     while let Some(chunk) = response.chunk().await.map_err(|error| error.to_string())? {
         file.write_all(&chunk).map_err(|error| error.to_string())?;
     }
     file.sync_all().map_err(|error| error.to_string())?;
-    Ok(true)
+    Ok(())
 }
 
 /// One part of an attachment's file, for showing: on a desktop, from this computer if it has

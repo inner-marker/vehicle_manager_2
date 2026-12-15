@@ -143,6 +143,20 @@ impl Database {
         &self.pool
     }
 
+    /// When this database was made (on a server, when it was set up): the standalone backup
+    /// reminder counts from it until the first backup is downloaded (phaseplan-6.md 7e).
+    ///
+    /// # Errors
+    ///
+    /// [`StorageError::Sqlx`] if the query fails.
+    pub async fn created_at(&self) -> Result<UnixMillis, StorageError> {
+        let millis: i64 =
+            sqlx::query_scalar("SELECT created_at_ms FROM database_meta WHERE id = 1")
+                .fetch_one(self.pool())
+                .await?;
+        Ok(UnixMillis::from_millis(millis))
+    }
+
     /// Closes every connection (e.g. before shutdown or in tests).
     pub async fn close(&self) {
         self.pool.close().await;

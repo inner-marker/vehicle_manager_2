@@ -130,6 +130,14 @@ impl Timers {
             .unwrap_or(crate::event::FORGOTTEN_AFTER_MILLIS)
     }
 
+    /// How long a standalone household goes without a downloaded backup before the reminder
+    /// (phaseplan-6.md 7e, #094).
+    #[must_use]
+    pub fn backup_reminder_millis(self) -> i64 {
+        self.test_millis()
+            .unwrap_or(crate::inbox::BACKUP_REMINDER_MILLIS)
+    }
+
     /// How long Admin mode lasts without activity.
     #[must_use]
     pub fn admin_idle_millis(self) -> i64 {

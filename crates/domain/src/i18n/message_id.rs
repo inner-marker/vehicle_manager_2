@@ -117,6 +117,8 @@ define_messages! {
     LOG_AREA_DATABASE => "log-area-database",
     /// Log area name: authentication and permissions.
     LOG_AREA_AUTH => "log-area-auth",
+    /// Log area name: standalone mode's server program on a desktop.
+    LOG_AREA_STANDALONE => "log-area-standalone",
 
     /// Log level name: error.
     LOG_LEVEL_ERROR => "log-level-error",
@@ -424,6 +426,32 @@ define_messages! {
     SIGN_IN_USE_SERVER => "sign-in-use-server",
     /// Sign-in (desktop): another server was chosen; it takes a restart.
     SIGN_IN_REOPEN_TO_SWITCH => "sign-in-reopen-to-switch",
+    /// Sign-in (desktop): the card for this computer's own server (standalone mode).
+    SIGN_IN_THIS_COMPUTER => "sign-in-this-computer",
+    /// Sign-in (desktop): the line under it.
+    SIGN_IN_THIS_COMPUTER_DETAIL => "sign-in-this-computer-detail",
+    /// Sign-in (desktop): this computer was chosen; it takes a restart.
+    SIGN_IN_REOPEN_FOR_THIS_COMPUTER => "sign-in-reopen-for-this-computer",
+    /// Sign-in (desktop): choosing this computer couldn't be saved.
+    SIGN_IN_THIS_COMPUTER_SAVE_FAILED => "sign-in-this-computer-save-failed",
+    /// Standalone mode: the server program isn't beside the app.
+    STANDALONE_PROGRAM_MISSING => "standalone-program-missing",
+    /// Standalone mode: the server program didn't start.
+    STANDALONE_NOT_STARTED => "standalone-not-started",
+    /// Standalone setup: heading.
+    STANDALONE_SETUP_TITLE => "standalone-setup-title",
+    /// Standalone setup: who and where.
+    STANDALONE_SETUP_SUBTITLE => "standalone-setup-subtitle",
+    /// Standalone setup: the database isn't encrypted by the app (#31).
+    STANDALONE_SETUP_ENCRYPTION => "standalone-setup-encryption",
+    /// Standalone setup's backups note: heading.
+    STANDALONE_BACKUPS_TITLE => "standalone-backups-title",
+    /// Standalone setup's backups note: the snapshots.
+    STANDALONE_BACKUPS_SNAPSHOTS => "standalone-backups-snapshots",
+    /// Standalone setup's backups note: Export backup and its reminder.
+    STANDALONE_BACKUPS_EXPORT => "standalone-backups-export",
+    /// Standalone setup's backups note: its button.
+    STANDALONE_BACKUPS_OK => "standalone-backups-ok",
     /// A recent server: used today.
     SERVER_LAST_USED_TODAY => "server-last-used-today",
     /// A recent server: used yesterday.
@@ -3570,6 +3598,12 @@ define_messages! {
     INBOX_OPEN_MAINTENANCE => "inbox-open-maintenance",
     /// Messages: open the vehicle's Documents tab.
     INBOX_OPEN_DOCUMENTS => "inbox-open-documents",
+    /// Messages: no backup exported from this computer for 30 days (title).
+    INBOX_BACKUP_REMINDER => "inbox-backup-reminder",
+    /// Messages: no backup exported from this computer for 30 days (text).
+    INBOX_BACKUP_REMINDER_BODY => "inbox-backup-reminder-body",
+    /// Messages: open Export backup….
+    INBOX_EXPORT_BACKUP => "inbox-export-backup",
     /// Messages: a snooze that can't be used.
     MESSAGES_BAD_SNOOZE => "messages-bad-snooze",
     /// Messages: a due message's row and title, "Outback: Engine oil & filter".
@@ -3858,6 +3892,80 @@ define_messages! {
     CONFIRM_TYPE => "confirm-type",
     /// The account menu and Settings → Lock and PIN: lock this desktop at once.
     LOCK_NOW => "lock-now",
+    /// The account menu on this computer only: export a backup.
+    EXPORT_BACKUP_MENU => "export-backup-menu",
+    /// Export backup: the dialog's title.
+    EXPORT_BACKUP_TITLE => "export-backup-title",
+    /// Export backup: what it does.
+    EXPORT_BACKUP_INTRO => "export-backup-intro",
+    /// Export backup: Admin mode needed first.
+    EXPORT_BACKUP_NEEDS_ADMIN => "export-backup-needs-admin",
+    /// Export backup: switch to Admin mode.
+    EXPORT_BACKUP_ADMIN => "export-backup-admin",
+    /// The account menu on this computer only: move the records to a server.
+    MOVE_SERVER_MENU => "move-server-menu",
+    /// Move to a server: the dialog's title.
+    MOVE_SERVER_TITLE => "move-server-title",
+    /// Move to a server: what it does.
+    MOVE_SERVER_INTRO => "move-server-intro",
+    /// Move to a server: Admin mode needed first.
+    MOVE_SERVER_NEEDS_ADMIN => "move-server-needs-admin",
+    /// Move to a server: the new server's address.
+    MOVE_SERVER_ADDRESS => "move-server-address",
+    /// Move to a server: the new server's setup code.
+    MOVE_SERVER_CODE => "move-server-code",
+    /// Move to a server: this computer's records stay.
+    MOVE_SERVER_STAYS => "move-server-stays",
+    /// Move to a server: start the move.
+    MOVE_SERVER_START => "move-server-start",
+    /// Move to a server: the address can't be used.
+    MOVE_SERVER_BAD_ADDRESS => "move-server-bad-address",
+    /// Move to a server: checking the server.
+    MOVE_SERVER_CHECKING => "move-server-checking",
+    /// Move to a server: making the backup here.
+    MOVE_SERVER_MAKING => "move-server-making",
+    /// Move to a server: copying the backup.
+    MOVE_SERVER_COPYING => "move-server-copying",
+    /// Move to a server: sending the backup.
+    MOVE_SERVER_SENDING => "move-server-sending",
+    /// Move to a server: restoring it there.
+    MOVE_SERVER_RESTORING => "move-server-restoring",
+    /// Move to a server: keep the app open while it moves.
+    MOVE_SERVER_KEEP_OPEN => "move-server-keep-open",
+    /// Move to a server: done.
+    MOVE_SERVER_DONE => "move-server-done",
+    /// Move to a server: reopen to use the server.
+    MOVE_SERVER_REOPEN => "move-server-reopen",
+    /// Move to a server: moved, but the server wasn't saved as the one to use.
+    MOVE_SERVER_SAVE_FAILED => "move-server-save-failed",
+    /// Move to a server: the backup here couldn't be made or copied.
+    MOVE_SERVER_BACKUP_FAILED => "move-server-backup-failed",
+    /// Move to a server: the server didn't answer.
+    MOVE_SERVER_UNREACHABLE => "move-server-unreachable",
+    /// Move to a server: the server runs another version.
+    MOVE_SERVER_OTHER_VERSION => "move-server-other-version",
+    /// Move to a server: someone is set up there already.
+    MOVE_SERVER_HAS_PEOPLE => "move-server-has-people",
+    /// Move to a server: the setup code is wrong.
+    MOVE_SERVER_WRONG_CODE => "move-server-wrong-code",
+    /// Move to a server: too many wrong codes.
+    MOVE_SERVER_TOO_MANY => "move-server-too-many",
+    /// Move to a server: the server couldn't restore it.
+    MOVE_SERVER_REFUSED => "move-server-refused",
+    /// Settings: records left on this computer after a move.
+    SETTINGS_SECTION_THIS_COMPUTER => "settings-section-this-computer",
+    /// Settings → This computer's records: what they are.
+    REMOVE_RECORDS_INTRO => "remove-records-intro",
+    /// Settings → This computer's records: start removing.
+    REMOVE_RECORDS_START => "remove-records-start",
+    /// Settings → This computer's records: remove them.
+    REMOVE_RECORDS_CONFIRM => "remove-records-confirm",
+    /// Settings → This computer's records: removed.
+    REMOVE_RECORDS_DONE => "remove-records-done",
+    /// Settings → This computer's records: still in use.
+    REMOVE_RECORDS_IN_USE => "remove-records-in-use",
+    /// Settings → This computer's records: couldn't remove them.
+    REMOVE_RECORDS_FAILED => "remove-records-failed",
     /// Settings → Lock and PIN, beside Lock now.
     LOCK_NOW_NOTE => "lock-now-note",
     /// The timeline's paging bar: which records this page shows. $first, $last, $total (text).
@@ -4506,6 +4614,8 @@ define_messages! {
     BACKUP_LAST => "backup-last",
     /// Backup and import: no backup yet.
     BACKUP_NEVER => "backup-never",
+    /// Backup and import: when a backup was last downloaded.
+    BACKUP_LAST_DOWNLOADED => "backup-last-downloaded",
     /// Backup and import: a backup is ready to download.
     BACKUP_READY => "backup-ready",
     /// Backup and import: download the backup.

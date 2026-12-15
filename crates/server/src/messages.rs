@@ -102,13 +102,35 @@ async fn current_messages(
     let (due, latest) = crate::due::due_messages(&assets, zone)
         .await
         .map_err(|error| unavailable(&error))?;
+    let backup_reminder = backup_reminder(context)
+        .await
+        .map_err(|error| unavailable(&error))?;
     let mut messages = server_messages(&state);
+    messages.extend(backup_reminder);
     messages.extend(forgotten);
     messages.extend(overdue);
     messages.extend(failed_unlocks);
     messages.extend(clock_ahead);
     messages.extend(due);
     Ok((messages, latest))
+}
+
+/// The backup reminder, on a server in standalone mode that has gone too long without a
+/// backup downloaded (phaseplan-6.md 7e).
+async fn backup_reminder(
+    context: &MessagesContext<'_>,
+) -> Result<Option<Message>, storage::StorageError> {
+    let Some(store) = crate::startup::file_store().filter(|_| crate::standalone::is_on()) else {
+        return Ok(None);
+    };
+    let created = context.database.created_at().await?;
+    Ok(domain::inbox::backup_reminder_message(
+        true,
+        crate::archive::backup::last_downloaded(store),
+        created,
+        context.clock.now(),
+        context.timers.backup_reminder_millis(),
+    ))
 }
 
 /// The signed-in person's inbox, in their `zone`: what they can see in their mode, with their

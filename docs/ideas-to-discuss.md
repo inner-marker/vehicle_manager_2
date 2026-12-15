@@ -177,7 +177,7 @@ Proposed to keep early phases from blocking later growth. Each is cheap now and 
   - **Copying a schedule** (#031) onto a vehicle that's already past the first interval.
 
 ### 22. Help pages in the app 🟡
-*Raised by the human, 2026-11-18, planning Phase 5 milestone 7 · Suggested phase: Phase 6 or later · **Placed:** Phase 6 milestone 8 (#089)*
+*Raised by the human, 2026-11-18, planning Phase 5 milestone 7 · Suggested phase: Phase 6 or later · **Placed:** Phase 6 milestone 9 (#089; milestone 8 until #73 was placed before it, 2026-12-14)*
 
 - **Idea:** help pages inside the app, starting with formulas, in place of milestone 7's `docs/help/formulas.md` on GitHub.
 - **To discuss:**

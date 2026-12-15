@@ -20,6 +20,8 @@ pub mod files;
 #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
 pub mod local_copy;
 pub mod logging;
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+pub mod moving;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod network_route;
 pub mod pairing;
@@ -30,6 +32,8 @@ pub mod save_file;
 pub mod sealed;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod settings;
+#[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+pub mod standalone;
 pub mod ui;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window_placement;

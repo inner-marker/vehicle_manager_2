@@ -183,6 +183,16 @@ pub async fn start(
     let _ = TIMERS.set(timers);
     DATABASE
         .get_or_init(|| async {
+            // Standalone mode (phaseplan-6.md 7b): a snapshot before another build's
+            // migrations run. A failure is logged and the server starts anyway: the migrations
+            // keep their own backup (`storage::database`), and a server that won't start
+            // would leave the person with nothing.
+            if let Some(this_build) = crate::standalone::this_build()
+                && let Err(error) =
+                    crate::standalone::snapshot_before_update(paths, this_build, clock.now()).await
+            {
+                tracing::error!(target: log_area::DATABASE, %error, "no snapshot before this update");
+            }
             let database = open_and_check(&paths.data_dir, clock.as_ref()).await?;
             // Photos and PDFs (#065): without the folder, attachments can't be added or shown.
             match storage::files::FileStore::open(&paths.data_dir) {

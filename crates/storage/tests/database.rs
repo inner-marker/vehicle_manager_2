@@ -45,7 +45,10 @@ async fn reopening_keeps_the_original_ids_and_makes_no_backup() {
     let (database, _) = Database::open(temp.path(), NOW, new_ids(1)).await.unwrap();
     database.close().await;
 
-    let (database, report) = Database::open(temp.path(), NOW, new_ids(10)).await.unwrap();
+    let later = UnixMillis::from_millis(NOW.as_millis() + 60_000);
+    let (database, report) = Database::open(temp.path(), later, new_ids(10))
+        .await
+        .unwrap();
 
     assert!(!report.created);
     assert_eq!(report.schema_before, latest());
@@ -56,6 +59,8 @@ async fn reopening_keeps_the_original_ids_and_makes_no_backup() {
         "a reopened database keeps its ID"
     );
     assert_eq!(report.server_device_id, new_ids(1).server_device_id);
+    // When it was made stays the first opening's.
+    assert_eq!(database.created_at().await.unwrap(), NOW);
     database.close().await;
 }
 
@@ -257,7 +262,9 @@ async fn a_corrupted_file_fails_the_integrity_check() {
 #[cfg(test)]
 mod snapshots {
     use storage::jobs::{JobResult, JobRun};
-    use storage::snapshot::{rotate_snapshots, snapshot_file_name, verify_snapshot};
+    use storage::snapshot::{
+        rotate_snapshots, snapshot_file_name, snapshot_unopened, verify_snapshot,
+    };
 
     use super::*;
 
@@ -287,6 +294,33 @@ mod snapshots {
         std::fs::create_dir(&dir).unwrap();
         std::fs::copy(snapshot, dir.join(database_file_name())).unwrap();
         dir
+    }
+
+    #[tokio::test]
+    async fn a_database_not_yet_opened_is_snapshotted_as_it_is() {
+        let temp = tempfile::tempdir().unwrap();
+        let data_dir = temp.path().join("data");
+        let snapshots = temp.path().join("snapshots");
+        std::fs::create_dir(&snapshots).unwrap();
+        // Nothing to keep before the first start.
+        assert_eq!(
+            snapshot_unopened(&data_dir, &snapshots, NOW).await.unwrap(),
+            None
+        );
+        let (database, report) = Database::open(&data_dir, NOW, new_ids(1)).await.unwrap();
+        database.close().await;
+
+        let path = snapshot_unopened(&data_dir, &snapshots, NOW)
+            .await
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(verify_snapshot(&path).await.unwrap(), Vec::<String>::new());
+        let (copy, copy_report) = Database::open(&snapshots_as_data_dir(&path), NOW, new_ids(50))
+            .await
+            .unwrap();
+        assert_eq!(copy_report.database_id, report.database_id);
+        copy.close().await;
     }
 
     #[tokio::test]

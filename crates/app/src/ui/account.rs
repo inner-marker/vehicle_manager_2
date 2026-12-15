@@ -20,6 +20,25 @@ use super::screens::{ChangePasswordForm, problem_from_error};
 use super::{tr, tr_with};
 use crate::api;
 
+/// Whether Export backup… is open (the account menu and the backup reminder's button open it;
+/// phaseplan-6.md 7e).
+pub(crate) static EXPORT_BACKUP_OPEN: GlobalSignal<bool> = Signal::global(|| false);
+
+/// Whether Move to a server… is open (phaseplan-6.md 7f).
+static MOVE_OPEN: GlobalSignal<bool> = Signal::global(|| false);
+
+/// Whether this app uses this computer's own server (standalone, #094).
+fn this_computer_only() -> bool {
+    #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+    {
+        crate::standalone::in_use()
+    }
+    #[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+    {
+        false
+    }
+}
+
 /// The label of a mode.
 const fn mode_label(mode: ActiveMode) -> MessageId {
     match mode {
@@ -348,6 +367,28 @@ pub(crate) fn AccountChip() -> Element {
                             span { {tr(messages::LOCK_NOW)} }
                         }
                     }
+                    if this_computer_only() && session.available_modes.contains(&ActiveMode::Admin) {
+                        button {
+                            class: "menu-item",
+                            role: "menuitem",
+                            onclick: move |_| {
+                                menu_open.set(false);
+                                *EXPORT_BACKUP_OPEN.write() = true;
+                            },
+                            span { class: "menu-check" }
+                            span { {tr(messages::EXPORT_BACKUP_MENU)} }
+                        }
+                        button {
+                            class: "menu-item",
+                            role: "menuitem",
+                            onclick: move |_| {
+                                menu_open.set(false);
+                                *MOVE_OPEN.write() = true;
+                            },
+                            span { class: "menu-check" }
+                            span { {tr(messages::MOVE_SERVER_MENU)} }
+                        }
+                    }
                     button { class: "menu-item", role: "menuitem", onclick: sign_out_now,
                         span { class: "menu-check" }
                         span { {tr(messages::ACCOUNT_SIGN_OUT)} }
@@ -402,6 +443,12 @@ pub(crate) fn AccountChip() -> Element {
                     }
                 }
             }
+            if EXPORT_BACKUP_OPEN() {
+                ExportBackupDialog {}
+            }
+            if MOVE_OPEN() {
+                MoveToServer {}
+            }
             if unsent_check() {
                 crate::ui::outbox::SignOutCheck {
                     on_cancel: move |()| unsent_check.set(false),
@@ -412,6 +459,74 @@ pub(crate) fn AccountChip() -> Element {
                 }
             }
         }
+    }
+}
+
+/// **Export backup…** on this computer only (phaseplan-6.md 7e, sketch 3A): 6e's household
+/// backup, made and saved with the Save dialog. Admin mode first, as on Manage → Backup and
+/// import.
+#[expect(
+    unused_qualifications,
+    reason = "false positive in rsx! event-handler expansion"
+)]
+#[component]
+fn ExportBackupDialog() -> Element {
+    let state = use_auth();
+    let mut admin_dialog = use_signal(|| false);
+    let admin =
+        matches!(&*state.read(), AuthState::SignedIn(session) if session.mode == ActiveMode::Admin);
+    rsx! {
+        div { class: "dialog-scrim",
+            // Made by the server: off while it can't be reached.
+            div { class: "dialog needs-server-zone", role: "dialog", "aria-modal": "true",
+                h2 { class: "dialog-title", {tr(messages::EXPORT_BACKUP_TITLE)} }
+                p { class: "dialog-text", {tr(messages::EXPORT_BACKUP_INTRO)} }
+                if admin {
+                    crate::ui::screens::DownloadBackup { in_dialog: true }
+                } else {
+                    p { class: "muted-note", {tr(messages::EXPORT_BACKUP_NEEDS_ADMIN)} }
+                    div { class: "form-buttons",
+                        button { class: "primary-button admin-button", r#type: "button", onclick: move |_| admin_dialog.set(true),
+                            {tr(messages::EXPORT_BACKUP_ADMIN)}
+                        }
+                    }
+                }
+                div { class: "form-buttons",
+                    button { class: "secondary-button", r#type: "button", onclick: move |_| *EXPORT_BACKUP_OPEN.write() = false,
+                        {tr(messages::ACTION_CLOSE)}
+                    }
+                }
+            }
+        }
+        if admin_dialog() {
+            AdminDialog { on_close: move |()| admin_dialog.set(false) }
+        }
+    }
+}
+
+/// **Move to a server…** (phaseplan-6.md 7f): the dialog, with the Admin dialog it may ask
+/// for first. A desktop's only.
+#[component]
+fn MoveToServer() -> Element {
+    #[cfg(all(feature = "desktop", not(target_arch = "wasm32")))]
+    {
+        let state = use_auth();
+        let mut admin_dialog = use_signal(|| false);
+        let admin = matches!(&*state.read(), AuthState::SignedIn(session) if session.mode == ActiveMode::Admin);
+        rsx! {
+            super::move_server::MoveDialog {
+                admin,
+                on_admin: move |()| admin_dialog.set(true),
+                on_close: move |()| *MOVE_OPEN.write() = false,
+            }
+            if admin_dialog() {
+                AdminDialog { on_close: move |()| admin_dialog.set(false) }
+            }
+        }
+    }
+    #[cfg(not(all(feature = "desktop", not(target_arch = "wasm32"))))]
+    {
+        rsx! {}
     }
 }
 

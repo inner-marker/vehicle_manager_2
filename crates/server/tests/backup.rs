@@ -325,6 +325,20 @@ mod backup {
         assert!(made[1..].iter().all(|path| path.exists()));
     }
 
+    #[test]
+    fn the_last_download_is_noted_and_survives_a_restart() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = FileStore::open(temp.path()).unwrap();
+        assert_eq!(backup::last_downloaded(&store), None, "never downloaded");
+        backup::note_downloaded(&store.backups_dir().unwrap(), NOW);
+        // Read from the folder, as after a restart; not counted as a backup to keep.
+        let again = FileStore::open(temp.path()).unwrap();
+        assert_eq!(backup::last_downloaded(&again), Some(NOW));
+        let later = domain::time::UnixMillis::from_millis(NOW.as_millis() + 5_000);
+        backup::note_downloaded(&again.backups_dir().unwrap(), later);
+        assert_eq!(backup::last_downloaded(&again), Some(later));
+    }
+
     #[tokio::test]
     async fn a_backup_restores_onto_a_fresh_server() {
         let (_from_temp, from, from_store, _, sam, truck) = household().await;
