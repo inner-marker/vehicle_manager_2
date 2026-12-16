@@ -932,6 +932,55 @@ pub(crate) async fn import_vehicle(
     api::import_vehicle(upload, choices).await
 }
 
+/// Sends a spreadsheet of past fuel-ups for vehicle `asset` (`files::upload_fuel_ups`).
+///
+/// # Errors
+///
+/// What went wrong reaching the server.
+pub(crate) async fn upload_fuel_ups(
+    asset: AssetId,
+    bytes: Vec<u8>,
+) -> Result<domain::api::FuelImportOutcome, String> {
+    crate::files::upload_fuel_ups(asset, bytes).await
+}
+
+/// Reads another sheet of an uploaded workbook (`api::read_fuel_import`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn read_fuel_import(
+    upload: domain::api::UploadToken,
+    asset: AssetId,
+    sheet: usize,
+) -> ServerFnResult<domain::api::FuelImportOutcome> {
+    api::read_fuel_import(upload, asset, sheet).await
+}
+
+/// What importing an uploaded file of fuel-ups would do (`api::check_fuel_import`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn check_fuel_import(
+    upload: domain::api::UploadToken,
+    settings: domain::api::FuelImportSettings,
+) -> ServerFnResult<domain::api::FuelImportOutcome> {
+    api::check_fuel_import(upload, settings).await
+}
+
+/// Imports an uploaded file's ready fuel-ups (`api::import_fuel_ups`).
+///
+/// # Errors
+///
+/// As the server function.
+pub(crate) async fn import_fuel_ups(
+    upload: domain::api::UploadToken,
+    settings: domain::api::FuelImportSettings,
+) -> ServerFnResult<domain::api::FuelImportOutcome> {
+    api::import_fuel_ups(upload, settings).await
+}
+
 /// Sends a backup to restore, streamed from the file (`files::upload_backup`); `None` if no
 /// file was chosen.
 ///

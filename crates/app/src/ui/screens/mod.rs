@@ -14,6 +14,7 @@ mod due_list;
 mod due_view;
 mod event_page;
 mod formula_view;
+mod fuel_import;
 mod fuel_view;
 mod groups;
 mod household_roles;
