@@ -408,6 +408,59 @@ Its records live in `~/Library/Application Support/vehiclemanager/standalone/` (
 
 **Not by hand:** Windows (the server program isn't packaged for it until milestone 10); a computer off for days (the daily snapshot runs at the first start after); another program taking the saved port (the tests move it); moving a household of many gigabytes (streamed both ways, as 6e's backups).
 
+## Milestone 8: Importing past fuel-ups
+
+**Before this section:** about 30 minutes, the Mac (desktop app and Numbers), and the phone for 8.2. The test server's `:dev` image must hold place data **2026-12-15** (milestone 8's image does). It uses a **new vehicle, `Import truck`** (a truck, miles), not `Test truck`, so its readings are only the file's and the results below are certain. Make the spreadsheet first, in **Numbers**: one table on a sheet named `Log`, with these headings and rows (leave the empty cells empty):
+
+| Date | Odo | Gal | Total $ | Town | Notes |
+|---|---|---|---|---|---|
+| 3/14/2025 | 48,210 | 11.2 | $41.20 | Asheville, NC | first |
+| 3/29/2025 | 48530 | 12.0 | 45.10 | Charlotte, NC | |
+| 4/12/2025 | 48890 | 11.5 | 43.70 | Springfield, MA | |
+| 4/20/2025 | 48100 | 10.8 | 40.00 | Asheville, NC | |
+| 5/2/2025 | 49250 | about 12 | 44.00 | Asheville, NC | |
+| 5/16/2025 | 49610 | 12.3 | 46.10 | Nowhereville, NC | |
+| | 49980 | 11.9 | 44.90 | Asheville, NC | |
+| 6/14/2025 | 50340 | 12.6 | 47.00 | | |
+
+The bad rows: **5** (odometer lower than row 4's), **6** (gallons not a number), **7** (no such town), **8** (no date), **9** (no town). Export it twice (File → Export To): **CSV** (`Log.csv`) and **Excel** (`Log.xlsx`). Then make a second copy with a sheet added, `Other`, holding a table headed `Date, Gallons` with one row (`1/5/2025, 9`), and export it as `Two sheets.xlsx`.
+
+**Intended behavior:**
+- **⬆ Import fuel-ups…** on the vehicle's Fuel tab, above the economy, for a Maintainer on the vehicle in Maintainer mode or above; off while offline (the server reads the file).
+- **① The file:** CSV or `.xlsx`, up to 20 MB and 20,000 rows; a sheet chooser for a workbook with several sheets.
+- **② The columns:** each column's heading, first values, **Import as** (suggested from the heading, changeable), and a unit for distances and fuel. For every row: the date order (found from the dates, or asked), the currency, full tank, the time for rows with only a date (noon), and the place for rows with none or none found (none, a saved place, or a town typed).
+- **③ The check:** how many are ready and the dates they span, the places matched, and each row that won't go in, with why; runs of rows already here share one line. **Fix…** corrects a row by hand; **Check again**. **Import N fuel-ups**.
+- **④ Done:** how many were imported, **⬇ The rows not imported (.csv)** (the file's columns plus "Why not imported"), **Open Fuel**. Imported fuel-ups are finalized, logged by you, marked "imported", and in the economy and reports.
+
+| Done | # | Step | Expected result |
+|---|---|---|---|
+| [ ] | 8.1 | **Desktop app**, `admin` in **Maintainer mode**: **+ Add vehicle** `Import truck` (a truck, miles); its **Fuel** tab | **⬆ Import fuel-ups…** above the economy. In **Driver mode** it's not there. Back to Maintainer mode. |
+| [ ] | 8.2 | **Phone**, Sam (Driver) on `Import truck` (give Sam the Driver role on it first): the Fuel tab | No **⬆ Import fuel-ups…**. |
+| [ ] | 8.3 | **Desktop**, Tailscale **off**: the Fuel tab | The button is there but off (it needs the server). Tailscale **on**. |
+| [ ] | 8.4 | **⬆ Import fuel-ups…** | "Import fuel-ups", that it takes a CSV or an Excel workbook (and to export from Numbers first), **Choose a file…**, "CSV or .xlsx, up to 20 MB and 20,000 rows". |
+| [ ] | 8.5 | **Choose a file…** → `Log.csv` | "Step 2 of 3", "8 rows". Each column with its first values; **Import as**: Date → Date; Odo → Odometer, unit mi; Gal → Fuel amount, unit gal; Total $ → Cost (total); Town → **City**; Notes → Notes. Dates are written month/day/year "(found from the dates)". Currency USD, full tank on, time 12:00, place "None: leave those rows out". |
+| [ ] | 8.6 | Set Date's **Import as** to "(not imported)" | **Next** is off: "Some columns still need choosing." Set it back to Date. Set Notes to **Date** too: "Each thing can come from one column only." Set Notes back to Notes. |
+| [ ] | 8.7 | **Next** (Town still City) | "Step 3 of 3". Places: **0 of 4 found** ("Asheville, NC" isn't a city's name): every row with a town and a date is "No town by this name was found…". **Back**. |
+| [ ] | 8.8 | Town → **City, state** → **Next** | **3 fuel-ups ready to import**, from 3/14/2025 to 4/12/2025. Places: **3 of 4 found** (open the list): Asheville, NC → Asheville, North Carolina (4 rows), Charlotte, NC → Charlotte, Springfield, MA → Springfield, Massachusetts (not Illinois), Nowhereville, NC → not found. **5 rows won't be imported:** Row 5: Odo: "That reading doesn't fit…"; Row 6: Gal: Not a number; Row 7: No town by this name was found…; Row 8: Date: No date; Row 9: No place: choose one for the rows without. Each with **Fix…**. |
+| [ ] | 8.9 | Row 6 → **Fix…** | "Row 6, as it will be read": each cell under the file's headings. Change Gal `about 12` to `12.1` → **Check again** <br>**4 fuel-ups ready**, to 5/2/2025; "1 row corrected by hand"; row 6 gone from the list. |
+| [ ] | 8.10 | **Back**; Place, for rows with none or none found → **A town I type**: City or town `Asheville`, State or province `NC`, Country code `US` → **Next** | **6 ready**, to 6/14/2025: rows 7 (town not found) and 9 (no town) take Asheville; the fix from 8.9 is kept. **2 rows won't be imported:** rows 5 and 8. |
+| [ ] | 8.11 | **Import 6 fuel-ups** | "Importing…", then "Imported 6 fuel-ups.", "They're on the Fuel tab and in the reports, finalized, marked as imported.", **⬇ The rows not imported (.csv)** with its note, **Open Fuel**. |
+| [ ] | 8.12 | **⬇ The 2 rows not imported (.csv)** → save to Documents | "Saved." The file `Import truck fuel-ups not imported.csv`. Open it in Numbers: rows 5 and 8 under the file's six headings, plus **Why not imported** ("That reading doesn't fit…", "No date"). |
+| [ ] | 8.13 | **Open Fuel** | The panel closes; the timeline has the 6 imported fuel-ups, newest first, each finalized with "imported", logged by `admin`, at noon, in Asheville, Charlotte, or Springfield. Row 2's note "first" is on its fuel-up; its cost $41.20. The economy has mpg between full fill-ups; spot-check one: 3/29, 48530 − 48210 = 320 mi on 12.0 gal ≈ 26.7 mpg. |
+| [ ] | 8.14 | Open one imported fuel-up | Its place, odometer 48,210 (or the row's), 11.2 gal, $41.20; the source says imported. It can be edited like any other. |
+| [ ] | 8.15 | In Numbers, fix the downloaded file: the 48100 row's Odo → `48950`, the empty date → `5/30/2025`; export it as CSV and import it (Town → City, state; Why not imported → "(not imported)" if it isn't already) | **2 fuel-ups ready**, then imported. The timeline has all 8 in date order. |
+| [ ] | 8.16 | Import **`Log.csv` again**, as in 8.8 (no fix, no place for rows without) | **0 ready.** One line "Rows 2–4: Already here: a fuel-up on this day with this odometer reading", then rows 5 to 9 as in 8.8. **Cancel**: nothing was written. |
+| [ ] | 8.17 | **⬆ Import fuel-ups…** → `Two sheets.xlsx` | A **Sheet** chooser: Log and Other. Log's columns as in 8.5; the dates arrive as dates (`2025-03-14`), which every order reads, so the date order says "Every date could be read more than one way" though any choice gives the same dates (note it). Choose **Other**: its two columns, Date and Gallons → Fuel amount. Back to **Log**; **Cancel**. |
+| [ ] | 8.18 | Import **`Log.xlsx`** onto a second new vehicle `Import van` (miles) with Town → City, state and Place for rows without → a **saved place** (from the list) | Without a fix this time: **5 ready**, rows 7 and 9 at the saved place; rows 5, 6, 8 won't be imported. **Import 5 fuel-ups**; they're on `Import van`'s Fuel tab, none on `Import truck`'s. |
+| [ ] | 8.19 | **Reports** for `Import truck`, March to June 2025 | The fuel-ups imported, their total gallons and cost, and the economy, as for any fuel-ups. |
+| [ ] | 8.20 | The **phone**, Sam: `Import truck`'s Fuel tab | The imported fuel-ups (synced like any others). |
+| [ ] | 8.21 | Container logs: `sudo docker logs --since 30m vehiclemanager-test 2>&1 \| grep -i "fuel"` | Counts, row numbers and IDs only: no town, note, or amount from the file. |
+| [ ] | 8.22 | Clean up: archive or delete `Import truck` and `Import van`; delete the spreadsheets and the downloaded CSVs | Gone. |
+
+**Milestone 8 also checks, in the automated tests:** reading CSV (quotes, line ends, the byte-order mark, comma, semicolon, or tab, Latin-1) and workbooks (dates, two sheets); the limits (20 MB, 20,000 rows, 200 MB unpacked) and an unreadable file, each refused with nothing written; the headings suggested (the app's own Fuel-ups CSV round-trips onto another vehicle); every kind of cell and each date order, and the ambiguous case; each row problem kept out with the rest imported; a row fixed by hand; the same file twice; readings out of order with records already there; who may import (a Driver, a Maintainer outside Maintainer mode); the rows-not-imported CSV; places by name against the test map and the real place data (Asheville, Springfield in MA and IL, Winston Salem, Montreal, Zurich, Paris).
+
+**Not by hand:** a file near the limits, or a damaged or hostile workbook (the tests make them); a date order that must be asked (every day 12 or under: the tests cover it); Excel itself (no Excel on the Mac; Numbers' `.xlsx` is what's used here).
+
 ## Human notes
 
 - on the locked screen, even if the focus is not on the pin field, typing numbers should fill in the PIN. Currently, after locking from the menu, I have to click the 6 empty circles before typing.
