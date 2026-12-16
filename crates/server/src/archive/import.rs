@@ -123,7 +123,7 @@ pub(super) async fn save_upload(
 }
 
 /// Why an upload wasn't kept.
-enum Received {
+pub(crate) enum Received {
     /// Over the limit.
     TooLarge,
     /// It couldn't be read or written.
@@ -131,7 +131,7 @@ enum Received {
 }
 
 /// Writes `body` to `path` as it arrives, up to `limit` bytes.
-async fn write_body(path: &Path, mut body: Body, limit: u64) -> Result<(), Received> {
+pub(crate) async fn write_body(path: &Path, mut body: Body, limit: u64) -> Result<(), Received> {
     let failed = |error: &dyn std::fmt::Display| Received::Failed(error.to_string());
     let mut file = File::create(path).map_err(|error| failed(&error))?;
     let mut written = 0_u64;
@@ -149,7 +149,7 @@ async fn write_body(path: &Path, mut body: Body, limit: u64) -> Result<(), Recei
 }
 
 /// Removes uploads (and unfinished ones) over a day old.
-fn forget_old(folder: &Path, now: UnixMillis) {
+pub(crate) fn forget_old(folder: &Path, now: UnixMillis) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };

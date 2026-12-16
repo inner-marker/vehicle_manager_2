@@ -22,6 +22,7 @@ pub mod email_links;
 pub mod events;
 pub mod formulas;
 pub mod fuel;
+pub mod fuel_import;
 pub mod groups;
 pub mod health;
 pub mod ids;

@@ -37,14 +37,18 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::csv_utils::unguarded;
+use crate::asset::AssetId;
+use crate::csv_utils::{Cell, Csv, unguarded};
 use crate::custom_field::{CustomField, CustomFieldId, FieldKind};
-use crate::event::{FieldValue, FuelDetails, Reading};
+use crate::dates::{DateError, EventDates, local_to_utc, utc_to_local};
+use crate::event::{
+    Event, EventInput, EventLocation, EventSource, FieldValue, FuelDetails, Reading,
+};
 use crate::event_form::{NO, YES, parse_field};
 use crate::fuel::fuel_meter;
 use crate::i18n::{MessageId, messages};
 use crate::location::{Coordinates, TimeZone};
-use crate::meter::{Meter, MeterDimension, MeterId, MeterUnit};
+use crate::meter::{EventKind, Meter, MeterDimension, MeterId, MeterUnit};
 use crate::notes::Notes;
 use crate::preferences::{CurrencyCode, DistanceUnit, Preferences, VolumeUnit};
 use crate::quantity::{
@@ -887,6 +891,141 @@ fn read_clock(text: &str) -> Option<jiff::civil::Time> {
         let (_, clock) = written.split_once(' ').unwrap_or((&written, "00:00"));
         read_time(clock)
     })
+}
+
+// --- Importing the rows (phaseplan-6.md 8d) -------------------------------------------------
+
+/// The most a file to import may be: 20 MB.
+pub const MAX_FILE_BYTES: u64 = 20 * 1024 * 1024;
+
+/// The most rows a file may have (under its headings).
+pub const MAX_ROWS: usize = 20_000;
+
+/// How many of each column's first values are shown beside its heading.
+pub const SAMPLE_VALUES: usize = 3;
+
+/// A row that won't go in: where it is in the file, its values (as the file has them, or as
+/// fixed by hand), and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RowTrouble {
+    /// Its row in the sheet, counting the headings as row 1 (so the first fuel-up is row 2).
+    pub row: usize,
+    /// Its cells, in column order.
+    pub values: Vec<String>,
+    /// The column at fault, if it's one.
+    pub column: Option<usize>,
+    /// Why it won't go in.
+    pub problem: MessageId,
+}
+
+impl FuelRow {
+    /// The fuel-up, as vehicle `asset`'s imported event at `location`: on the row's date, at
+    /// its time (else `minutes` after midnight; noon if that's past the day's end), in its zone
+    /// (else `zone`, the place's).
+    ///
+    /// # Errors
+    ///
+    /// The date's message, if the date and time don't exist in the zone or are out of range.
+    pub fn into_input(
+        self,
+        asset: AssetId,
+        location: EventLocation,
+        zone: TimeZone,
+        minutes: u16,
+    ) -> Result<EventInput, MessageId> {
+        let zone = self.zone.unwrap_or(zone);
+        let time = self.time.unwrap_or_else(|| {
+            let hour = i8::try_from(minutes / 60).unwrap_or(12);
+            let minute = i8::try_from(minutes % 60).unwrap_or(0);
+            jiff::civil::Time::new(hour, minute, 0, 0)
+                .unwrap_or_else(|_| jiff::civil::Time::constant(12, 0, 0, 0))
+        });
+        let start = local_to_utc(
+            &self.date.to_string(),
+            &format!("{:02}:{:02}", time.hour(), time.minute()),
+            &zone,
+        )
+        .map_err(DateError::message)?;
+        let dates = EventDates::new(start, None, zone).map_err(DateError::message)?;
+        Ok(EventInput {
+            asset,
+            kind: EventKind::Fuel,
+            dates,
+            location,
+            readings: self.readings,
+            skipped: Vec::new(),
+            fields: self.fields,
+            notes: self.notes,
+            source: EventSource::Import,
+            performed_by: None,
+            fuel: Some(self.fuel),
+            work: None,
+            lifecycle: None,
+            reading_override: None,
+        })
+    }
+}
+
+/// Whether `input` is already among `events` (a vehicle's): a fuel-up on the same local day
+/// with the same `odometer` reading, or, when either has no reading, the same amount of fuel.
+#[must_use]
+pub fn already_here(input: &EventInput, events: &[Event], odometer: Option<MeterId>) -> bool {
+    let day = |dates: &EventDates| {
+        utc_to_local(dates.start, &dates.zone)
+            .ok()
+            .map(|(day, _)| day)
+    };
+    let reading = |readings: &[Reading]| {
+        odometer.and_then(|meter| {
+            readings
+                .iter()
+                .find(|reading| reading.meter == meter)
+                .map(|reading| reading.value)
+        })
+    };
+    let Some(input_day) = day(&input.dates) else {
+        return false;
+    };
+    let input_reading = reading(&input.readings);
+    let input_volume = input.fuel.as_ref().map(|fuel| fuel.volume_ml);
+    events.iter().any(|event| {
+        event.kind == EventKind::Fuel
+            && day(&event.dates).as_ref() == Some(&input_day)
+            && match (input_reading, reading(&event.readings)) {
+                (Some(mine), Some(theirs)) => mine == theirs,
+                _ => input_volume == event.fuel.as_ref().map(|fuel| fuel.volume_ml),
+            }
+    })
+}
+
+/// The rows not imported, as a CSV to fix and import again: the file's own `headings`, then
+/// `why_heading`, and each row's values with `why` it wasn't imported.
+#[must_use]
+pub fn not_imported_csv(
+    headings: &[String],
+    troubles: &[RowTrouble],
+    why_heading: &str,
+    why: impl Fn(&RowTrouble) -> String,
+) -> String {
+    let mut csv = Csv::new();
+    let mut top = headings.to_vec();
+    top.push(why_heading.to_owned());
+    csv.headings(&top);
+    for trouble in troubles {
+        let mut cells: Vec<Cell> = (0..headings.len())
+            .map(|at| {
+                let value = trouble.values.get(at).map_or("", String::as_str);
+                if value.is_empty() {
+                    Cell::Empty
+                } else {
+                    Cell::text(unguarded(value))
+                }
+            })
+            .collect();
+        cells.push(Cell::text(why(trouble)));
+        csv.row(&cells);
+    }
+    csv.as_str().to_owned()
 }
 
 #[cfg(test)]

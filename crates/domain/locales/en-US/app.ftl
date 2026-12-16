@@ -2716,6 +2716,15 @@ fuel-import-bad-number = Not a number
 fuel-import-bad-yes-no = Not yes or no
 fuel-import-bad-percent = Not a percentage from 0 to 100
 fuel-import-bad-coordinates = Needs both a latitude and a longitude, in degrees
+fuel-import-already-here = Already here: a fuel-up on this day with this odometer reading
+fuel-import-no-place = No place: choose one for the rows without
+fuel-import-place-not-found = No town by this name was found: correct it, or choose a place for the rows without
+fuel-import-why-heading = Why not imported
+fuel-import-too-large = This file is too big to import (the most is 20 MB).
+fuel-import-too-many-rows = This file has too many rows (the most is 20,000 at a time).
+fuel-import-unreadable = This file can't be read. Save it as CSV or as an Excel workbook (.xlsx) and choose it again.
+fuel-import-empty = This sheet has no rows under its headings.
+fuel-import-columns-missing = Some columns still need choosing.
 
 # Backup and import: importing a vehicle (phaseplan-6.md 6d, #093).
 nav-backup = Backup and import

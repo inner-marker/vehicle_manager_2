@@ -2416,6 +2416,167 @@ pub enum EmailAddressOutcome {
     Unavailable,
 }
 
+// --- Importing past fuel-ups (phaseplan-6.md 8d, #095) -------------------------------------
+
+/// Where a spreadsheet of past fuel-ups is uploaded, with `?asset=<vehicle ID>`: its body is
+/// the file (CSV or `.xlsx`), streamed to disk; the answer is a [`FuelImportOutcome`].
+pub const FUEL_IMPORT_UPLOAD_PATH: &str = "/api/v1/fuel-import/upload";
+
+/// One of a file's columns: its heading, its first values, and what it's suggested to be.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FuelImportColumn {
+    /// Its heading.
+    pub heading: String,
+    /// Its first few values (empty ones left out).
+    pub samples: Vec<String>,
+    /// What it's suggested to hold.
+    pub suggested: crate::fuel_import::ColumnKind,
+}
+
+/// An uploaded file's sheet, read (step ①, for step ②).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FuelImportFile {
+    /// The upload, to check and import.
+    pub upload: UploadToken,
+    /// A workbook's sheets' names (none for CSV).
+    pub sheets: Vec<String>,
+    /// The sheet read (0 for CSV).
+    pub sheet: usize,
+    /// Its columns.
+    pub columns: Vec<FuelImportColumn>,
+    /// How many rows it has under its headings.
+    pub rows: usize,
+    /// The orders its dates can be read in, with the suggested columns (one: no need to ask).
+    pub date_orders: Vec<crate::sheet_utils::DateOrder>,
+}
+
+/// A row fixed by hand (sketch 3A's **Fix…**).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FixedRow {
+    /// Its row in the sheet (see [`crate::fuel_import::RowTrouble::row`]).
+    pub row: usize,
+    /// Its cells, in column order.
+    pub values: Vec<String>,
+}
+
+/// How to read an upload's rows (step ②), and the rows fixed by hand (step ③).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FuelImportSettings {
+    /// The vehicle.
+    pub asset: crate::asset::AssetId,
+    /// The sheet (0 for CSV).
+    pub sheet: usize,
+    /// What each column holds.
+    pub columns: Vec<crate::fuel_import::ColumnKind>,
+    /// The order the dates are written in.
+    pub order: crate::sheet_utils::DateOrder,
+    /// The currency when a row doesn't say.
+    pub currency: crate::preferences::CurrencyCode,
+    /// Whether a fill-up is to full when a row doesn't say.
+    pub full_by_default: bool,
+    /// The time of day for rows with only a date, in minutes after midnight (noon is 720).
+    pub minutes: u16,
+    /// The time zone when neither a row nor its place gives one (the person's).
+    pub zone: crate::location::TimeZone,
+    /// Where the rows with no place, or none found, were.
+    pub place: Option<crate::event::EventLocation>,
+    /// The rows fixed by hand.
+    pub fixed: Vec<FixedRow>,
+}
+
+/// A place as the file wrote it, and what it was matched to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlaceMatch {
+    /// As written ("Asheville, NC").
+    pub text: String,
+    /// The place found, if one was.
+    pub place: Option<crate::location::Place>,
+    /// How many rows give it.
+    pub rows: usize,
+}
+
+/// What importing would do (step ③, sketch 3A).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FuelImportCheck {
+    /// What the columns still need (then nothing is read).
+    pub missing: Vec<MessageId>,
+    /// How many rows are ready to go in.
+    pub ready: usize,
+    /// The first and last ready fuel-ups' dates (`2024-03-14`).
+    pub span: Option<(String, String)>,
+    /// Each row that won't go in, and why.
+    pub troubles: Vec<crate::fuel_import::RowTrouble>,
+    /// The places the rows give, and what each was matched to.
+    pub places: Vec<PlaceMatch>,
+}
+
+/// Why an uploaded file can't be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FuelImportProblem {
+    /// Over 20 MB.
+    TooLarge,
+    /// More than 20,000 rows.
+    TooManyRows,
+    /// Not CSV or a workbook that can be read (or no such sheet).
+    Unreadable,
+    /// Headings, but no rows.
+    Empty,
+    /// The upload is gone (a day old, or imported): upload it again.
+    UploadGone,
+}
+
+impl FuelImportProblem {
+    /// The message explaining the problem.
+    #[must_use]
+    pub const fn message(self) -> MessageId {
+        match self {
+            Self::TooLarge => messages::FUEL_IMPORT_TOO_LARGE,
+            Self::TooManyRows => messages::FUEL_IMPORT_TOO_MANY_ROWS,
+            Self::Unreadable => messages::FUEL_IMPORT_UNREADABLE,
+            Self::Empty => messages::FUEL_IMPORT_EMPTY,
+            Self::UploadGone => messages::IMPORT_UPLOAD_GONE,
+        }
+    }
+}
+
+/// The answer to each step of importing fuel-ups (phaseplan-6.md 8d).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "kebab-case")]
+pub enum FuelImportOutcome {
+    /// Uploaded (or another sheet chosen) and read.
+    File {
+        /// The sheet's columns.
+        file: Box<FuelImportFile>,
+    },
+    /// Checked: what importing would do.
+    Checked {
+        /// What it would do.
+        check: Box<FuelImportCheck>,
+    },
+    /// Imported: the ready rows went in, together.
+    Imported {
+        /// How many fuel-ups went in.
+        imported: usize,
+        /// The file's headings, for the rows not imported.
+        headings: Vec<String>,
+        /// The rows not imported, and why (to download as a CSV,
+        /// [`crate::fuel_import::not_imported_csv`]).
+        not_imported: Vec<crate::fuel_import::RowTrouble>,
+    },
+    /// The file can't be read.
+    Refused {
+        /// Why.
+        problem: FuelImportProblem,
+    },
+    /// The vehicle isn't there, or the person can't see it.
+    NotFound,
+    /// Only a Maintainer on the vehicle, in Maintainer mode or above.
+    NotAllowed,
+    /// The server couldn't do it right now.
+    Unavailable,
+}
+
 /// Servers from before the `healthy` field had no health check, so treat them as healthy.
 const fn healthy_by_default() -> bool {
     true

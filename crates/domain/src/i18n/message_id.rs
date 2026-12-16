@@ -18,6 +18,31 @@ impl MessageId {
     pub(crate) const fn for_test(id: &'static str) -> Self {
         Self(id)
     }
+
+    /// The declared message with ID `id`, if there's one.
+    #[must_use]
+    pub fn find(id: &str) -> Option<Self> {
+        messages::ALL
+            .iter()
+            .copied()
+            .find(|message| message.0 == id)
+    }
+}
+
+/// Sent as its ID (`"fuel-import-no-date"`), so an answer can name a message (phaseplan-6.md
+/// 8d: each row's problem).
+impl serde::Serialize for MessageId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.0)
+    }
+}
+
+/// Read from its ID; one that isn't declared is refused.
+impl<'de> serde::Deserialize<'de> for MessageId {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let id = String::deserialize(deserializer)?;
+        Self::find(&id).ok_or_else(|| serde::de::Error::custom("not a message ID"))
+    }
 }
 
 /// Declares each message constant and the [`messages::ALL`] list in one place,
@@ -4538,6 +4563,26 @@ define_messages! {
     FUEL_IMPORT_BAD_PERCENT => "fuel-import-bad-percent",
     /// Importing fuel-ups, a row's problem: the coordinates can't be read.
     FUEL_IMPORT_BAD_COORDINATES => "fuel-import-bad-coordinates",
+    /// Importing fuel-ups, a row's problem: a fuel-up on the same day with the same reading is
+    /// already here.
+    FUEL_IMPORT_ALREADY_HERE => "fuel-import-already-here",
+    /// Importing fuel-ups, a row's problem: no place, and none chosen for rows without one.
+    FUEL_IMPORT_NO_PLACE => "fuel-import-no-place",
+    /// Importing fuel-ups, a row's problem: no town by that name in the place data, and none
+    /// chosen for rows without one.
+    FUEL_IMPORT_PLACE_NOT_FOUND => "fuel-import-place-not-found",
+    /// Importing fuel-ups: the heading of the column saying why a row wasn't imported.
+    FUEL_IMPORT_WHY_HEADING => "fuel-import-why-heading",
+    /// Importing fuel-ups: the file is over the size limit.
+    FUEL_IMPORT_TOO_LARGE => "fuel-import-too-large",
+    /// Importing fuel-ups: the file has more rows than may be imported at once.
+    FUEL_IMPORT_TOO_MANY_ROWS => "fuel-import-too-many-rows",
+    /// Importing fuel-ups: the file isn't CSV or a spreadsheet that can be read.
+    FUEL_IMPORT_UNREADABLE => "fuel-import-unreadable",
+    /// Importing fuel-ups: the sheet has headings but no rows.
+    FUEL_IMPORT_EMPTY => "fuel-import-empty",
+    /// Importing fuel-ups: the vehicle's columns don't hold everything needed yet.
+    FUEL_IMPORT_COLUMNS_MISSING => "fuel-import-columns-missing",
     /// Navigation: backing up and importing (the household's Admin).
     NAV_BACKUP => "nav-backup",
     /// Backup and import: importing a vehicle's file.

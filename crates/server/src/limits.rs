@@ -7,8 +7,10 @@
 //!   [`BODY_LIMIT`], and its body is read here in full first: Dioxus's server functions
 //!   panic on a body they can't read (dioxus-fullstack 0.7.10), so they're only given whole
 //!   ones. An upload of a photo or PDF gets [`UPLOAD_BODY_LIMIT`] and is passed on as it
-//!   arrives, cut off at the limit (its handler answers a body it can't read); an archive to
-//!   import or restore, [`ARCHIVE_BODY_LIMIT`] (phaseplan-6.md 6d and 6e), the same way.
+//!   arrives, cut off at the limit (its handler answers a body it can't read; a spreadsheet of
+//!   fuel-ups to import, phaseplan-6.md 8d, the same way, its handler cutting it off at 20 MB);
+//!   an archive to import or restore, [`ARCHIVE_BODY_LIMIT`] (phaseplan-6.md 6d and 6e), the
+//!   same way.
 //! - **Time:** a request that hasn't been answered in time gets **408**. Uploads and
 //!   downloads get [`FILE_TIME_LIMIT`] (a 50 MB PDF over a phone connection); everything else
 //!   [`TIME_LIMIT`]. An archive's upload gets [`ARCHIVE_TIME_LIMIT`], and its export the file
@@ -26,7 +28,7 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use domain::api::{
     ARCHIVE_SETUP_UPLOAD_PATH, ARCHIVE_UPLOAD_PATH, DOWNLOAD_PATH_PREFIX, EXPORT_PATH_PREFIX,
-    UPLOAD_PATH,
+    FUEL_IMPORT_UPLOAD_PATH, UPLOAD_PATH,
 };
 use domain::log_area;
 
@@ -79,7 +81,7 @@ impl Limits {
     /// The body size and time limits for a request to `path`, and whether its body is passed
     /// on as it arrives (uploads) rather than read in full first.
     fn for_path(self, path: &str) -> (usize, Duration, bool) {
-        if path == UPLOAD_PATH {
+        if path == UPLOAD_PATH || path == FUEL_IMPORT_UPLOAD_PATH {
             (self.upload_body, self.file_time, true)
         } else if path == ARCHIVE_UPLOAD_PATH || path == ARCHIVE_SETUP_UPLOAD_PATH {
             (self.archive_body, self.archive_time, true)

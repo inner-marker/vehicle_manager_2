@@ -590,3 +590,136 @@ fn a_place_s_parts_come_from_its_columns_or_city_comma_state() {
     };
     assert_eq!(both.parts(), parts("Boone", Some("NC"), Some("US")));
 }
+
+/// Where every test row was.
+fn somewhere() -> EventLocation {
+    EventLocation {
+        place: Some(crate::location::Place::parse("Asheville", "North Carolina", "US").unwrap()),
+        coordinates: None,
+        accuracy_m: None,
+        fix_time: None,
+        source: crate::location::LocationSource::Manual,
+        place_name: None,
+        saved_place: None,
+        geocoder_version: None,
+        missing_reason: None,
+    }
+}
+
+fn input(cells: &[&str], minutes: u16) -> EventInput {
+    let columns = [
+        ColumnKind::Date,
+        odometer(None),
+        ColumnKind::Fuel { unit: None },
+    ];
+    read(&columns, cells)
+        .unwrap()
+        .into_input(
+            test_id(1),
+            somewhere(),
+            TimeZone::parse("America/New_York").unwrap(),
+            minutes,
+        )
+        .unwrap()
+}
+
+#[test]
+fn a_row_becomes_an_imported_fuel_up_at_the_time_chosen_in_its_zone() {
+    let fill = input(&["2025-03-14", "48210", "10.5"], 9 * 60 + 30);
+    assert_eq!(fill.kind, EventKind::Fuel);
+    assert_eq!(fill.source, EventSource::Import);
+    assert_eq!(fill.location, somewhere());
+    assert_eq!(
+        utc_to_local(fill.dates.start, &fill.dates.zone).unwrap(),
+        ("2025-03-14".to_owned(), "09:30".to_owned())
+    );
+    // 2025-03-14 09:30 in New York (daylight time) is 13:30 UTC.
+    assert_eq!(
+        utc_to_local(fill.dates.start, &TimeZone::utc()).unwrap(),
+        ("2025-03-14".to_owned(), "13:30".to_owned())
+    );
+    // A time past the day's end is noon.
+    let fill = input(&["2025-03-14", "48210", "10.5"], 24 * 60);
+    assert_eq!(
+        utc_to_local(fill.dates.start, &fill.dates.zone).unwrap().1,
+        "12:00"
+    );
+}
+
+#[test]
+fn a_fuel_up_is_already_here_on_the_same_day_with_the_same_reading() {
+    let here = input(&["2025-03-14", "48210", "10.5"], 720)
+        .into_draft(test_id(2), crate::time::UnixMillis::from_millis(0));
+    let odometer = Some(test_id(ODOMETER));
+    let same =
+        |cells: &[&str]| already_here(&input(cells, 720), std::slice::from_ref(&here), odometer);
+    // Another time that day.
+    assert!(already_here(
+        &input(&["2025-03-14", "48210", "10.5"], 8 * 60),
+        std::slice::from_ref(&here),
+        odometer
+    ));
+    assert!(same(&["2025-03-14", "48210", "9"]));
+    assert!(!same(&["2025-03-14", "48300", "10.5"]));
+    assert!(!same(&["2025-03-15", "48210", "10.5"]));
+    // Without a reading, the same amount.
+    assert!(same(&["2025-03-14", "", "10.5"]));
+    assert!(!same(&["2025-03-14", "", "9"]));
+    // Without an odometer at all, the same amount.
+    assert!(already_here(
+        &input(&["2025-03-14", "1", "10.5"], 720),
+        std::slice::from_ref(&here),
+        None
+    ));
+}
+
+#[test]
+fn the_rows_not_imported_keep_their_values_and_say_why() {
+    let troubles = [
+        RowTrouble {
+            row: 3,
+            values: row(&["3/14/2025", "abc", "=cmd", "'+1"]),
+            column: Some(1),
+            problem: messages::FUEL_IMPORT_BAD_NUMBER,
+        },
+        RowTrouble {
+            row: 9,
+            values: row(&["", "10", "", "Joe's, downtown"]),
+            column: Some(0),
+            problem: messages::FUEL_IMPORT_NO_DATE,
+        },
+    ];
+    let csv = not_imported_csv(
+        &headings(&["Date", "Gallons", "Station", "Notes"]),
+        &troubles,
+        "Why not imported",
+        |trouble| format!("Row {}: {}", trouble.row, trouble.problem.as_str()),
+    );
+    assert_eq!(
+        csv,
+        "\u{feff}Date,Gallons,Station,Notes,Why not imported\r\n\
+         3/14/2025,abc,'=cmd,'+1,Row 3: fuel-import-bad-number\r\n\
+         ,10,,\"Joe's, downtown\",Row 9: fuel-import-no-date\r\n"
+    );
+    // And it reads back as it was.
+    let read_back = crate::csv_utils::read(&csv);
+    assert_eq!(read_back[2][3], "Joe's, downtown");
+}
+
+#[test]
+fn a_problem_goes_over_the_api_as_its_message_id() {
+    let trouble = RowTrouble {
+        row: 2,
+        values: row(&["x"]),
+        column: None,
+        problem: messages::FUEL_IMPORT_NO_PLACE,
+    };
+    let json = serde_json::to_string(&trouble).unwrap();
+    assert!(
+        json.contains(r#""problem":"fuel-import-no-place""#),
+        "{json}"
+    );
+    assert_eq!(serde_json::from_str::<RowTrouble>(&json).unwrap(), trouble);
+    let unknown = json.replace("fuel-import-no-place", "no-such-message");
+    assert!(serde_json::from_str::<RowTrouble>(&unknown).is_err());
+}

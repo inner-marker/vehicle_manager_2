@@ -2347,6 +2347,56 @@ pub(crate) async fn import_vehicle(
     .await)
 }
 
+/// Reads another sheet of an uploaded workbook of fuel-ups (phaseplan-6.md 8d; a Maintainer on
+/// the vehicle, in Maintainer mode or above).
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `FuelImportOutcome` values.
+#[post("/api/v1/fuel-import/read")]
+pub(crate) async fn read_fuel_import(
+    upload: domain::api::UploadToken,
+    asset: domain::asset::AssetId,
+    sheet: usize,
+) -> ServerFnResult<domain::api::FuelImportOutcome> {
+    Ok(server_side::with_fuel_import(async |context| {
+        ::server::fuel_import::read(context, &upload, asset, sheet).await
+    })
+    .await)
+}
+
+/// What importing an uploaded file of fuel-ups with these settings would do.
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `FuelImportOutcome` values.
+#[post("/api/v1/fuel-import/check")]
+pub(crate) async fn check_fuel_import(
+    upload: domain::api::UploadToken,
+    settings: domain::api::FuelImportSettings,
+) -> ServerFnResult<domain::api::FuelImportOutcome> {
+    Ok(server_side::with_fuel_import(async |context| {
+        ::server::fuel_import::check(context, &upload, &settings).await
+    })
+    .await)
+}
+
+/// Imports an uploaded file's ready fuel-ups with these settings, together.
+///
+/// # Errors
+///
+/// Refused by the auth layer without a session; refusals are `FuelImportOutcome` values.
+#[post("/api/v1/fuel-import/import")]
+pub(crate) async fn import_fuel_ups(
+    upload: domain::api::UploadToken,
+    settings: domain::api::FuelImportSettings,
+) -> ServerFnResult<domain::api::FuelImportOutcome> {
+    Ok(server_side::with_fuel_import(async |context| {
+        ::server::fuel_import::import(context, &upload, &settings).await
+    })
+    .await)
+}
+
 /// Cancels an uploaded file waiting to be imported (removes it).
 ///
 /// # Errors
@@ -2830,6 +2880,30 @@ mod server_side {
             admin: &admin,
             health: server::health::current(),
             clock: &SystemClock,
+        };
+        action(context).await
+    }
+
+    /// Runs `action` as the signed-in user, with the file store and the place data, for
+    /// importing fuel-ups, or answers that it's unavailable.
+    pub(super) async fn with_fuel_import(
+        action: impl AsyncFnOnce(
+            server::fuel_import::FuelImportContext<'_>,
+        ) -> domain::api::FuelImportOutcome,
+    ) -> domain::api::FuelImportOutcome {
+        let (Some(database), Some(database_id), Some(store), Some(user)) = (
+            server::startup::database(),
+            server::startup::database_id(),
+            server::startup::file_store(),
+            signed_in(),
+        ) else {
+            return domain::api::FuelImportOutcome::Unavailable;
+        };
+        let assets = assets_context(database, database_id, &user);
+        let context = server::fuel_import::FuelImportContext {
+            assets: &assets,
+            store,
+            geocoder: server::places::geocoder(),
         };
         action(context).await
     }
