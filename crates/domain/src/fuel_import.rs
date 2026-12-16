@@ -416,6 +416,58 @@ pub struct PlaceText {
     pub coordinates: Option<Coordinates>,
 }
 
+/// What to search the place data for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlaceParts {
+    /// The city or town.
+    pub city: String,
+    /// The state or province (name or postal code).
+    pub region: Option<String>,
+    /// The country (code or name).
+    pub country: Option<String>,
+}
+
+impl PlaceText {
+    /// The city, state or province, and country to search for: the City, State, and Country
+    /// columns', else the "City, ST" column's, split at its commas ("Asheville, NC";
+    /// "Asheville, NC, USA"; with more, the city is all but the last two). `None` without a
+    /// city.
+    #[must_use]
+    pub fn parts(&self) -> Option<PlaceParts> {
+        let given = |text: &Option<String>| {
+            text.as_deref()
+                .map(str::trim)
+                .filter(|text| !text.is_empty())
+                .map(str::to_owned)
+        };
+        let mut split: Vec<String> = self
+            .city_region
+            .as_deref()
+            .unwrap_or("")
+            .split(',')
+            .map(|part| part.trim().to_owned())
+            .collect();
+        let (from_city, from_region, from_country) = match split.len() {
+            0 | 1 => (split.pop(), None, None),
+            2 => {
+                let region = split.pop();
+                (split.pop(), region, None)
+            }
+            _ => {
+                let country = split.pop();
+                let region = split.pop();
+                (Some(split.join(", ")), region, country)
+            }
+        };
+        let some = |text: Option<String>| text.filter(|text| !text.is_empty());
+        Some(PlaceParts {
+            city: given(&self.city).or_else(|| some(from_city))?,
+            region: given(&self.region).or_else(|| some(from_region)),
+            country: given(&self.country).or_else(|| some(from_country)),
+        })
+    }
+}
+
 /// A row read as a fuel-up: everything but where (matched later) and who.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FuelRow {

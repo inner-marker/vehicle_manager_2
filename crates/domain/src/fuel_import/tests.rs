@@ -552,3 +552,41 @@ fn the_date_order_comes_from_the_dates() {
         vec![DateOrder::MonthDayYear, DateOrder::DayMonthYear]
     );
 }
+
+#[test]
+fn a_place_s_parts_come_from_its_columns_or_city_comma_state() {
+    let parts = |city: &str, region: Option<&str>, country: Option<&str>| {
+        Some(PlaceParts {
+            city: city.to_owned(),
+            region: region.map(str::to_owned),
+            country: country.map(str::to_owned),
+        })
+    };
+    let one = |text: &str| PlaceText {
+        city_region: Some(text.to_owned()),
+        ..PlaceText::default()
+    };
+    assert_eq!(
+        one("Asheville, NC").parts(),
+        parts("Asheville", Some("NC"), None)
+    );
+    assert_eq!(
+        one(" Asheville ,NC, USA ").parts(),
+        parts("Asheville", Some("NC"), Some("USA"))
+    );
+    assert_eq!(
+        one("Paris, Île-de-France, Paris, France").parts(),
+        parts("Paris, Île-de-France", Some("Paris"), Some("France"))
+    );
+    assert_eq!(one("Boone").parts(), parts("Boone", None, None));
+    assert_eq!(one(", NC").parts(), None);
+    assert_eq!(PlaceText::default().parts(), None);
+    // The separate columns win.
+    let both = PlaceText {
+        city: Some("Boone".to_owned()),
+        country: Some("US".to_owned()),
+        city_region: Some("Asheville, NC".to_owned()),
+        ..PlaceText::default()
+    };
+    assert_eq!(both.parts(), parts("Boone", Some("NC"), Some("US")));
+}

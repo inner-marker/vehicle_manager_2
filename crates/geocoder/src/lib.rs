@@ -11,9 +11,9 @@
 //! | Table | Columns |
 //! |---|---|
 //! | `geodata_info` | `key`, `value`: `format` = `vehicle-manager-geodata`, `format_version` = `1`, `data_version`, `attribution` |
-//! | `countries` | `fid`, `geom` (multipolygon), `country_code` (ISO alpha-2), `name` |
-//! | `regions` | `fid`, `geom` (multipolygon), `country_code`, `name` (state or province) |
-//! | `cities` | `fid`, `geom` (point), `name`, `country_code`, `time_zone` (IANA), `feature_code` (GeoNames, e.g. `PPLA2`), `population` |
+//! | `countries` | `fid`, `geom` (multipolygon), `country_code` (ISO alpha-2), `name`; since 2026-12-15 also `iso_a3` and `name_long` ("United States") |
+//! | `regions` | `fid`, `geom` (multipolygon), `country_code`, `name` (state or province); since 2026-12-15 also `postal` (`MA`, `ON`) |
+//! | `cities` | `fid`, `geom` (point), `name`, `country_code`, `time_zone` (IANA), `feature_code` (GeoNames, e.g. `PPLA2`), `population`; since 2026-12-15 also `search_name` and `search_ascii` ([`search_key`] of the name and of GeoNames' ASCII name: "Zürich" is `zurich` and `zuerich`), each indexed |
 //!
 //! # A lookup
 //!
@@ -30,6 +30,15 @@
 //!
 //! The answer is a **suggestion**: people can still correct an event's city, state, and
 //! country (#038).
+//!
+//! # Finding a place by its name
+//!
+//! [`Geocoder::find`] (8c, #095, for imported records): the cities with that name (case,
+//! accents, and punctuation ignored), in the country given (by code, three-letter code, or
+//! name), else the household's, else anywhere; in the state or province given (by name or
+//! postal code) by the boundary each is inside; the most populous of what's left, districts
+//! last. A file older than 2026-12-15 has no search names or postal codes: there the city's
+//! and the state's full names are matched instead (case ignored).
 
 pub mod geometry;
 mod store;
@@ -49,6 +58,7 @@ use domain::location::{
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
 
 use crate::geometry::Point;
+use crate::store::Columns;
 
 /// The `format` value this crate reads.
 pub const FORMAT: &str = "vehicle-manager-geodata";
@@ -143,11 +153,85 @@ fn mark_numbered_parts(pairs: &mut [(&store::Near, NearbyPlace)], near: &[store:
     }
 }
 
+/// Accented letters and what they're searched as.
+const FOLDS: [(&str, &str); 26] = [
+    ("àáâãäåāăą", "a"),
+    ("æ", "ae"),
+    ("çćĉċč", "c"),
+    ("ďđð", "d"),
+    ("èéêëēĕėęě", "e"),
+    ("ĝğġģ", "g"),
+    ("ĥħ", "h"),
+    ("ìíîïĩīĭįı", "i"),
+    ("ĵ", "j"),
+    ("ķ", "k"),
+    ("ĺļľŀł", "l"),
+    ("ñńņňŉ", "n"),
+    ("òóôõöøōŏő", "o"),
+    ("œ", "oe"),
+    ("ŕŗř", "r"),
+    ("śŝşšș", "s"),
+    ("ß", "ss"),
+    ("ţťŧț", "t"),
+    ("þ", "th"),
+    ("ùúûüũūŭůűų", "u"),
+    ("ŵ", "w"),
+    ("ýÿŷ", "y"),
+    ("źżž", "z"),
+    ("’‘`´", ""),
+    ("'", ""),
+    ("ʻ", ""),
+];
+
+/// A name as it's searched for: lowercase, accents taken off, and each run of anything but
+/// a–z and 0–9 one space ("Winston-Salem" and "winston salem" are both `winston salem`;
+/// "Montréal" is `montreal`). The data's search names are written the same way
+/// (`scripts/geodata/cities.awk`, from each city's name and from GeoNames' ASCII name).
+#[must_use]
+pub fn search_key(name: &str) -> String {
+    let mut key = String::with_capacity(name.len());
+    for c in name.chars().flat_map(char::to_lowercase) {
+        let folded = FOLDS
+            .iter()
+            .find(|(accented, _)| accented.contains(c))
+            .map(|(_, plain)| *plain);
+        match folded {
+            Some(plain) => key.push_str(plain),
+            None if c.is_ascii_alphanumeric() => key.push(c),
+            None => key.push(' '),
+        }
+    }
+    key.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A place found by its name.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Found {
+    /// The city (as the data writes it), state or province, and country.
+    pub place: Place,
+    /// The city's time zone, if the data has a valid one.
+    pub time_zone: Option<TimeZone>,
+    /// Where the city is.
+    pub coordinates: Coordinates,
+}
+
+/// What's searched for: a city, and the state or province and country if known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlaceQuery<'a> {
+    /// The city or town's name.
+    pub city: &'a str,
+    /// The state or province's name or postal code.
+    pub region: Option<&'a str>,
+    /// The country's code, three-letter code, or name.
+    pub country: Option<&'a str>,
+}
+
 /// The open geocoder data.
 #[derive(Debug, Clone)]
 pub struct Geocoder {
     pool: SqlitePool,
     info: DataInfo,
+    columns: Columns,
 }
 
 impl Geocoder {
@@ -169,8 +253,13 @@ impl Geocoder {
             .connect_with(options)
             .await?;
         let info = store::read_info(&pool).await?;
-        tracing::debug!(target: domain::log_area::APP, data_version = %info.data_version, "geocoder data opened");
-        Ok(Self { pool, info })
+        let columns = store::columns(&pool).await?;
+        tracing::debug!(target: domain::log_area::APP, data_version = %info.data_version, by_name = columns.search_name, "geocoder data opened");
+        Ok(Self {
+            pool,
+            info,
+            columns,
+        })
     }
 
     /// About the data.
@@ -193,9 +282,9 @@ impl Geocoder {
             .await?
             .ok_or(GeocoderError::Incomplete("country"))?;
         // A country with no states or provinces in the data is its own region.
-        let region = store::region(&self.pool, at, &country.code)
+        let region = store::region(&self.pool, at, &country.code, self.columns)
             .await?
-            .unwrap_or_else(|| country.name.clone());
+            .map_or_else(|| country.name.clone(), |region| region.name);
         // Every place within 25 km, so a numbered part can be matched to its bigger place
         // even when that place isn't among the five shown.
         let near = store::nearby(
@@ -253,5 +342,103 @@ impl Geocoder {
     /// [`GeocoderError`] if the file can't be read.
     pub async fn countries(&self) -> Result<Vec<(CountryCode, String)>, GeocoderError> {
         store::countries(&self.pool).await
+    }
+
+    /// The country a spreadsheet's text means: its code, three-letter code, or name (case and
+    /// accents ignored); `None` if none.
+    ///
+    /// # Errors
+    ///
+    /// [`GeocoderError`] if the file can't be read.
+    pub async fn country_named(&self, text: &str) -> Result<Option<String>, GeocoderError> {
+        let wanted = search_key(text);
+        if wanted.is_empty() {
+            return Ok(None);
+        }
+        let countries = store::country_names(&self.pool, self.columns).await?;
+        Ok(countries
+            .into_iter()
+            .find(|(code, names)| {
+                search_key(code) == wanted || names.iter().any(|name| search_key(name) == wanted)
+            })
+            .map(|(code, _)| code))
+    }
+
+    /// The place `query` names (see the crate's docs, "Finding a place by its name"), with
+    /// `home` the household's country, tried first when no country is given; `None` if no
+    /// city matches.
+    ///
+    /// # Errors
+    ///
+    /// [`GeocoderError`] if the file can't be read.
+    pub async fn find(
+        &self,
+        query: PlaceQuery<'_>,
+        home: Option<&CountryCode>,
+    ) -> Result<Option<Found>, GeocoderError> {
+        if search_key(query.city).is_empty() {
+            return Ok(None);
+        }
+        let scopes: Vec<Option<String>> = match query.country {
+            Some(text) if !text.trim().is_empty() => match self.country_named(text).await? {
+                Some(code) => vec![Some(code)],
+                None => return Ok(None),
+            },
+            _ => home
+                .map(|code| Some(code.as_str().to_owned()))
+                .into_iter()
+                .chain([None])
+                .collect(),
+        };
+        let wanted_region = query
+            .region
+            .map(search_key)
+            .filter(|region| !region.is_empty());
+        for scope in scopes {
+            let cities =
+                store::cities_named(&self.pool, query.city, scope.as_deref(), self.columns).await?;
+            for city in cities {
+                let region =
+                    store::region(&self.pool, city.at, &city.country_code, self.columns).await?;
+                if let Some(wanted) = &wanted_region {
+                    let matches = region.as_ref().is_some_and(|region| {
+                        search_key(&region.name) == *wanted || search_key(&region.postal) == *wanted
+                    });
+                    if !matches {
+                        continue;
+                    }
+                }
+                return self.found(city, region).await.map(Some);
+            }
+        }
+        Ok(None)
+    }
+
+    /// A found city as a place (a country with no regions is its own, as in [`Self::lookup`]).
+    async fn found(
+        &self,
+        city: store::Named,
+        region: Option<store::Region>,
+    ) -> Result<Found, GeocoderError> {
+        let bad = |what: &str| GeocoderError::WrongFormat(format!("a {what} that isn't valid"));
+        let region_name = match region {
+            Some(region) => region.name,
+            None => store::country_names(&self.pool, self.columns)
+                .await?
+                .into_iter()
+                .find(|(code, _)| *code == city.country_code)
+                .and_then(|(_, names)| names.into_iter().next())
+                .unwrap_or_else(|| city.country_code.clone()),
+        };
+        Ok(Found {
+            place: Place {
+                city: PlaceName::parse(&city.name).map_err(|_| bad("city name"))?,
+                region: PlaceName::parse(&region_name).map_err(|_| bad("region name"))?,
+                country: CountryCode::parse(&city.country_code).map_err(|_| bad("country code"))?,
+            },
+            time_zone: TimeZone::parse(&city.time_zone).ok(),
+            coordinates: Coordinates::from_degrees(city.at.y, city.at.x)
+                .map_err(|_| bad("city position"))?,
+        })
     }
 }

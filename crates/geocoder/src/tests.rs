@@ -201,3 +201,170 @@ async fn nearby_places_are_offered_and_the_default_skips_districts() {
     assert!(far.nearby.is_empty());
     assert_eq!(far.place.city.as_str(), "Aleph");
 }
+
+// --- Finding a place by its name (8c) ------------------------------------------------------
+
+/// What `find` gives for `city`, `region`, and `country` with AA as home: (city, region,
+/// country), or `None`.
+async fn find(
+    geocoder: &Geocoder,
+    city: &str,
+    region: Option<&str>,
+    country: Option<&str>,
+) -> Option<(String, String, String)> {
+    let home = domain::location::CountryCode::parse("AA").unwrap();
+    let query = crate::PlaceQuery {
+        city,
+        region,
+        country,
+    };
+    geocoder
+        .find(query, Some(&home))
+        .await
+        .unwrap()
+        .map(|found| {
+            (
+                found.place.city.as_str().to_owned(),
+                found.place.region.as_str().to_owned(),
+                found.place.country.as_str().to_owned(),
+            )
+        })
+}
+
+fn named(city: &str, region: &str, country: &str) -> (String, String, String) {
+    (city.to_owned(), region.to_owned(), country.to_owned())
+}
+
+#[test]
+fn search_keys_ignore_case_accents_and_punctuation() {
+    assert_eq!(crate::search_key("Winston-Salem"), "winston salem");
+    assert_eq!(crate::search_key("  MONTRÉAL "), "montreal");
+    assert_eq!(crate::search_key("Coeur d’Alene"), "coeur dalene");
+    assert_eq!(crate::search_key("Straße"), "strasse");
+    assert_eq!(crate::search_key("St. Louis"), "st louis");
+    assert_eq!(crate::search_key("—"), "");
+    assert_eq!(crate::search_key("Москва"), "");
+}
+
+/// The data's search names are written by `scripts/geodata/cities.awk` with the same accents
+/// as [`crate::search_key`] takes off.
+#[test]
+fn the_build_folds_the_same_accents() {
+    let awk = include_str!("../../../scripts/geodata/cities.awk");
+    for (accented, plain) in crate::FOLDS {
+        let line = awk
+            .lines()
+            .find(|line| {
+                line.contains(&format!(", \"{plain}\", s)"))
+                    && accented.chars().all(|c| line.contains(c))
+            })
+            .unwrap_or_else(|| panic!("no awk line folds {accented} to {plain:?}"));
+        // Each letter's capital too, where it's one letter (ŉ's isn't).
+        for c in accented.chars() {
+            let mut upper = c.to_uppercase();
+            if let (Some(capital), None) = (upper.next(), upper.next())
+                && !capital.is_ascii()
+            {
+                assert!(line.contains(capital), "{capital} in: {line}");
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_city_is_found_by_its_name_in_a_state_by_name_or_code() {
+    let (_temp, geocoder) = test_map(FORMAT).await;
+    let geocoder = geocoder.unwrap();
+    // Two Alphas: the more populous, unless the state says which.
+    assert_eq!(
+        find(&geocoder, "alpha", None, None).await,
+        Some(named("Alpha", "South", "AA"))
+    );
+    assert_eq!(
+        find(&geocoder, "Alpha", Some("North"), None).await,
+        Some(named("Alpha", "North", "AA"))
+    );
+    assert_eq!(
+        find(&geocoder, "ALPHA", Some("no"), None).await,
+        Some(named("Alpha", "North", "AA"))
+    );
+    // A state that holds no Alpha: nothing, rather than a guess.
+    assert_eq!(find(&geocoder, "Alpha", Some("EA"), None).await, None);
+    // Accents and case.
+    assert_eq!(
+        find(&geocoder, "burg", Some("East"), None).await,
+        Some(named("Bürg", "East", "BB"))
+    );
+    // Or as GeoNames' ASCII name writes it.
+    assert_eq!(
+        find(&geocoder, "Buerg", None, None).await,
+        Some(named("Bürg", "East", "BB"))
+    );
+    assert_eq!(find(&geocoder, "Nowhere", None, None).await, None);
+    assert_eq!(find(&geocoder, " ", None, None).await, None);
+}
+
+#[tokio::test]
+async fn the_country_narrows_it_and_home_comes_first() {
+    let (_temp, geocoder) = test_map(FORMAT).await;
+    let geocoder = geocoder.unwrap();
+    // Not at home (AA): found anywhere.
+    assert_eq!(
+        find(&geocoder, "Beta", None, None).await,
+        Some(named("Beta", "East", "BB"))
+    );
+    // By code, three-letter code, or name (its own or its short one).
+    for country in ["BB", "bbb", "Bland"] {
+        assert_eq!(
+            find(&geocoder, "Beta", None, Some(country)).await,
+            Some(named("Beta", "East", "BB")),
+            "{country}"
+        );
+    }
+    assert_eq!(
+        find(&geocoder, "Alpha", None, Some("Aland Republic")).await,
+        Some(named("Alpha", "South", "AA"))
+    );
+    // Beta isn't in AA, and an unknown country finds nothing.
+    assert_eq!(find(&geocoder, "Beta", None, Some("AA")).await, None);
+    assert_eq!(find(&geocoder, "Beta", None, Some("Atlantis")).await, None);
+    // A country with no regions is its own, as in a lookup.
+    assert_eq!(
+        find(&geocoder, "Dee", None, None).await,
+        Some(named("Dee", "Dee Islands", "DD"))
+    );
+    // The time zone and the position come with it.
+    let query = crate::PlaceQuery {
+        city: "Beta",
+        region: None,
+        country: None,
+    };
+    let found = geocoder.find(query, None).await.unwrap().unwrap();
+    assert_eq!(found.time_zone.unwrap().as_str(), "Etc/GMT-1");
+    assert_eq!(found.coordinates, at(12.0, 2.0));
+}
+
+#[tokio::test]
+async fn older_data_still_finds_places_by_their_full_names() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("geodata-older.gpkg");
+    crate::test_map::write_older(&path).await.unwrap();
+    let geocoder = Geocoder::open(&path).await.unwrap();
+    // Full names, case ignored.
+    assert_eq!(
+        find(&geocoder, "alpha", Some("north"), None).await,
+        Some(named("Alpha", "North", "AA"))
+    );
+    assert_eq!(
+        find(&geocoder, "Beta", None, Some("Bland")).await,
+        Some(named("Beta", "East", "BB"))
+    );
+    // No postal codes or search names to match.
+    assert_eq!(find(&geocoder, "Alpha", Some("NO"), None).await, None);
+    assert_eq!(find(&geocoder, "Burg", None, None).await, None);
+    // Lookups by position work as before.
+    assert_eq!(
+        place(&geocoder, 1.0, 1.0).await,
+        expect("Alpha", "South", "AA", true)
+    );
+}

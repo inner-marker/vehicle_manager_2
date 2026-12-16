@@ -15,6 +15,11 @@
 //! Cities: Alpha (2, 2; a regional seat), its district Alpha Old Town (2.1, 2), the locality
 //! Alphaville (2.12, 1.9), and Aleph (8, 8) in AA; Beta (12, 2; a capital) in BB; Middle (5, 5) in
 //! CC; Dee (30.5, 0.5) in DD. A small far-away islet (40–40.1) also has AA's code.
+//!
+//! For finding places by name: a second, smaller Alpha (0.5, 9.5) in North, and Bürg (18, 9)
+//! in BB (GeoNames' ASCII name: Buerg). The regions' postal codes are NO, SO, EA, and EN; the countries' three-letter codes
+//! are AAA, BBB, CCC, and DDD, and Aland's short name is "Aland Republic". [`write_older`]
+//! leaves these columns out, as data from before 2026-12-15 does.
 
 use std::path::Path;
 
@@ -40,12 +45,30 @@ fn bounds(polygons: &[Polygon]) -> (f64, f64, f64, f64) {
 async fn create(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     for statement in [
         "CREATE TABLE geodata_info (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
-        "CREATE TABLE countries (fid INTEGER PRIMARY KEY, geom BLOB, country_code TEXT, name TEXT)",
-        "CREATE TABLE regions (fid INTEGER PRIMARY KEY, geom BLOB, country_code TEXT, name TEXT)",
-        "CREATE TABLE cities (fid INTEGER PRIMARY KEY, geom BLOB, name TEXT, country_code TEXT, time_zone TEXT, feature_code TEXT, population INTEGER)",
+        "CREATE TABLE countries (fid INTEGER PRIMARY KEY, geom BLOB, country_code TEXT, name TEXT, iso_a3 TEXT, name_long TEXT)",
+        "CREATE TABLE regions (fid INTEGER PRIMARY KEY, geom BLOB, country_code TEXT, name TEXT, postal TEXT)",
+        "CREATE TABLE cities (fid INTEGER PRIMARY KEY, geom BLOB, name TEXT, country_code TEXT, time_zone TEXT, feature_code TEXT, population INTEGER, search_name TEXT, search_ascii TEXT)",
+        "CREATE INDEX cities_search_name ON cities (search_name)",
+        "CREATE INDEX cities_search_ascii ON cities (search_ascii)",
         "CREATE VIRTUAL TABLE rtree_countries_geom USING rtree(id, minx, maxx, miny, maxy)",
         "CREATE VIRTUAL TABLE rtree_regions_geom USING rtree(id, minx, maxx, miny, maxy)",
         "CREATE VIRTUAL TABLE rtree_cities_geom USING rtree(id, minx, maxx, miny, maxy)",
+    ] {
+        sqlx::query(statement).execute(pool).await?;
+    }
+    Ok(())
+}
+
+/// The columns added in 2026-12-15, taken out again.
+async fn drop_newer_columns(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+    for statement in [
+        "DROP INDEX cities_search_name",
+        "DROP INDEX cities_search_ascii",
+        "ALTER TABLE cities DROP COLUMN search_name",
+        "ALTER TABLE cities DROP COLUMN search_ascii",
+        "ALTER TABLE regions DROP COLUMN postal",
+        "ALTER TABLE countries DROP COLUMN iso_a3",
+        "ALTER TABLE countries DROP COLUMN name_long",
     ] {
         sqlx::query(statement).execute(pool).await?;
     }
@@ -71,18 +94,22 @@ async fn info(pool: &SqlitePool, format: &str) -> Result<(), sqlx::Error> {
 async fn country(
     pool: &SqlitePool,
     fid: i64,
-    code: &str,
-    name: &str,
+    (code, name, long): (&str, &str, &str),
     shapes: Vec<Polygon>,
 ) -> Result<(), sqlx::Error> {
     let (w, e, s, n) = bounds(&shapes);
-    sqlx::query("INSERT INTO countries (fid, geom, country_code, name) VALUES (?, ?, ?, ?)")
-        .bind(fid)
-        .bind(to_gpkg(&Geometry::Polygons(shapes)))
-        .bind(code)
-        .bind(name)
-        .execute(pool)
-        .await?;
+    sqlx::query(
+        "INSERT INTO countries (fid, geom, country_code, name, iso_a3, name_long) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .bind(fid)
+    .bind(to_gpkg(&Geometry::Polygons(shapes)))
+    .bind(code)
+    .bind(name)
+    // The three-letter code: the two letters and the first again (AAA, BBB).
+    .bind(format!("{code}{}", code.get(..1).unwrap_or_default()))
+    .bind(long)
+    .execute(pool)
+    .await?;
     sqlx::query("INSERT INTO rtree_countries_geom VALUES (?, ?, ?, ?, ?)")
         .bind(fid)
         .bind(w)
@@ -98,17 +125,20 @@ async fn region(
     pool: &SqlitePool,
     fid: i64,
     code: &str,
-    name: &str,
+    (name, postal): (&str, &str),
     shapes: Vec<Polygon>,
 ) -> Result<(), sqlx::Error> {
     let (w, e, s, n) = bounds(&shapes);
-    sqlx::query("INSERT INTO regions (fid, geom, country_code, name) VALUES (?, ?, ?, ?)")
-        .bind(fid)
-        .bind(to_gpkg(&Geometry::Polygons(shapes)))
-        .bind(code)
-        .bind(name)
-        .execute(pool)
-        .await?;
+    sqlx::query(
+        "INSERT INTO regions (fid, geom, country_code, name, postal) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(fid)
+    .bind(to_gpkg(&Geometry::Polygons(shapes)))
+    .bind(code)
+    .bind(name)
+    .bind(postal)
+    .execute(pool)
+    .await?;
     sqlx::query("INSERT INTO rtree_regions_geom VALUES (?, ?, ?, ?, ?)")
         .bind(fid)
         .bind(w)
@@ -130,7 +160,7 @@ async fn city(
     (feature_code, population): (&str, i64),
 ) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO cities (fid, geom, name, country_code, time_zone, feature_code, population) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO cities (fid, geom, name, country_code, time_zone, feature_code, population, search_name, search_ascii) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(fid)
     .bind(to_gpkg(&Geometry::Point(Point { x: at.0, y: at.1 })))
@@ -139,6 +169,9 @@ async fn city(
     .bind(zone)
     .bind(feature_code)
     .bind(population)
+    .bind(crate::search_key(name))
+    // GeoNames' ASCII name, as it writes "Zürich" (Zuerich).
+    .bind(crate::search_key(&name.replace('ü', "ue")))
     .execute(pool)
     .await?;
     sqlx::query("INSERT INTO rtree_cities_geom VALUES (?, ?, ?, ?, ?)")
@@ -163,7 +196,7 @@ type CityRow = (
     (f64, f64),
     (&'static str, i64),
 );
-const CITIES: [CityRow; 8] = [
+const CITIES: [CityRow; 10] = [
     (1, "Alpha", "AA", "Etc/GMT", (2.0, 2.0), ("PPLA", 50_000)),
     (2, "Aleph", "AA", "Etc/GMT", (8.0, 8.0), ("PPL", 2_000)),
     (3, "Beta", "BB", "Etc/GMT-1", (12.0, 2.0), ("PPLC", 300_000)),
@@ -187,44 +220,60 @@ const CITIES: [CityRow; 8] = [
         (2.07, 2.0),
         ("PPL", 30_000),
     ),
+    // Another, smaller Alpha, in North (placed so no point the lookup tests use is nearer it
+    // than the answer they expect, unless that answer is Alpha too).
+    (9, "Alpha", "AA", "Etc/GMT", (0.5, 9.5), ("PPL", 300)),
+    (10, "Bürg", "BB", "Etc/GMT-1", (18.0, 9.0), ("PPL", 1_200)),
 ];
 
 /// The countries and regions (the map above).
 async fn shapes(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     let mut aa = rectangle(0.0, 0.0, 10.0, 10.0);
     aa.holes.push(rectangle(4.0, 4.0, 6.0, 6.0).exterior);
-    country(pool, 1, "AA", "Aland", vec![aa]).await?;
+    country(pool, 1, ("AA", "Aland", "Aland Republic"), vec![aa]).await?;
     country(
         pool,
         2,
-        "BB",
-        "Bland",
+        ("BB", "Bland", "Bland"),
         vec![rectangle(10.0, 0.0, 20.0, 10.0)],
     )
     .await?;
-    country(pool, 3, "CC", "Centre", vec![rectangle(4.0, 4.0, 6.0, 6.0)]).await?;
+    country(
+        pool,
+        3,
+        ("CC", "Centre", "Centre"),
+        vec![rectangle(4.0, 4.0, 6.0, 6.0)],
+    )
+    .await?;
     let islands = vec![
         rectangle(30.0, 0.0, 31.0, 1.0),
         rectangle(32.0, 0.0, 33.0, 1.0),
     ];
-    country(pool, 4, "DD", "Dee Islands", islands).await?;
+    country(pool, 4, ("DD", "Dee Islands", "Dee Islands"), islands).await?;
     // A small far-away territory sharing AA's code (like Clipperton Island and France).
     let islet = vec![rectangle(40.0, 40.0, 40.1, 40.1)];
-    country(pool, 5, "AA", "Aland Islet", islet).await?;
+    country(pool, 5, ("AA", "Aland Islet", "Aland Islet"), islet).await?;
     region(
         pool,
         1,
         "AA",
-        "North",
+        ("North", "NO"),
         vec![rectangle(0.0, 5.0, 10.0, 10.0)],
     )
     .await?;
-    region(pool, 2, "AA", "South", vec![rectangle(0.0, 0.0, 10.0, 5.0)]).await?;
+    region(
+        pool,
+        2,
+        "AA",
+        ("South", "SO"),
+        vec![rectangle(0.0, 0.0, 10.0, 5.0)],
+    )
+    .await?;
     region(
         pool,
         3,
         "BB",
-        "East",
+        ("East", "EA"),
         vec![rectangle(10.0, 0.0, 20.0, 10.0)],
     )
     .await?;
@@ -232,10 +281,24 @@ async fn shapes(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         pool,
         4,
         "CC",
-        "Enclave",
+        ("Enclave", "EN"),
         vec![rectangle(4.0, 4.0, 6.0, 6.0)],
     )
     .await?;
+    Ok(())
+}
+
+/// Writes the test map to `path` as data from before 2026-12-15: no search names, postal
+/// codes, three-letter codes, or short names.
+///
+/// # Errors
+///
+/// [`sqlx::Error`] if the file can't be written.
+pub async fn write_older(path: &Path) -> Result<(), sqlx::Error> {
+    write(path, crate::FORMAT).await?;
+    let pool = SqlitePool::connect_with(SqliteConnectOptions::new().filename(path)).await?;
+    drop_newer_columns(&pool).await?;
+    pool.close().await;
     Ok(())
 }
 
