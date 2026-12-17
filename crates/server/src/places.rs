@@ -2,9 +2,11 @@
 //!
 //! - **The place data** (a GeoPackage, `geocoder`) is opened once at startup. It's looked for,
 //!   in order: the path in `VEHICLEMANAGER_GEODATA_FILE`; the newest `geodata-*.gpkg` in a
-//!   `geodata` folder beside the server (the image's `/app/geodata`); the newest in
-//!   `.geodata/out` in the working folder or any folder above it (development,
-//!   `scripts/geodata/fetch.sh`). If none opens, the server carries on: lookups say
+//!   `geodata` folder beside the server (the image's `/app/geodata`); where a desktop package
+//!   keeps it (#097: beside the executable on Windows, `Contents/Resources` on macOS,
+//!   `/usr/lib/vehiclemanager` on Linux), for the desktop app and standalone's server program
+//!   alike; the newest in `.geodata/out` in the working folder or any folder above it
+//!   (development, `scripts/geodata/fetch.sh`). If none opens, the server carries on: lookups say
 //!   "unavailable", saved places and typed places still work, and an Admin message says so.
 //! - **Saved places are each person's own** (#059): every request works only on the signed-in
 //!   person's, and someone else's is "not found".
@@ -33,6 +35,10 @@ use crate::sessions::SignedIn;
 pub const GEODATA_FILE_ENV_NAME: &str = "GEODATA_FILE";
 /// The folder beside the server binary that holds the data (the image's `/app/geodata`).
 pub const GEODATA_DIR_NAME: &str = "geodata";
+/// The folder a Linux package keeps the data in, beside `bin/` (`/usr/lib/vehiclemanager`).
+pub const LINUX_PACKAGE_DIR: &str = "lib/vehiclemanager";
+/// The folder a macOS app keeps its resources in, beside `MacOS/` in `Contents`.
+pub const MACOS_RESOURCES_DIR: &str = "Resources";
 /// Where `scripts/geodata/fetch.sh` writes the data in development.
 pub const DEV_GEODATA_DIR: &str = ".geodata/out";
 
@@ -63,8 +69,21 @@ fn newest_in(folder: &Path) -> Option<PathBuf> {
         .max()
 }
 
-/// Where the place data is: `explicit` if given; else the newest in `geodata/` beside the
-/// server (`exe_dir`); else the newest in `.geodata/out` in `working_dir` or a folder above it.
+/// The folders beside the executable in `exe_dir` that may hold the place data, in order: the
+/// image's `geodata/`, then where each desktop package puts it (#097): the install folder
+/// itself (Windows), `../Resources` (macOS), and `../lib/vehiclemanager` (Linux).
+fn folders_beside(exe_dir: &Path) -> Vec<PathBuf> {
+    let mut folders = vec![exe_dir.join(GEODATA_DIR_NAME), exe_dir.to_path_buf()];
+    if let Some(parent) = exe_dir.parent() {
+        folders.push(parent.join(MACOS_RESOURCES_DIR));
+        folders.push(parent.join(LINUX_PACKAGE_DIR));
+    }
+    folders
+}
+
+/// Where the place data is: `explicit` if given; else the newest in a folder beside the
+/// executable in `exe_dir` (the image's `geodata/`, then a desktop package's places); else
+/// the newest in `.geodata/out` in `working_dir` or a folder above it.
 #[must_use]
 pub fn find_geodata(
     explicit: Option<&Path>,
@@ -75,7 +94,11 @@ pub fn find_geodata(
         return Some(path.to_path_buf());
     }
     exe_dir
-        .and_then(|dir| newest_in(&dir.join(GEODATA_DIR_NAME)))
+        .and_then(|dir| {
+            folders_beside(dir)
+                .iter()
+                .find_map(|folder| newest_in(folder))
+        })
         .or_else(|| {
             working_dir
                 .ancestors()
@@ -425,6 +448,48 @@ mod tests {
         // An explicit file wins over both.
         let chosen = temp.path().join("elsewhere.gpkg");
         assert_eq!(find_geodata(Some(&chosen), Some(&exe), &deep), Some(chosen));
+    }
+
+    #[test]
+    fn a_desktop_package_s_data_is_found_where_it_keeps_it() {
+        let deep = tempfile::tempdir().unwrap();
+        let file = "geodata-2026-12-15.gpkg";
+        // Windows: the install folder, beside the executable.
+        let windows = tempfile::tempdir().unwrap();
+        let install = windows.path().join("Vehicle Manager");
+        touch(&install.join(file));
+        assert_eq!(
+            find_geodata(None, Some(&install), deep.path()),
+            Some(install.join(file))
+        );
+        // macOS: Contents/Resources, beside Contents/MacOS.
+        let mac = tempfile::tempdir().unwrap();
+        let contents = mac.path().join("Vehicle Manager.app").join("Contents");
+        touch(&contents.join(MACOS_RESOURCES_DIR).join(file));
+        assert_eq!(
+            find_geodata(None, Some(&contents.join("MacOS")), deep.path()),
+            Some(contents.join(MACOS_RESOURCES_DIR).join(file))
+        );
+        // Linux: /usr/lib/vehiclemanager, beside /usr/bin.
+        let linux = tempfile::tempdir().unwrap();
+        let usr = linux.path().join("usr");
+        touch(&usr.join(LINUX_PACKAGE_DIR).join(file));
+        assert_eq!(
+            find_geodata(None, Some(&usr.join("bin")), deep.path()),
+            Some(usr.join(LINUX_PACKAGE_DIR).join(file))
+        );
+    }
+
+    #[test]
+    fn the_image_s_folder_comes_before_a_package_s() {
+        let temp = tempfile::tempdir().unwrap();
+        let exe = temp.path().join("app");
+        touch(&exe.join("geodata-2026-12-15.gpkg"));
+        touch(&exe.join(GEODATA_DIR_NAME).join("geodata-2026-01-01.gpkg"));
+        assert_eq!(
+            find_geodata(None, Some(&exe), temp.path()),
+            Some(exe.join(GEODATA_DIR_NAME).join("geodata-2026-01-01.gpkg"))
+        );
     }
 
     #[test]
