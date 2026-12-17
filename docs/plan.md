@@ -1693,7 +1693,7 @@ Three main workflows, plus scheduled and maintenance jobs. Workflow files live i
 - **Guards:** fail if the tag doesn't match the `Cargo.toml` version, or if the tagged commit isn't on `main`.
 - Re-runs the full gate.
 - **Builds release artifacts:**
-  - Desktop apps: Linux (`.deb` and `.rpm`, built on an LTS base; see Linux desktop packaging), Windows, macOS
+  - Desktop apps: Linux (`.deb` and `.rpm`, built on an LTS base; see Linux desktop packaging), Windows (an NSIS setup, unsigned until its certificate is bought), macOS (a signed, notarized `.dmg` for Apple Silicon), each with the server program and the place data inside (`docs/decisions.md` #097); also built by hand from `dev` to try them first
   - Server: Docker image.
     - **Published to GitHub Container Registry (GHCR)**, tagged with the version and `latest`: amd64 first (the NAS), multi-arch (amd64 + arm64) later (see Target NAS & image architectures, `docs/decisions.md` #025). *(The earlier "private repo: attach a `docker save` file to the release" stage no longer applies; the repo is public, `docs/decisions.md` #023.)*
   - Web UI bundle (included in the server image)
