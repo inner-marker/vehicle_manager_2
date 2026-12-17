@@ -14,11 +14,10 @@
   ```sh
   git switch dev
   git pull
-  cd crates/app
-  dx bundle --macos
+  scripts/desktop/package.sh macos
   ```
 
-  Open the `.app` from `target/dx/app/bundle/macos/macos/` and sign in to the **test server** as `admin`.
+  Open the `.dmg` from `target/package/packages/`, drag the app to Applications, open it and sign in to the **test server** as `admin`.
 - **People:** `admin` (the household's Admin, also a Maintainer) and Sam (Driver).
 - **Devices:** the Mac (the desktop app, and a browser) and the phone's browser. **Offline** means **Tailscale off on the Mac**; the phone stays on Tailscale. Milestone 1 also turns the Mac's **Wi-Fi** off once, and needs a **second monitor** for one step.
 - **The vehicle:** `Test truck`, with its odometer.
@@ -364,7 +363,7 @@ scripts/desktop/standalone-server.sh --test-timers
 **"Start it standalone"** below means, in that Terminal, from the repository's folder:
 
 ```sh
-VEHICLEMANAGER_STANDALONE_SERVER="$PWD/target/standalone/vehiclemanager-server" VEHICLEMANAGER_TEST_MINUTES=2 "$PWD/target/dx/app/bundle/macos/macos/Vehicle Manager.app/Contents/MacOS/app"
+VEHICLEMANAGER_STANDALONE_SERVER="$PWD/target/standalone/vehiclemanager-server" VEHICLEMANAGER_TEST_MINUTES=2 "$PWD/target/dx/app/bundle/macos/macos/Vehicle Manager.app/Contents/MacOS/vehiclemanager"
 ```
 
 Its records live in `~/Library/Application Support/vehiclemanager/standalone/` (Finder: Go → Go to Folder…).

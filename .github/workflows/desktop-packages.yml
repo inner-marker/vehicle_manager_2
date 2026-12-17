@@ -1,0 +1,169 @@
+# Desktop packages (phaseplan-6.md 10c, decision #097): the app for macOS (a .dmg, Apple
+# Silicon), Windows (an NSIS setup), and Linux (.deb and .rpm, built on Ubuntu 22.04), each with
+# the server program for standalone mode and the place data inside (scripts/desktop/package.sh).
+#
+# - **By hand** (Actions → Desktop packages → Run workflow, on `dev`), to try packages before a
+#   release; and on pull requests into `dev` that change how packages are made.
+# - **Called by the Release workflow** (10e), which attaches them to the GitHub Release.
+#
+# The Linux packages are installed and started on current Ubuntu and Fedora (the smoke test).
+# Everything ends in one artifact, `desktop-packages`, with a SHA256SUMS file. Unsigned: signing
+# comes with the `release` environment (10d).
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    branches: [dev]
+    paths:
+      - ".github/workflows/desktop-packages.yml"
+      - "scripts/desktop/**"
+      - "crates/app/Dioxus.toml"
+      - "crates/app/packaging/**"
+      - "Dockerfile"
+
+concurrency:
+  group: desktop-packages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # The place data, built once from the Dockerfile's pinned sources (its `geodata` stage).
+  geodata:
+    name: Place data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the place data
+        run: |
+          docker buildx build --target geodata-file --output type=local,dest=geodata .
+          ls -l geodata
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geodata
+          path: geodata/geodata-*.gpkg
+          retention-days: 1
+
+  package:
+    name: Package (${{ matrix.platform }})
+    needs: geodata
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            os: macos-15 # Apple Silicon
+          - platform: windows
+            os: windows-latest
+          - platform: linux
+            os: ubuntu-22.04 # an older base, so the packages run on newer systems (plan)
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-rust
+        with:
+          cache-key: desktop-${{ matrix.platform }}
+
+      # What the desktop app builds against on Linux (WebKitGTK 4.1 and GTK 3, OpenSSL for
+      # SQLCipher, libxdo).
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev libxdo-dev librsvg2-dev
+
+      # Building OpenSSL from source (SQLCipher's, on Windows) needs the full Strawberry Perl
+      # (desktop-database.yml).
+      - name: Use Strawberry Perl (Windows)
+        if: runner.os == 'Windows'
+        run: echo 'OPENSSL_SRC_PERL=C:\Strawberry\perl\bin\perl.exe' >> "$GITHUB_ENV"
+
+      # The same dx as the Dockerfile; kept by the Rust cache after the first run.
+      - name: Dioxus CLI
+        run: |
+          if ! dx --version 2>/dev/null | grep -q '^dioxus 0.7.10 '; then
+            cargo install --locked dioxus-cli@0.7.10
+          fi
+          dx --version
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: geodata
+          path: .geodata/out
+
+      - name: Build date
+        id: date
+        run: echo "value=$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+
+      # The commit, the ref, and the date name this build on Diagnostics (#37), as the
+      # images do.
+      - name: Package
+        env:
+          VEHICLEMANAGER_BUILD_COMMIT: ${{ github.sha }}
+          VEHICLEMANAGER_BUILD_TAG: ${{ github.ref_name }}
+          VEHICLEMANAGER_BUILD_DATE: ${{ steps.date.outputs.value }}
+        run: scripts/desktop/package.sh ${{ matrix.platform }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.platform }}
+          path: target/package/packages/*
+          retention-days: 7
+
+  # Each Linux package installed and started on a current system (plan §Linux desktop
+  # packaging).
+  smoke-linux:
+    name: Smoke test (${{ matrix.image }})
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:latest
+            pattern: "*.deb"
+          - image: fedora:latest
+            pattern: "*.rpm"
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-linux
+          path: packages
+      - name: Install and start
+        run: |
+          cd packages
+          sh ../scripts/desktop/smoke-linux.sh $(ls ${{ matrix.pattern }})
+
+  # Every package in one artifact, with their checksums.
+  collect:
+    name: Packages and checksums
+    needs: [package, smoke-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          path: packages
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd packages
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-packages
+          path: packages/*
+          retention-days: 14

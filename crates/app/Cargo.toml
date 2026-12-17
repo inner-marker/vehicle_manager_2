@@ -12,8 +12,10 @@ publish = false
 [lib]
 path = "src/lib.rs"
 
+# Named for the app ID (#016, #097): `dx` names the installed program, the Linux package, and
+# the Windows product after it.
 [[bin]]
-name = "app"
+name = "vehiclemanager"
 path = "src/main.rs"
 doc = false             # avoids a rustdoc output collision with the `app` library
 

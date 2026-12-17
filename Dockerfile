@@ -28,6 +28,12 @@ RUN cp /scripts/sources.sha256 /src/ \
     && mkdir /out \
     && sh /scripts/build.sh /src "/out/geodata-${GEODATA_VERSION}.gpkg" "${GEODATA_VERSION}"
 
+# ---------- The place data alone, for the desktop packages (phaseplan-6.md 10c, #097) ----------
+# Not part of the image: `docker buildx build --target geodata-file --output type=local,dest=<folder> .`
+# writes just the .gpkg to <folder>.
+FROM scratch AS geodata-file
+COPY --from=geodata /out/ /
+
 # ---------- Build stage ----------
 FROM rust:1.95.0-trixie AS build
 

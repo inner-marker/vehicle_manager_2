@@ -35,5 +35,5 @@ case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*) suffix=".exe" ;;
 esac
 mkdir -p target/standalone
-cp "target/$profile/app$suffix" "target/standalone/vehiclemanager-server$suffix"
+cp "target/$profile/vehiclemanager$suffix" "target/standalone/vehiclemanager-server$suffix"
 echo "server program: $PWD/target/standalone/vehiclemanager-server$suffix"

@@ -4,7 +4,7 @@
 //!   in order: the path in `VEHICLEMANAGER_GEODATA_FILE`; the newest `geodata-*.gpkg` in a
 //!   `geodata` folder beside the server (the image's `/app/geodata`); where a desktop package
 //!   keeps it (#097: beside the executable on Windows, `Contents/Resources` on macOS,
-//!   `/usr/lib/vehiclemanager` on Linux), for the desktop app and standalone's server program
+//!   `/usr/lib/Vehiclemanager` on Linux), for the desktop app and standalone's server program
 //!   alike; the newest in `.geodata/out` in the working folder or any folder above it
 //!   (development, `scripts/geodata/fetch.sh`). If none opens, the server carries on: lookups say
 //!   "unavailable", saved places and typed places still work, and an Admin message says so.
@@ -35,8 +35,9 @@ use crate::sessions::SignedIn;
 pub const GEODATA_FILE_ENV_NAME: &str = "GEODATA_FILE";
 /// The folder beside the server binary that holds the data (the image's `/app/geodata`).
 pub const GEODATA_DIR_NAME: &str = "geodata";
-/// The folder a Linux package keeps the data in, beside `bin/` (`/usr/lib/vehiclemanager`).
-pub const LINUX_PACKAGE_DIR: &str = "lib/vehiclemanager";
+/// The folder a Linux package keeps the data in, beside `bin/`: `dx` 0.7.10 puts a package's
+/// resources in `/usr/lib/<the program's name, capitalized>`.
+pub const LINUX_PACKAGE_DIR: &str = "lib/Vehiclemanager";
 /// The folder a macOS app keeps its resources in, beside `MacOS/` in `Contents`.
 pub const MACOS_RESOURCES_DIR: &str = "Resources";
 /// Where `scripts/geodata/fetch.sh` writes the data in development.
@@ -71,7 +72,7 @@ fn newest_in(folder: &Path) -> Option<PathBuf> {
 
 /// The folders beside the executable in `exe_dir` that may hold the place data, in order: the
 /// image's `geodata/`, then where each desktop package puts it (#097): the install folder
-/// itself (Windows), `../Resources` (macOS), and `../lib/vehiclemanager` (Linux).
+/// itself (Windows), `../Resources` (macOS), and `../lib/Vehiclemanager` (Linux).
 fn folders_beside(exe_dir: &Path) -> Vec<PathBuf> {
     let mut folders = vec![exe_dir.join(GEODATA_DIR_NAME), exe_dir.to_path_buf()];
     if let Some(parent) = exe_dir.parent() {
@@ -470,7 +471,7 @@ mod tests {
             find_geodata(None, Some(&contents.join("MacOS")), deep.path()),
             Some(contents.join(MACOS_RESOURCES_DIR).join(file))
         );
-        // Linux: /usr/lib/vehiclemanager, beside /usr/bin.
+        // Linux: /usr/lib/Vehiclemanager, beside /usr/bin.
         let linux = tempfile::tempdir().unwrap();
         let usr = linux.path().join("usr");
         touch(&usr.join(LINUX_PACKAGE_DIR).join(file));
