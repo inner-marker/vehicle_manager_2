@@ -5,9 +5,9 @@ use domain::i18n::{MessageId, messages};
 
 use super::screens::{
     AllVehicles, Backup, CorrectEvent, Diagnostics, Due, DueList, EditEvent, EventDetail,
-    GroupVehicles, Groups, LogEvent, LogForm, LogService, Messages, NotFound, Places, RepairSquawk,
-    Reports, Roles, Settings, SquawkDetail, Templates, Timeline, Users, VehicleDetail,
-    VehicleReport, VehicleTab, VehicleTypes,
+    GroupVehicles, Groups, Help, HelpPage, LogEvent, LogForm, LogService, Messages, NotFound,
+    Places, RepairSquawk, Reports, Roles, Settings, SquawkDetail, Templates, Timeline, Users,
+    VehicleDetail, VehicleReport, VehicleTab, VehicleTypes,
 };
 use super::shell::Shell;
 
@@ -87,6 +87,11 @@ pub(crate) enum Route {
         Settings {},
         #[route("/diagnostics")]
         Diagnostics {},
+        // The help pages (#096): the first topic, or one by its slug (`/help/formulas`).
+        #[route("/help")]
+        Help {},
+        #[route("/help/:topic")]
+        HelpPage { topic: String },
         // Anything else.
         #[route("/:..segments")]
         NotFound { segments: Vec<String> },
@@ -121,6 +126,7 @@ impl Route {
             Self::Backup {} => messages::NAV_BACKUP,
             Self::Settings {} => messages::NAV_SETTINGS,
             Self::Diagnostics {} => messages::NAV_DIAGNOSTICS,
+            Self::Help {} | Self::HelpPage { .. } => messages::NAV_HELP,
             Self::NotFound { .. } => messages::SCREEN_NOT_FOUND,
         }
     }
@@ -188,6 +194,10 @@ mod tests {
             Route::Backup {},
             Route::Settings {},
             Route::Diagnostics {},
+            Route::Help {},
+            Route::HelpPage {
+                topic: "formulas".to_owned(),
+            },
         ]
     }
 
@@ -220,6 +230,14 @@ mod tests {
             }
             .to_string(),
             "/vehicles/abc"
+        );
+        assert_eq!(Route::Help {}.to_string(), "/help");
+        assert_eq!(
+            Route::HelpPage {
+                topic: domain::help::HelpTopic::Formulas.slug().to_owned()
+            }
+            .to_string(),
+            "/help/formulas"
         );
     }
 

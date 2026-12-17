@@ -81,6 +81,8 @@ define_messages! {
     NAV_SETTINGS => "nav-settings",
     /// Navigation: the debug log viewer and export.
     NAV_DIAGNOSTICS => "nav-diagnostics",
+    /// Navigation: the help pages (#096).
+    NAV_HELP => "nav-help",
     /// "N open squawks"; takes `count` (number).
     OPEN_SQUAWK_COUNT => "open-squawk-count",
 
@@ -2490,8 +2492,8 @@ define_messages! {
     FUEL_INFO_FULL => "fuel-info-full",
     /// The fuel-up form: what Missed previous fill-up means.
     FUEL_INFO_MISSED => "fuel-info-missed",
-    /// The fuel-up form: the ⓘ button's name.
-    FUEL_INFO_LABEL => "fuel-info-label",
+    /// An ⓘ button's name, wherever it explains something (#085, #096).
+    INFO_LABEL => "info-label",
     /// Event: a reason is needed (skip, override, correction).
     EVENT_REASON_EMPTY => "event-reason-empty",
     /// Event: a reason over 500 characters.
@@ -4915,4 +4917,12 @@ define_messages! {
     SETUP_RESTORE_ACTION => "setup-restore-action",
     /// Help: the formulas topic's name in the list of topics.
     HELP_TOPIC_FORMULAS => "help-topic-formulas",
+    /// Help: the list of topics' name, for screen readers.
+    HELP_TOPICS => "help-topics",
+    /// Help, on a narrow window: back from a page to the list of topics.
+    HELP_BACK => "help-back",
+    /// An ⓘ's popover: opens its topic's page over the screen.
+    HELP_MORE => "help-more",
+    /// The help panel over the screen: its close button's name.
+    HELP_PANEL_CLOSE => "help-panel-close",
 }

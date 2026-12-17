@@ -15,6 +15,7 @@ nav-reports = Reports
 nav-vehicles = Vehicles
 nav-settings = Settings
 nav-diagnostics = Diagnostics
+nav-help = Help
 
 ## Counts
 
@@ -1505,7 +1506,7 @@ fuel-not-towing = Not towing
 fuel-another-vehicle = Another vehicle
 fuel-info-full = Filled full: the tank was filled until the pump stopped. Economy runs from one full fill-up to the next; a partial fill-up's fuel is added into the next full one, and it has no figure of its own.
 fuel-info-missed = Missed previous fill-up: a fill-up since the last one here wasn't logged. The stretch it ends can't be measured, so it's left out of the averages and shows as a gap.
-fuel-info-label = What this means
+info-label = What this means
 
 ## Events: fuel-ups and readings (milestone 6)
 
@@ -2974,3 +2975,7 @@ setup-restore-action = Restore
 
 ## Help (#096)
 help-topic-formulas = Formulas
+help-topics = Help topics
+help-back = ← Help
+help-more = More in Help →
+help-panel-close = Close help
