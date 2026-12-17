@@ -22,6 +22,7 @@ use domain::api::{FuelOutcome, FuelView};
 use domain::asset::AssetId;
 use domain::event::EventId;
 use domain::fuel::{Average, DropReason, FillPart, Stretch};
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::location::TimeZone;
 use domain::preferences::{EconomyUnit, Preferences};
@@ -302,7 +303,10 @@ fn StretchChart(
         });
     rsx! {
         div { class: "fuel-chart-head",
-            h3 { class: "section-heading", {tr(messages::FUEL_CHART).to_uppercase()} }
+            div { class: "with-info",
+                h3 { class: "section-heading", {tr(messages::FUEL_CHART).to_uppercase()} }
+                super::InfoButton { info: Info::FuelTab }
+            }
             button { class: "link-button", r#type: "button", onclick: move |_| table.set(!table()),
                 {tr(if table() { messages::FUEL_SHOW_CHART } else { messages::FUEL_SHOW_TABLE })}
             }

@@ -947,6 +947,8 @@ a.secondary-button {
 
 .chip-anchor {
     position: relative;
+    display: flex;
+    align-items: center;
 }
 
 .chip {
@@ -5782,6 +5784,25 @@ button.spec-row:focus-visible {
 
 .info-popover:focus {
     outline: none;
+}
+
+/* An ⓘ at the end of a line of text, or beside the mode menu at the top right: its popover
+   opens leftwards, so it stays on the screen. */
+.with-info > p + .info-anchor .info-popover,
+.chip-anchor .info-popover {
+    right: 0;
+    left: auto;
+}
+
+/* A heading or a line of text with its ⓘ beside it. */
+.with-info {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.with-info > p {
+    flex: 1 1 auto;
 }
 
 .info-popover p {

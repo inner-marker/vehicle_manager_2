@@ -61,7 +61,7 @@ pub(crate) use diagnostics::Diagnostics;
 pub(crate) use due_list::{Due, DueList};
 pub(crate) use event_page::EventDetail;
 pub(crate) use groups::Groups;
-pub(crate) use help::{Help, HelpPage, HelpPanelDialog, provide_help_panel};
+pub(crate) use help::{Help, HelpPage, HelpPanelDialog, InfoButton, provide_help_panel};
 pub(crate) use household_roles::Roles;
 pub(crate) use log_chooser::{LogChooserDialog, LogEvent, may_log_for, provide_log_chooser};
 pub(crate) use log_form::{CorrectEvent, EditEvent, LogForm, LogService, RepairSquawk};

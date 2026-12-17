@@ -11,6 +11,7 @@ use dioxus::prelude::*;
 use domain::access::{GrantTarget, Role};
 use domain::api::{GarageView, RoleSummary, UserAdminOutcome, UserSummary};
 use domain::custom_role::CustomRoleId;
+use domain::help::Info;
 use domain::i18n::{MessageArg, messages};
 
 use super::users::{
@@ -235,7 +236,10 @@ pub(crate) fn RolesSection(
     let id = user.id;
     rsx! {
         div { class: "roles-heading",
-            h3 { class: "section-heading", {tr(messages::USERS_ROLES_HEADING)} }
+            div { class: "with-info",
+                h3 { class: "section-heading", {tr(messages::USERS_ROLES_HEADING)} }
+                super::InfoButton { info: Info::PersonRoles }
+            }
             button { class: "link-button", onclick: move |_| adding.set(true), {tr(messages::ROLES_ADD)} }
         }
         if user.roles.is_empty() {

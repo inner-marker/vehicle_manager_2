@@ -33,6 +33,7 @@ use domain::event::{
 };
 use domain::event_check::{PastReading, Warning};
 use domain::event_form::{NO, YES};
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, Translator, messages};
 use domain::location::{CountryCode, SavedPlace, SavedPlaceId, TimeZone};
 use domain::log_area;
@@ -1810,12 +1811,12 @@ fn FuelPart(inputs: Inputs, units: Preferences) -> Element {
                     input { r#type: "checkbox", checked: full(), onchange: move |event| full.set(event.checked()) }
                     span { {tr(messages::LOG_FILLED_FULL)} }
                 }
-                InfoButton { summary: messages::FUEL_INFO_FULL }
+                InfoButton { info: Info::FilledFull }
                 label { class: "switch",
                     input { r#type: "checkbox", checked: missed(), onchange: move |event| missed.set(event.checked()) }
                     span { {tr(messages::LOG_MISSED)} }
                 }
-                InfoButton { summary: messages::FUEL_INFO_MISSED }
+                InfoButton { info: Info::Missed }
             }
             FormError { message: inputs.problem_at(Target::Fuel) }
         }

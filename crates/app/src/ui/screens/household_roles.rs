@@ -8,6 +8,7 @@ use dioxus::prelude::*;
 use domain::access::{AssetAction, Permissions, Role};
 use domain::api::{RoleSummary, RolesOutcome, RolesView};
 use domain::custom_role::{CustomRole, CustomRoleId, offered_permissions};
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::label::Label;
 
@@ -144,7 +145,10 @@ pub(crate) fn Roles() -> Element {
     rsx! {
         div { class: layout,
             div { class: "users-list",
-                p { class: "muted-note", {tr(messages::HOUSEHOLD_ROLES_INTRO)} }
+                div { class: "with-info",
+                    p { class: "muted-note", {tr(messages::HOUSEHOLD_ROLES_INTRO)} }
+                    super::InfoButton { info: Info::Roles }
+                }
                 for role in BUILT_IN {
                     button {
                         key: "{role:?}",

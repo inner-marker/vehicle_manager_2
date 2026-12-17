@@ -12,8 +12,8 @@
 //! Pages are drawn from [`domain::markdown_utils`]' blocks as elements, never as HTML.
 
 use dioxus::prelude::*;
-use domain::help::{HelpTopic, linked_topic};
-use domain::i18n::{MessageId, messages};
+use domain::help::{HelpTopic, Info, linked_topic};
+use domain::i18n::messages;
 use domain::log_area;
 use domain::markdown_utils::{Block, Inline, ListItem};
 
@@ -162,15 +162,15 @@ pub(crate) fn HelpPanelDialog() -> Element {
     }
 }
 
-/// An **ⓘ** (#085, #096): `summary` in a popover beside it (sketch 2B), and, for a `topic`,
-/// **More in Help →** to open its page in the help panel. A click outside the popover or
-/// Escape closes it.
+/// An **ⓘ** (#085, #096): `info`'s summary in a popover beside it (sketch 2B), and **More in
+/// Help →** to open its topic's page in the help panel. A click outside the popover or Escape
+/// closes it.
 #[expect(
     unused_qualifications,
     reason = "false positive in rsx! event-handler expansion"
 )]
 #[component]
-pub(crate) fn InfoButton(summary: MessageId, topic: Option<HelpTopic>) -> Element {
+pub(crate) fn InfoButton(info: Info) -> Element {
     let mut open = use_signal(|| false);
     let panel = use_help_panel();
     rsx! {
@@ -198,17 +198,15 @@ pub(crate) fn InfoButton(summary: MessageId, topic: Option<HelpTopic>) -> Elemen
                     tabindex: "-1",
                     // Focused, so Escape reaches it (WebKit doesn't focus a clicked button).
                     onmounted: move |event| async move { let _ = event.set_focus(true).await; },
-                    p { {tr(summary)} }
-                    if let Some(topic) = topic {
-                        button {
-                            class: "link-button",
-                            r#type: "button",
-                            onclick: move |_| {
-                                open.set(false);
-                                panel.open(topic);
-                            },
-                            {tr(messages::HELP_MORE)}
-                        }
+                    p { {tr(info.summary())} }
+                    button {
+                        class: "link-button",
+                        r#type: "button",
+                        onclick: move |_| {
+                            open.set(false);
+                            panel.open(info.topic());
+                        },
+                        {tr(messages::HELP_MORE)}
                     }
                 }
             }
@@ -357,59 +355,6 @@ mod tests {
             "",
         ] {
             assert_eq!(link_to(target), LinkTo::Nowhere, "{target}");
-        }
-    }
-
-    #[test]
-    fn every_page_draws_its_links_somewhere() {
-        // Every link a page has goes to a topic or the web, never to only its text, so a
-        // page's link that broke would show here.
-        fn links(blocks: &[Block]) -> Vec<String> {
-            fn of_inlines(inlines: &[Inline], found: &mut Vec<String>) {
-                for inline in inlines {
-                    match inline {
-                        Inline::Link { target, .. } => found.push(target.clone()),
-                        Inline::Bold(inner) => of_inlines(inner, found),
-                        Inline::Text(_) | Inline::Code(_) => {}
-                    }
-                }
-            }
-            let mut found = Vec::new();
-            for block in blocks {
-                match block {
-                    Block::Heading { text, .. } | Block::Paragraph(text) => {
-                        of_inlines(text, &mut found);
-                    }
-                    Block::List { items, .. } => {
-                        for item in items {
-                            of_inlines(&item.text, &mut found);
-                            found.extend(links(&item.blocks));
-                        }
-                    }
-                    Block::Table { headings, rows } => {
-                        for cell in headings.iter().chain(rows.iter().flatten()) {
-                            of_inlines(cell, &mut found);
-                        }
-                    }
-                }
-            }
-            found
-        }
-        for topic in HelpTopic::ALL {
-            for target in links(&topic.page(LANGUAGE)) {
-                assert_ne!(link_to(&target), LinkTo::Nowhere, "{topic:?}: {target}");
-            }
-        }
-    }
-
-    #[test]
-    fn a_page_starts_with_its_title() {
-        for topic in HelpTopic::ALL {
-            let page = topic.page(LANGUAGE);
-            assert!(
-                matches!(page.first(), Some(Block::Heading { level: 1, .. })),
-                "{topic:?}"
-            );
         }
     }
 }

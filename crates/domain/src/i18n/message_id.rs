@@ -4917,6 +4917,36 @@ define_messages! {
     SETUP_RESTORE_ACTION => "setup-restore-action",
     /// Help: the formulas topic's name in the list of topics.
     HELP_TOPIC_FORMULAS => "help-topic-formulas",
+    /// Help: the fuel economy topic's name.
+    HELP_TOPIC_FUEL_ECONOMY => "help-topic-fuel-economy",
+    /// Help: the due soon and warnings topic's name.
+    HELP_TOPIC_DUE_SOON => "help-topic-due-soon",
+    /// Help: the roles and modes topic's name.
+    HELP_TOPIC_ROLES_AND_MODES => "help-topic-roles-and-modes",
+    /// Help: the importing and backups topic's name.
+    HELP_TOPIC_IMPORTING_AND_BACKUPS => "help-topic-importing-and-backups",
+    /// ⓘ on the Fuel tab's Economy by stretch.
+    INFO_FUEL_TAB => "info-fuel-tab",
+    /// ⓘ on Due & squawks.
+    INFO_DUE => "info-due",
+    /// ⓘ on a requirement's rules.
+    INFO_SCHEDULE_RULES => "info-schedule-rules",
+    /// ⓘ beside the mode menu.
+    INFO_MODES => "info-modes",
+    /// ⓘ on the Roles screen.
+    INFO_ROLES => "info-roles",
+    /// ⓘ on a person's roles, in Users.
+    INFO_PERSON_ROLES => "info-person-roles",
+    /// ⓘ on Back up the household.
+    INFO_BACKUP => "info-backup",
+    /// ⓘ on Restore a backup.
+    INFO_RESTORE => "info-restore",
+    /// ⓘ on Import a vehicle.
+    INFO_IMPORT_VEHICLE => "info-import-vehicle",
+    /// ⓘ on Import fuel-ups' first step.
+    INFO_FUEL_IMPORT => "info-fuel-import",
+    /// ⓘ on Export backup….
+    INFO_EXPORT_BACKUP => "info-export-backup",
     /// Help: the list of topics' name, for screen readers.
     HELP_TOPICS => "help-topics",
     /// Help, on a narrow window: back from a page to the list of topics.

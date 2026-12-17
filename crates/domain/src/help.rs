@@ -13,6 +13,14 @@ pub const LINK_PREFIX: &str = "help:";
 /// One help topic.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HelpTopic {
+    /// Full and partial fill-ups, stretches, averages, and the bands.
+    FuelEconomy,
+    /// Requirements and their rules, the warnings, messages, and squawks.
+    DueSoon,
+    /// Roles, custom roles, and the modes.
+    RolesAndModes,
+    /// Backups, restoring, vehicle files, CSV, importing fuel-ups, and standalone's backups.
+    ImportingAndBackups,
     /// Calculated fields and derived meters (#085's guide, moved in from `docs/help/`).
     Formulas,
 }
@@ -22,12 +30,22 @@ const TRANSLATED: [(&str, HelpTopic, &str); 0] = [];
 
 impl HelpTopic {
     /// Every topic, in the order the Help screen lists them.
-    pub const ALL: [Self; 1] = [Self::Formulas];
+    pub const ALL: [Self; 5] = [
+        Self::FuelEconomy,
+        Self::DueSoon,
+        Self::RolesAndModes,
+        Self::ImportingAndBackups,
+        Self::Formulas,
+    ];
 
     /// The topic's name in addresses and links (`help:formulas`, `/help/formulas`).
     #[must_use]
     pub const fn slug(self) -> &'static str {
         match self {
+            Self::FuelEconomy => "fuel-economy",
+            Self::DueSoon => "due-soon",
+            Self::RolesAndModes => "roles-and-modes",
+            Self::ImportingAndBackups => "importing-and-backups",
             Self::Formulas => "formulas",
         }
     }
@@ -42,6 +60,10 @@ impl HelpTopic {
     #[must_use]
     pub const fn title(self) -> MessageId {
         match self {
+            Self::FuelEconomy => messages::HELP_TOPIC_FUEL_ECONOMY,
+            Self::DueSoon => messages::HELP_TOPIC_DUE_SOON,
+            Self::RolesAndModes => messages::HELP_TOPIC_ROLES_AND_MODES,
+            Self::ImportingAndBackups => messages::HELP_TOPIC_IMPORTING_AND_BACKUPS,
             Self::Formulas => messages::HELP_TOPIC_FORMULAS,
         }
     }
@@ -50,6 +72,12 @@ impl HelpTopic {
     #[must_use]
     pub const fn english(self) -> &'static str {
         match self {
+            Self::FuelEconomy => include_str!("../locales/en-US/help/fuel-economy.md"),
+            Self::DueSoon => include_str!("../locales/en-US/help/due-soon.md"),
+            Self::RolesAndModes => include_str!("../locales/en-US/help/roles-and-modes.md"),
+            Self::ImportingAndBackups => {
+                include_str!("../locales/en-US/help/importing-and-backups.md")
+            }
             Self::Formulas => include_str!("../locales/en-US/help/formulas.md"),
         }
     }
@@ -68,6 +96,92 @@ impl HelpTopic {
     #[must_use]
     pub fn page(self, language: &str) -> Vec<Block> {
         markdown_utils::parse(self.source(language))
+    }
+}
+
+/// Every **ⓘ** in the app (sketch part 3 of `p6m9-help-options.svg`): a short summary shown
+/// beside it, and the topic its **More in Help →** opens. The formula box's own help is apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Info {
+    /// The fuel-up form's Filled to full (#085).
+    FilledFull,
+    /// The fuel-up form's Missed a fill-up (#085).
+    Missed,
+    /// The Fuel tab's Economy by stretch.
+    FuelTab,
+    /// Due & squawks, beside its filters.
+    Due,
+    /// A requirement's rules: Due when, whichever comes first.
+    ScheduleRules,
+    /// The mode menu.
+    Modes,
+    /// The Roles screen.
+    Roles,
+    /// A person's roles, in Users.
+    PersonRoles,
+    /// Backup and import: Back up the household.
+    Backup,
+    /// Backup and import: Restore a backup.
+    Restore,
+    /// Backup and import: Import a vehicle.
+    ImportVehicle,
+    /// Import fuel-ups, step 1.
+    FuelImport,
+    /// Standalone's Export backup….
+    ExportBackup,
+}
+
+impl Info {
+    /// Every ⓘ.
+    pub const ALL: [Self; 13] = [
+        Self::FilledFull,
+        Self::Missed,
+        Self::FuelTab,
+        Self::Due,
+        Self::ScheduleRules,
+        Self::Modes,
+        Self::Roles,
+        Self::PersonRoles,
+        Self::Backup,
+        Self::Restore,
+        Self::ImportVehicle,
+        Self::FuelImport,
+        Self::ExportBackup,
+    ];
+
+    /// What the popover says.
+    #[must_use]
+    pub const fn summary(self) -> MessageId {
+        match self {
+            Self::FilledFull => messages::FUEL_INFO_FULL,
+            Self::Missed => messages::FUEL_INFO_MISSED,
+            Self::FuelTab => messages::INFO_FUEL_TAB,
+            Self::Due => messages::INFO_DUE,
+            Self::ScheduleRules => messages::INFO_SCHEDULE_RULES,
+            Self::Modes => messages::INFO_MODES,
+            Self::Roles => messages::INFO_ROLES,
+            Self::PersonRoles => messages::INFO_PERSON_ROLES,
+            Self::Backup => messages::INFO_BACKUP,
+            Self::Restore => messages::INFO_RESTORE,
+            Self::ImportVehicle => messages::INFO_IMPORT_VEHICLE,
+            Self::FuelImport => messages::INFO_FUEL_IMPORT,
+            Self::ExportBackup => messages::INFO_EXPORT_BACKUP,
+        }
+    }
+
+    /// The topic **More in Help →** opens.
+    #[must_use]
+    pub const fn topic(self) -> HelpTopic {
+        match self {
+            Self::FilledFull | Self::Missed | Self::FuelTab => HelpTopic::FuelEconomy,
+            Self::Due | Self::ScheduleRules => HelpTopic::DueSoon,
+            Self::Modes | Self::Roles | Self::PersonRoles => HelpTopic::RolesAndModes,
+            Self::Backup
+            | Self::Restore
+            | Self::ImportVehicle
+            | Self::FuelImport
+            | Self::ExportBackup => HelpTopic::ImportingAndBackups,
+        }
     }
 }
 

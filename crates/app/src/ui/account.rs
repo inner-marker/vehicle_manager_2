@@ -12,6 +12,7 @@
 use dioxus::prelude::*;
 use domain::access::ActiveMode;
 use domain::api::SwitchModeOutcome;
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::log_area;
 
@@ -118,6 +119,7 @@ pub(crate) fn ModeChip() -> Element {
                 {tr(mode_label(current))}
                 span { class: "chip-caret", "▾" }
             }
+            super::screens::InfoButton { info: Info::Modes }
             if menu_open() {
                 div { class: "menu-scrim", onclick: move |_| menu_open.set(false) }
                 div { class: "chip-menu", role: "menu",
@@ -480,7 +482,10 @@ fn ExportBackupDialog() -> Element {
             // Made by the server: off while it can't be reached.
             div { class: "dialog needs-server-zone", role: "dialog", "aria-modal": "true",
                 h2 { class: "dialog-title", {tr(messages::EXPORT_BACKUP_TITLE)} }
-                p { class: "dialog-text", {tr(messages::EXPORT_BACKUP_INTRO)} }
+                div { class: "with-info",
+                    p { class: "dialog-text", {tr(messages::EXPORT_BACKUP_INTRO)} }
+                    super::screens::InfoButton { info: Info::ExportBackup }
+                }
                 if admin {
                     crate::ui::screens::DownloadBackup { in_dialog: true }
                 } else {

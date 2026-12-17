@@ -22,6 +22,7 @@ use domain::api::{
     RestoreProblem, UploadToken,
 };
 use domain::archive::restore::{FIRST_SENTENCE, SECOND_SENTENCE, size_text, typed_matches};
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::secret::Secret;
 use domain::sync::TemporaryPassword;
@@ -189,7 +190,10 @@ pub(crate) fn DownloadBackup(in_dialog: bool) -> Element {
     let making = matches!(status(), Some(BackupOutcome::Making));
     rsx! {
         if !in_dialog {
-            h2 { class: "section-heading", {tr(messages::BACKUP_HEADING)} }
+            div { class: "with-info",
+                h2 { class: "section-heading", {tr(messages::BACKUP_HEADING)} }
+                super::InfoButton { info: Info::Backup }
+            }
             p { class: "muted-note", {tr(messages::BACKUP_INTRO)} }
         }
         match status() {
@@ -569,7 +573,10 @@ pub(super) fn RestoreBackup() -> Element {
         },
     };
     rsx! {
-        h2 { class: "section-heading", {tr(messages::RESTORE_HEADING)} }
+        div { class: "with-info",
+            h2 { class: "section-heading", {tr(messages::RESTORE_HEADING)} }
+            super::InfoButton { info: Info::Restore }
+        }
         p { class: "muted-note", {tr(messages::RESTORE_INTRO)} }
         if let Stage::Step(step, _) = stage() {
             p { class: "muted-note", {tr_with(messages::RESTORE_STEP, &[("step", MessageArg::from(i64::from(step)))])} }
