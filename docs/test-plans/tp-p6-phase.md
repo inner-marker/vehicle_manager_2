@@ -461,6 +461,47 @@ The bad rows: **5** (odometer lower than row 4's), **6** (gallons not a number),
 
 **Not by hand:** a file near the limits, or a damaged or hostile workbook (the tests make them); a date order that must be asked (every day 12 or under: the tests cover it); Excel itself (no Excel on the Mac; Numbers' `.xlsx` is what's used here).
 
+## Milestone 9: Help in the app
+
+**Before this section:** about 25 minutes, the Mac (the desktop app and a browser) and the phone's browser. `admin` (the household's Admin) and Sam (Driver). `Test truck`, with a few fuel-ups and a maintenance schedule. For 9.17, `Log.xlsx` from milestone 8 (or any workbook whose Date column holds real dates).
+
+**Intended behavior:**
+- **Help** is last in the sidebar (and the phone's menu), for everyone, in every mode, offline too: the pages are built into the app. Five topics: **Fuel economy** (shown first), **Due soon and warnings**, **Roles and modes**, **Importing and backups**, and **Formulas**.
+- **Wide window:** the topics in a column beside the page, as Settings. **Narrow window:** the list of topics; each opens alone with **← Help**.
+- **Pages** have headings, paragraphs, lists, tables, bold, and `code`. A link to another topic opens it in the app; nothing on a page runs as HTML.
+- **ⓘ** shows a short summary in a popover beside it, closing on a click outside it or Escape; **More in Help →** opens the topic's page in a **panel over the screen**, closing on ✕, a click outside it, or Escape, and what's typed behind it stays. Links in the panel change its page.
+- **The ⓘs:** Filled to full and Missed a fill-up on the fuel-up form; the Fuel tab's Economy by stretch; Due & squawks (after its filters); a requirement's Due when, whichever comes first; beside the mode menu; the Roles screen; a person's Roles in Users; Back up the household, Restore a backup, and Import a vehicle; Import fuel-ups' first step; Export backup… (standalone only).
+- **The formula box's Full guide →** opens Formulas in the panel, not GitHub.
+- **An `.xlsx`'s dates** (written-out dates, which every order reads alike) no longer ask for the date order: "(found from the dates)".
+
+| Done | # | Step | Expected result |
+|---|---|---|---|
+| [ ] | 9.1 | **Desktop app**, `admin` in **Driver mode**: the sidebar | **Help** last, with a ⓘ-like question-mark icon. |
+| [ ] | 9.2 | **Help** | The top bar says Help; the topics in a column (Fuel economy marked), its page beside them. The address is `/help`. |
+| [ ] | 9.3 | Each topic in turn | Each page opens beside the list, starting with its title. Due soon and warnings has the table of steps (OK to Overdue) with borders; Roles and modes the table of roles; Formulas both its tables, scrolling sideways on their own if the window is narrow. Bold and `code` show as such; no `**`, `#`, or `|` left showing. |
+| [ ] | 9.4 | Fuel economy → the link **Importing and backups** at the bottom | Importing and backups opens (`/help/importing-and-backups`). The browser's back (or the desktop's) returns to Fuel economy. |
+| [ ] | 9.5 | Reread each page against the app | Every screen, button, and setting named is there under that name; nothing described works differently. Note anything that doesn't match. |
+| [ ] | 9.6 | **Tailscale off**: Help, and two topics | The pages still open (built in). Tailscale **on**. |
+| [ ] | 9.7 | **Phone**, Sam: the menu → **Help** | The list of topics alone. Tap Due soon and warnings: its page alone, with **← Help** at the top; the tables scroll sideways inside the page, not the whole screen. **← Help** returns to the list. |
+| [ ] | 9.8 | **Phone**, Sam: `Test truck` → **+ Log** → Fuel-up. Type a volume and a price, then tap the **ⓘ** beside **Filled to full** | A popover beside the ⓘ: "Filled full: the tank was filled until…", and **More in Help →**. It stays on the screen. Tap outside it: it closes, and nothing else happened (the tap didn't press what was under it). |
+| [ ] | 9.9 | The ⓘ beside **Missed a fill-up** → **More in Help →** | The popover closes; Fuel economy opens in a panel over the form. Its **Importing and backups** link changes the panel's page. ✕ closes it: the volume and price typed are still there. Cancel the fuel-up. |
+| [ ] | 9.10 | **Desktop**, a fuel-up form: open an ⓘ, then press **Escape**; then **More in Help →**, and **Escape** again | Escape closes the popover; Escape closes the panel. Cancel the fuel-up. |
+| [ ] | 9.11 | `Test truck`'s **Fuel** tab: the ⓘ beside **ECONOMY BY STRETCH** | Its summary (stretches, averages, gaps); **More in Help →** opens Fuel economy. |
+| [ ] | 9.12 | **Due & squawks**: the ⓘ after the filters | Its summary (the steps, open squawks under the household's word); More in Help → Due soon and warnings. |
+| [ ] | 9.13 | Maintainer mode: `Test truck` → Maintenance → **Set up** → a requirement: the ⓘ beside **DUE WHEN, WHICHEVER COMES FIRST** | Its summary; More in Help → Due soon and warnings. Close without saving. |
+| [ ] | 9.14 | The ⓘ beside the **mode menu** (top right), on the desktop and on the phone | Its summary opens leftwards and stays on the screen on both; More in Help → Roles and modes. The mode menu still opens and works. |
+| [ ] | 9.15 | Admin mode: **Roles**, the ⓘ after the intro; **Users** → a person → the ⓘ beside **ROLES** | Each summary; each More in Help → Roles and modes. |
+| [ ] | 9.16 | Admin mode: **Backup and import**: the ⓘs beside **Back up the household**, **Import a vehicle**, and **Restore a backup** | Each summary; each More in Help → Importing and backups. |
+| [ ] | 9.17 | Maintainer mode: `Test truck` → Fuel → **⬆ Import fuel-ups…**: the ⓘ after the intro; then **Choose a file…** → `Log.xlsx` | The summary; More in Help → Importing and backups. Step 2: the date order says the dates' order was **found from the dates**, with no choice to make (milestone 8's 8.17 asked). **Cancel**. |
+| [ ] | 9.18 | **Desktop**, a vehicle's Setup → **+ Calculated field**: type `cost ÷`, then **ⓘ How to write one** → **Full guide →** | Formulas opens in the panel inside the app (not a browser or GitHub). ✕: the formula `cost ÷` is still typed. Cancel. |
+| [ ] | 9.19 | **Standalone** (if milestone 7's this-computer-only household is still on the Mac; else skip): account menu → **Export backup…** → the ⓘ after the intro | Its summary, inside the dialog; More in Help → Importing and backups opens over the dialog; ✕ returns to the dialog. |
+| [ ] | 9.20 | The browser, signed in: type the address `/help/no-such-topic` | The list of topics (as `/help`), not an error. |
+| [ ] | 9.21 | Desktop: Diagnostics, Minimum level **Debug**, after a few ⓘs and panels | "help panel opened" lines with the topic's name only; nothing else from the pages. |
+
+**Milestone 9 also checks, in the automated tests:** the Markdown reader (headings, paragraphs, nested lists, tables, bold, code, links, escapes, unclosed marks as text; any text reads without panicking and keeps its words); every topic's page starts with its title, links only to topics or `https://`, and has whole table rows; every topic's title and every ⓘ's summary exist in English; every topic but Formulas has an ⓘ leading to it; a language without a page shows English; where links go (`javascript:`, `http:`, and unknown topics are only text); the Help routes and the sidebar (15 items, Help last, for everyone); dates that read alike in every order need no choice.
+
+**Not by hand:** a translated page (only English exists); a page with HTML or a script in it (the reader never makes HTML, and the tests cover such text).
+
 ## Human notes
 
 - on the locked screen, even if the focus is not on the pin field, typing numbers should fill in the PIN. Currently, after locking from the menu, I have to click the 6 empty circles before typing.
