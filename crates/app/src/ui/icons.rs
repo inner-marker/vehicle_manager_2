@@ -60,6 +60,8 @@ pub(crate) enum Icon {
     VehicleTypes,
     /// The Roles screen (#091).
     Roles,
+    /// The Help screen (#096).
+    Help,
 }
 
 impl Icon {
@@ -105,6 +107,7 @@ impl Icon {
             Self::Bicycle => include_str!("../../assets/icons/bike.svg"),
             Self::Flag | Self::VehicleTypes => include_str!("../../assets/icons/flag.svg"),
             Self::Roles => include_str!("../../assets/icons/shield.svg"),
+            Self::Help => include_str!("../../assets/icons/circle-help.svg"),
         }
     }
 }

@@ -41,6 +41,7 @@ pub(crate) fn Shell() -> Element {
     let vehicles = provide_vehicles_context();
     let chooser = super::screens::provide_log_chooser();
     super::screens::provide_squawk_sheet();
+    super::screens::provide_help_panel();
     // The household's word for squawks (#064) is in the navigation's labels.
     let _word = super::SQUAWK_WORD();
     // Ask the server again on every navigation, so an Admin mode it ended after 15 idle
@@ -119,6 +120,8 @@ pub(crate) fn Shell() -> Element {
         | Route::Backup {}
         | Route::Settings {}
         | Route::Diagnostics {}
+        | Route::Help {}
+        | Route::HelpPage { .. }
         | Route::NotFound { .. } => tr(route.title()),
     };
     // + Log starts on the vehicle whose page (or form) this is.
@@ -150,6 +153,8 @@ pub(crate) fn Shell() -> Element {
         | Route::Backup {}
         | Route::Settings {}
         | Route::Diagnostics {}
+        | Route::Help {}
+        | Route::HelpPage { .. }
         | Route::NotFound { .. } => None,
     };
     let mut menu_open = use_signal(|| false);
@@ -293,6 +298,7 @@ pub(crate) fn Shell() -> Element {
             }
             super::screens::LogChooserDialog {}
             super::screens::SquawkSheetDialog {}
+            super::screens::HelpPanelDialog {}
         }
     }
 }

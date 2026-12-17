@@ -12,6 +12,7 @@ use domain::api::{ArchiveSummary, ImportOutcome, ImportProblem};
 use domain::archive::import::{ChoiceProblem, ImportChoices, PersonChoice};
 use domain::asset::{AssetId, AssetName};
 use domain::group::GroupId;
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::user::{UserId, Username};
 
@@ -105,7 +106,10 @@ pub(crate) fn Backup() -> Element {
             super::backup_restore::DownloadBackup { in_dialog: false }
         }
         section { class: "backup-section",
-            h2 { class: "section-heading", {tr(messages::IMPORT_HEADING)} }
+            div { class: "with-info",
+                h2 { class: "section-heading", {tr(messages::IMPORT_HEADING)} }
+                super::InfoButton { info: Info::ImportVehicle }
+            }
             p { class: "muted-note", {tr(messages::IMPORT_INTRO)} }
             ImportVehicle {}
         }

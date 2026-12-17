@@ -23,6 +23,7 @@ use domain::api::{
 use domain::custom_field::{CustomField, CustomFieldId, FieldKind};
 use domain::event::EventLocation;
 use domain::fuel_import::{ColumnKind, RowTrouble, missing_columns, not_imported_csv};
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, messages};
 use domain::location::{LocationSource, Place, SavedPlace, SavedPlaceId, TimeZone};
 use domain::meter::{Meter, MeterDimension, MeterId};
@@ -796,7 +797,10 @@ fn Steps(view: AssetView, on_close: EventHandler<bool>) -> Element {
         Stage::Picking | Stage::Reading => {
             let busy = stage() == Stage::Reading;
             rsx! {
-                p { class: "muted-note", {tr(messages::FUEL_IMPORT_INTRO)} }
+                div { class: "with-info",
+                    p { class: "muted-note", {tr(messages::FUEL_IMPORT_INTRO)} }
+                    super::InfoButton { info: Info::FuelImport }
+                }
                 label { class: "sheet-choice",
                     input {
                         r#type: "file",

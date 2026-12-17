@@ -13,7 +13,7 @@ pub(crate) enum NavSection {
     Vehicles,
     /// Everyday screens: Due & squawks, Messages, Timeline, Reports.
     Main,
-    /// Below the divider: Users and Groups (Admins only), Places, Settings, Diagnostics.
+    /// Below the divider: Users and Groups (Admins only), Places, Settings, Diagnostics, Help.
     Manage,
 }
 
@@ -103,6 +103,8 @@ pub(crate) fn nav_items() -> Vec<NavItem> {
             messages::NAV_DIAGNOSTICS,
             Icon::Diagnostics,
         ),
+        // Last, for everyone, and offline too: the pages are built into the app (#096).
+        manage(Route::Help {}, messages::NAV_HELP, Icon::Help),
     ]
 }
 
@@ -113,7 +115,7 @@ mod tests {
     #[test]
     fn every_nav_item_has_a_route_message_and_icon() {
         let items = nav_items();
-        assert_eq!(items.len(), 14);
+        assert_eq!(items.len(), 15);
         // The nav label and the top-bar title come from the same message, except the phone's
         // Vehicles tab, whose screen is titled "All vehicles".
         for item in items
@@ -135,6 +137,13 @@ mod tests {
             admin_only,
             [Route::Users {}, Route::Groups {}, Route::Backup {}]
         );
+    }
+
+    #[test]
+    fn help_is_last_and_for_everyone() {
+        let items = nav_items();
+        let last = items.last().map(|item| (&item.route, item.admin_only));
+        assert_eq!(last, Some((&Route::Help {}, false)));
     }
 
     #[test]

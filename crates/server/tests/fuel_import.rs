@@ -446,6 +446,8 @@ mod fuel_import {
         let bytes = workbook(&[("Fuel log", rows)]);
         let read = file(receive(importing, truck, Body::from(bytes)).await);
         assert_eq!(read.sheets, ["Fuel log"]);
+        // Its dates arrive written out, which every order reads alike: none to ask for.
+        assert_eq!(read.date_orders, [DateOrder::YearMonthDay]);
         let mut settings = suggested(truck, &read);
 
         let without = checked(check(importing, &read.upload, &settings).await);

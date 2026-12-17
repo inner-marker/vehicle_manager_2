@@ -13,6 +13,7 @@
 use dioxus::prelude::*;
 use domain::api::{DueSubject, FleetDue, FleetOutcome, FleetView};
 use domain::due::{DueStep, FleetCounts};
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, messages};
 
 use super::documents::type_name;
@@ -139,6 +140,7 @@ fn DueScreen(filter: DueFilter) -> Element {
                         {tr(label)}
                     }
                 }
+                super::InfoButton { info: Info::Due }
             }
             if nothing {
                 p { class: "placeholder", {tr(messages::DUE_LIST_NOTHING)} }

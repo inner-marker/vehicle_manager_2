@@ -176,7 +176,9 @@ Proposed to keep early phases from blocking later growth. Each is cheap now and 
   - **How it's shown:** "First at 100,000 mi, then every 50,000 mi"; and once the first is done, only the repeating part.
   - **Copying a schedule** (#031) onto a vehicle that's already past the first interval.
 
-### 22. Help pages in the app 🟡
+### 22. Help pages in the app ✅
+*Decided 2026-12-16: `docs/decisions.md` #096 (Markdown per topic and language, built in; Help in the sidebar; ⓘ popovers). Built in Phase 6 milestone 9.*
+
 *Raised by the human, 2026-11-18, planning Phase 5 milestone 7 · Suggested phase: Phase 6 or later · **Placed:** Phase 6 milestone 9 (#089; milestone 8 until #73 was placed before it, 2026-12-14)*
 
 - **Idea:** help pages inside the app, starting with formulas, in place of milestone 7's `docs/help/formulas.md` on GitHub.

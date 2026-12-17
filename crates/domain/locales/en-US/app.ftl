@@ -15,6 +15,7 @@ nav-reports = Reports
 nav-vehicles = Vehicles
 nav-settings = Settings
 nav-diagnostics = Diagnostics
+nav-help = Help
 
 ## Counts
 
@@ -1505,7 +1506,7 @@ fuel-not-towing = Not towing
 fuel-another-vehicle = Another vehicle
 fuel-info-full = Filled full: the tank was filled until the pump stopped. Economy runs from one full fill-up to the next; a partial fill-up's fuel is added into the next full one, and it has no figure of its own.
 fuel-info-missed = Missed previous fill-up: a fill-up since the last one here wasn't logged. The stretch it ends can't be measured, so it's left out of the averages and shows as a gap.
-fuel-info-label = What this means
+info-label = What this means
 
 ## Events: fuel-ups and readings (milestone 6)
 
@@ -2971,3 +2972,25 @@ setup-restore-link = Restore from a backup instead
 setup-restore-title = Restore from a backup
 setup-restore-intro = Put a household backup onto this new server. Everyone in it gets a temporary password, shown once.
 setup-restore-action = Restore
+
+## Help (#096)
+help-topic-formulas = Formulas
+help-topic-fuel-economy = Fuel economy
+help-topic-due-soon = Due soon and warnings
+help-topic-roles-and-modes = Roles and modes
+help-topic-importing-and-backups = Importing and backups
+info-fuel-tab = Each figure is one stretch, from a full fill-up to the next: the distance over all the fuel bought for it. The averages are total distance over total fuel, and a gap is a stretch that couldn't be measured.
+info-due = What's coming due on every vehicle you can see, most urgent first: Coming up, Due soon, Due very soon, and Overdue, from how much of its interval is left or how many days to its date. Open { $squawks } follow.
+info-schedule-rules = It's due at whichever rule comes first. Each rule counts from the last job that did it, or from Last done before these records.
+info-modes = You work in one mode at a time, as far as your roles go. Signing in starts in Driver mode; Admin mode asks for your password or PIN, and ends by itself when you're idle.
+info-roles = A role is a set of permissions, given on all vehicles, a group, or one vehicle. The built-in roles stay as they are; your own roles allow what's ticked.
+info-person-roles = Each role applies on all vehicles, one group, or one vehicle. Someone with several roles gets everything each one gives.
+info-backup = A backup is one .zip with everything on this server, but never a password or PIN. Download it and keep it somewhere safe: it isn't encrypted.
+info-restore = Replaces everything here with what a backup holds, once a backup of now has been downloaded. Everyone is signed out.
+info-import-vehicle = Brings in a vehicle file from this app. A vehicle already here is refused unless imported as a copy; each person its records name is linked to an account here, or made a new one.
+info-fuel-import = Each row becomes a finalized fuel-up, checked as if typed in. Rows already here are skipped, and rows that won't go in can be fixed by hand or downloaded.
+info-export-backup = On this computer only, your records are nowhere else until you export a backup. Keep it apart from this computer, such as on a USB drive.
+help-topics = Help topics
+help-back = ← Help
+help-more = More in Help →
+help-panel-close = Close help

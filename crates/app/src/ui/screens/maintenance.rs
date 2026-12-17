@@ -16,6 +16,7 @@ use dioxus::prelude::*;
 use domain::api::{AssetView, AssetsOutcome, ReferenceView, RequirementView, ScheduleOutcome};
 use domain::asset::AssetId;
 use domain::dates::format_date;
+use domain::help::Info;
 use domain::i18n::{MessageArg, MessageId, Translator, messages};
 use domain::label::Label;
 use domain::location::TimeZone;
@@ -1281,7 +1282,10 @@ fn RequirementDialog(
                 }
                 ComplianceChoices { compliance }
                 if compliance().mode == ComplianceMode::Recurring {
-                h3 { class: "section-heading", {tr(messages::SCHEDULE_DUE_WHEN).to_uppercase()} }
+                div { class: "with-info",
+                    h3 { class: "section-heading", {tr(messages::SCHEDULE_DUE_WHEN).to_uppercase()} }
+                    super::InfoButton { info: Info::ScheduleRules }
+                }
                 for (index, rule) in rules.iter().cloned().enumerate() {
                     div { key: "{index}", class: "rule-row",
                         RuleInputs { rule, meters: vehicle.meters.clone(), typed, index }

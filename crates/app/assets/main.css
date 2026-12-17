@@ -947,6 +947,8 @@ a.secondary-button {
 
 .chip-anchor {
     position: relative;
+    display: flex;
+    align-items: center;
 }
 
 .chip {
@@ -1775,7 +1777,13 @@ body:has(.dialog-scrim) {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    align-items: baseline;
+    align-items: center;
+}
+
+/* Fix… keeps .link-button's 44px touch target, centred on its row's text: .link-button's own
+   align-self: flex-start would sit its text below the row's. */
+.fuel-import-troubles .link-button {
+    align-self: center;
 }
 
 .fuel-import-fix {
@@ -4390,7 +4398,9 @@ button.sheet-choice {
     display: none;
 }
 
-.attachment-sheet .sheet-choice {
+/* A choice row: the photo sheet's choices, and every file picker (import, restore, scan,
+   fuel-ups), so the browser's own file control never shows. */
+.sheet-choice {
     position: relative;
     display: flex;
     align-items: baseline;
@@ -4404,7 +4414,7 @@ button.sheet-choice {
 }
 
 /* The file input covers its row, invisible, so tapping anywhere opens the picker. */
-.attachment-sheet .sheet-choice input {
+.sheet-choice input {
     position: absolute;
     inset: 0;
     opacity: 0;
@@ -5723,7 +5733,13 @@ button.spec-row:focus-visible {
     font-weight: 600;
 }
 
-/* The fuel-up form's ⓘ and what it explains. */
+/* An ⓘ and its popover beside it (#085, #096; p6m9-help-options.svg 2B). */
+.info-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
 .info-button {
     min-width: 32px;
     min-height: 32px;
@@ -5738,13 +5754,153 @@ button.spec-row:focus-visible {
     color: var(--text);
 }
 
-.info-note {
-    max-width: 60ch;
-    margin: 6px 0 0;
-    padding: 10px 12px;
+/* Catches a click outside the popover, to close it. */
+.info-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+}
+
+.info-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 31;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: min(320px, calc(100vw - 32px));
+    padding: 12px 14px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--surface-raised);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 25%);
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 400;
+    text-align: left;
+}
+
+.info-popover:focus {
+    outline: none;
+}
+
+/* An ⓘ at the end of a line of text, or beside the mode menu at the top right: its popover
+   opens leftwards, so it stays on the screen. */
+.with-info > p + .info-anchor .info-popover,
+.chip-anchor .info-popover {
+    right: 0;
+    left: auto;
+}
+
+/* A heading or a line of text with its ⓘ beside it. */
+.with-info {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.with-info > p {
+    flex: 1 1 auto;
+}
+
+.info-popover p {
+    margin: 0;
+}
+
+/* Help (#096): a page drawn from its Markdown, on the Help screen or in the panel. */
+.help-nav a.settings-nav-item {
+    text-decoration: none;
+}
+
+.help-page {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    line-height: 1.5;
+}
+
+.help-page h2,
+.help-page h3,
+.help-page h4,
+.help-page p,
+.help-page ul,
+.help-page ol {
+    margin: 0;
+}
+
+.help-page h3 {
+    margin-top: 10px;
+    font-size: 1.05rem;
+}
+
+.help-page h4 {
+    margin-top: 6px;
+    font-size: 1rem;
+}
+
+.help-page .help-title {
+    font-size: 1.2rem;
+}
+
+.help-page ul,
+.help-page ol {
+    padding-left: 22px;
+}
+
+.help-page li > ul,
+.help-page li > ol,
+.help-page li > p {
+    margin-top: 4px;
+}
+
+.help-page code {
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: var(--surface);
+    font-size: 0.9em;
+}
+
+.help-page .help-link {
+    padding: 0;
+    font: inherit;
+}
+
+.help-table {
+    overflow-x: auto;
+}
+
+.help-table table {
+    border-collapse: collapse;
+}
+
+.help-table th,
+.help-table td {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.help-table th {
+    background: var(--surface);
+}
+
+/* The panel over the screen: wider than a dialog, for the pages' tables. */
+.dialog.help-panel {
+    max-width: 760px;
+    gap: 8px;
+}
+
+.dialog.help-panel:focus {
+    outline: none;
+}
+
+.help-panel-head {
+    display: flex;
+    justify-content: flex-end;
+    margin: -12px -12px 0 0;
 }
 
 /* Ready to use? (Phase 5 milestone 6, #086): the mark's symbol and words always show with its colour. */

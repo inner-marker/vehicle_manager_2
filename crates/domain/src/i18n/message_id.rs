@@ -81,6 +81,8 @@ define_messages! {
     NAV_SETTINGS => "nav-settings",
     /// Navigation: the debug log viewer and export.
     NAV_DIAGNOSTICS => "nav-diagnostics",
+    /// Navigation: the help pages (#096).
+    NAV_HELP => "nav-help",
     /// "N open squawks"; takes `count` (number).
     OPEN_SQUAWK_COUNT => "open-squawk-count",
 
@@ -2490,8 +2492,8 @@ define_messages! {
     FUEL_INFO_FULL => "fuel-info-full",
     /// The fuel-up form: what Missed previous fill-up means.
     FUEL_INFO_MISSED => "fuel-info-missed",
-    /// The fuel-up form: the ⓘ button's name.
-    FUEL_INFO_LABEL => "fuel-info-label",
+    /// An ⓘ button's name, wherever it explains something (#085, #096).
+    INFO_LABEL => "info-label",
     /// Event: a reason is needed (skip, override, correction).
     EVENT_REASON_EMPTY => "event-reason-empty",
     /// Event: a reason over 500 characters.
@@ -4913,4 +4915,44 @@ define_messages! {
     SETUP_RESTORE_INTRO => "setup-restore-intro",
     /// Setup: restore.
     SETUP_RESTORE_ACTION => "setup-restore-action",
+    /// Help: the formulas topic's name in the list of topics.
+    HELP_TOPIC_FORMULAS => "help-topic-formulas",
+    /// Help: the fuel economy topic's name.
+    HELP_TOPIC_FUEL_ECONOMY => "help-topic-fuel-economy",
+    /// Help: the due soon and warnings topic's name.
+    HELP_TOPIC_DUE_SOON => "help-topic-due-soon",
+    /// Help: the roles and modes topic's name.
+    HELP_TOPIC_ROLES_AND_MODES => "help-topic-roles-and-modes",
+    /// Help: the importing and backups topic's name.
+    HELP_TOPIC_IMPORTING_AND_BACKUPS => "help-topic-importing-and-backups",
+    /// ⓘ on the Fuel tab's Economy by stretch.
+    INFO_FUEL_TAB => "info-fuel-tab",
+    /// ⓘ on Due & squawks.
+    INFO_DUE => "info-due",
+    /// ⓘ on a requirement's rules.
+    INFO_SCHEDULE_RULES => "info-schedule-rules",
+    /// ⓘ beside the mode menu.
+    INFO_MODES => "info-modes",
+    /// ⓘ on the Roles screen.
+    INFO_ROLES => "info-roles",
+    /// ⓘ on a person's roles, in Users.
+    INFO_PERSON_ROLES => "info-person-roles",
+    /// ⓘ on Back up the household.
+    INFO_BACKUP => "info-backup",
+    /// ⓘ on Restore a backup.
+    INFO_RESTORE => "info-restore",
+    /// ⓘ on Import a vehicle.
+    INFO_IMPORT_VEHICLE => "info-import-vehicle",
+    /// ⓘ on Import fuel-ups' first step.
+    INFO_FUEL_IMPORT => "info-fuel-import",
+    /// ⓘ on Export backup….
+    INFO_EXPORT_BACKUP => "info-export-backup",
+    /// Help: the list of topics' name, for screen readers.
+    HELP_TOPICS => "help-topics",
+    /// Help, on a narrow window: back from a page to the list of topics.
+    HELP_BACK => "help-back",
+    /// An ⓘ's popover: opens its topic's page over the screen.
+    HELP_MORE => "help-more",
+    /// The help panel over the screen: its close button's name.
+    HELP_PANEL_CLOSE => "help-panel-close",
 }

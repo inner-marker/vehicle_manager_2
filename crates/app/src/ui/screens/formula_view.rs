@@ -18,9 +18,9 @@ use domain::calculated::{
 use domain::custom_field::{CustomField, CustomFieldId, FieldKind};
 use domain::event_check::PastReading;
 use domain::formula::{
-    Context, Dimension, Formula, FormulaError, GUIDE_URL, NoValue, Quantity, Scope, ShowsAs,
-    in_units,
+    Context, Dimension, Formula, FormulaError, NoValue, Quantity, Scope, ShowsAs, in_units,
 };
+use domain::help::HelpTopic;
 use domain::i18n::{MessageArg, MessageId, Translator, messages};
 use domain::location::TimeZone;
 use domain::meter::{EventKind, Meter, MeterDimension, MeterDirection, MeterId, MeterUnit};
@@ -373,6 +373,7 @@ pub(super) fn FormulaBox(
 )]
 #[component]
 fn FormulaHelp(on_close: EventHandler<()>) -> Element {
+    let help = super::help::use_help_panel();
     rsx! {
         div { class: "formula-help", role: "note",
             div { class: "formula-help-head",
@@ -386,7 +387,8 @@ fn FormulaHelp(on_close: EventHandler<()>) -> Element {
             for example in ["cost ÷ distance-since-last(odometer)", "mean(trip-time, last 3 months)", "odometer + idle-hours × 33 mi/h"] {
                 p { key: "{example}", class: "mono", {example} }
             }
-            a { class: "link-button", href: GUIDE_URL, target: "_blank", rel: "noopener", {tr(messages::FORMULA_HELP_GUIDE)} }
+            // The guide opens over the screen, so the formula being written stays (#096).
+            button { class: "link-button", r#type: "button", onclick: move |_| help.open(HelpTopic::Formulas), {tr(messages::FORMULA_HELP_GUIDE)} }
         }
     }
 }
