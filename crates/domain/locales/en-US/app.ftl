@@ -2971,3 +2971,6 @@ setup-restore-link = Restore from a backup instead
 setup-restore-title = Restore from a backup
 setup-restore-intro = Put a household backup onto this new server. Everyone in it gets a temporary password, shown once.
 setup-restore-action = Restore
+
+## Help (#096)
+help-topic-formulas = Formulas

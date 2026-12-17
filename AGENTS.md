@@ -89,6 +89,7 @@ Shared helpers live in `*_utils.rs` modules, grouped by topic, in the **lowest c
 | `time_utils.rs` | Date and calendar-interval helpers |
 | `csv_utils.rs` | Writing CSV a spreadsheet opens (quoting, the formula guard, CRLF, the byte-order mark), and reading it back |
 | `sheet_utils.rs` | Reading spreadsheet cells as people type them: numbers with separators and signs, yes and no, dates in any order, times, Excel date numbers |
+| `markdown_utils.rs` | Reading the help pages' small Markdown (headings, paragraphs, nested lists, tables, bold, code, links) into blocks; never HTML |
 | *(add rows as modules are created)* | |
 
 If a helper doesn't fit an existing module, propose a new `xxx_utils.rs` in your plan.

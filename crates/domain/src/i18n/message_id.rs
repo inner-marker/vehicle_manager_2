@@ -4913,4 +4913,6 @@ define_messages! {
     SETUP_RESTORE_INTRO => "setup-restore-intro",
     /// Setup: restore.
     SETUP_RESTORE_ACTION => "setup-restore-action",
+    /// Help: the formulas topic's name in the list of topics.
+    HELP_TOPIC_FORMULAS => "help-topic-formulas",
 }

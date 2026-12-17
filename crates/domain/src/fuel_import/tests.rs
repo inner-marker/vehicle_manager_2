@@ -570,10 +570,7 @@ fn dates_that_read_the_same_in_every_order_need_no_choice() {
         vec![DateOrder::MonthDayYear]
     );
     // Only Excel's date numbers: nothing to choose.
-    assert_eq!(
-        date_orders(&rows(&["45730", "45745"]), &columns).len(),
-        1
-    );
+    assert_eq!(date_orders(&rows(&["45730", "45745"]), &columns).len(), 1);
     // One date that reads two ways still asks.
     assert_eq!(
         date_orders(&rows(&["3/3/2025", "3/4/2025"]), &columns),
