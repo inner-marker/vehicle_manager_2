@@ -2702,6 +2702,133 @@ csv-year = Year
 csv-distance = Distance ({ $unit })
 csv-cost-per = Cost per { $unit }
 
+# Importing past fuel-ups (phaseplan-6.md 8b, #095).
+fuel-import-need-date = Choose the column with the date.
+fuel-import-need-fuel = Choose the column with how much fuel.
+fuel-import-twice = Each thing can come from one column only.
+fuel-import-no-date = No date
+fuel-import-bad-date = Not a date in the order chosen
+fuel-import-bad-time = Not a time of day
+fuel-import-bad-zone = Not a time zone (e.g. America/New_York)
+fuel-import-bad-currency = Not a currency code (e.g. USD)
+fuel-import-no-fuel = No amount of fuel
+fuel-import-bad-number = Not a number
+fuel-import-bad-yes-no = Not yes or no
+fuel-import-bad-percent = Not a percentage from 0 to 100
+fuel-import-bad-coordinates = Needs both a latitude and a longitude, in degrees
+fuel-import-already-here = Already here: a fuel-up on this day with this odometer reading
+fuel-import-no-place = No place: choose one for the rows without
+fuel-import-place-not-found = No town by this name was found: correct it, or choose a place for the rows without
+fuel-import-why-heading = Why not imported
+fuel-import-too-large = This file is too big to import (the most is 20 MB).
+fuel-import-too-many-rows = This file has too many rows (the most is 20,000 at a time).
+fuel-import-unreadable = This file can't be read. Save it as CSV or as an Excel workbook (.xlsx) and choose it again.
+fuel-import-empty = This sheet has no rows under its headings.
+fuel-import-columns-missing = Some columns still need choosing.
+fuel-import-button = ⬆ Import fuel-ups…
+fuel-import-heading = Import fuel-ups
+fuel-import-intro = Past fuel-ups from a spreadsheet: a CSV file, or an Excel workbook (.xlsx). From Numbers, export as CSV or Excel first.
+fuel-import-pick = Choose a file…
+fuel-import-pick-hint = CSV or .xlsx, up to 20 MB and 20,000 rows
+fuel-import-reading = Reading the file…
+fuel-import-step = Step { $step } of 3
+fuel-import-rows-in-file = { $count ->
+    [one] 1 row
+   *[other] { $count } rows
+}
+fuel-import-sheet = Sheet
+fuel-import-column = Column
+fuel-import-first-values = First values
+fuel-import-as = Import as
+fuel-import-unit = Unit
+fuel-import-unit-mine = My unit
+fuel-import-every-row = For every row
+fuel-import-dates = Dates are written
+fuel-import-order-found = (found from the dates)
+fuel-import-order-ask = Every date could be read more than one way: choose the order.
+fuel-import-order-mdy = month/day/year (3/14/2025)
+fuel-import-order-dmy = day/month/year (14/3/2025)
+fuel-import-order-ymd = year-month-day (2025-03-14)
+fuel-import-currency = Currency, unless a column says
+fuel-import-full = Full tank, unless a column says
+fuel-import-time = Time, for rows with only a date
+fuel-import-time-note = In the place's time zone (this device's when the place has none).
+fuel-import-place = Place, for rows with none or none found
+fuel-import-place-none = None: leave those rows out
+fuel-import-place-typed = A town I type
+fuel-import-kind-ignore = (not imported)
+fuel-import-kind-date = Date
+fuel-import-kind-time = Time
+fuel-import-kind-date-time = Date and time
+fuel-import-kind-zone = Time zone
+fuel-import-kind-fuel = Fuel amount
+fuel-import-kind-cost = Cost (total)
+fuel-import-kind-price = Price per unit
+fuel-import-kind-currency = Currency
+fuel-import-kind-full = Full tank
+fuel-import-kind-missed = Missed a fill-up
+fuel-import-kind-highway = Highway %
+fuel-import-kind-towing = Towing %
+fuel-import-kind-hauling = Hauling %
+fuel-import-kind-notes = Notes
+fuel-import-kind-place-name = Place name
+fuel-import-kind-city = City
+fuel-import-kind-region = State or province
+fuel-import-kind-country = Country
+fuel-import-kind-city-region = City, state
+fuel-import-kind-latitude = Latitude
+fuel-import-kind-longitude = Longitude
+fuel-import-checking = Checking the rows…
+fuel-import-ready = { $count ->
+    [one] 1 fuel-up ready to import
+   *[other] { $count } fuel-ups ready to import
+}
+fuel-import-span = From { $first } to { $last }
+fuel-import-places-found = { $found } of { $count ->
+    [one] 1 place
+   *[other] { $count } places
+} found
+fuel-import-place-rows = { $text } → { $place } ({ $count ->
+    [one] 1 row
+   *[other] { $count } rows
+})
+fuel-import-place-missing = not found
+fuel-import-wont = { $count ->
+    [one] 1 row won't be imported:
+   *[other] { $count } rows won't be imported:
+}
+fuel-import-row = Row { $row }: { $why }
+fuel-import-rows = Rows { $first }–{ $last }: { $why }
+fuel-import-in-column = { $column }:
+fuel-import-fix = Fix…
+fuel-import-fix-heading = Row { $row }, as it will be read
+fuel-import-check-again = Check again
+fuel-import-fixed = { $count ->
+    [one] 1 row corrected by hand
+   *[other] { $count } rows corrected by hand
+}
+fuel-import-action = { $count ->
+    [one] Import 1 fuel-up
+   *[other] Import { $count } fuel-ups
+}
+fuel-import-importing = Importing…
+fuel-import-done = { $count ->
+    [one] Imported 1 fuel-up.
+   *[other] Imported { $count } fuel-ups.
+}
+fuel-import-done-note = They're on the Fuel tab and in the reports, finalized, marked as imported.
+fuel-import-download = { $count ->
+    [one] ⬇ The row not imported (.csv)
+   *[other] ⬇ The { $count } rows not imported (.csv)
+}
+fuel-import-download-note = The file's own columns, plus why each row wasn't imported: fix them and import it again.
+fuel-import-file-name = { $vehicle } fuel-ups not imported
+fuel-import-saved = Saved.
+fuel-import-save-failed = The file couldn't be saved.
+fuel-import-open-fuel = Open Fuel
+fuel-import-not-allowed = Only a Maintainer on this vehicle, in Maintainer mode or above, can import fuel-ups.
+fuel-import-no-such-vehicle = This vehicle isn't here any more.
+
 # Backup and import: importing a vehicle (phaseplan-6.md 6d, #093).
 nav-backup = Backup and import
 import-heading = Import a vehicle

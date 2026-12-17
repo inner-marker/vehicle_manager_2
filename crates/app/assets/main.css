@@ -1746,6 +1746,46 @@ body:has(.dialog-scrim) {
     max-width: 40rem;
 }
 
+/* Importing fuel-ups on the Fuel tab (phaseplan-6.md 8e): the steps in a panel above the
+   economy, wide enough for the columns table; the rows that won't go in, each with Fix…. */
+.fuel-import {
+    max-width: 56rem;
+    margin-bottom: 20px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.fuel-import-start {
+    margin-bottom: 12px;
+}
+
+.fuel-import-columns select {
+    min-width: 9rem;
+}
+
+.fuel-import-troubles {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.fuel-import-troubles li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+}
+
+.fuel-import-fix {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
 /* Sections apart, and Restore set off as the dangerous one (phaseplan-6.md 6e). */
 .backup-section + .backup-section {
     margin-top: 24px;

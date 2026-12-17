@@ -204,6 +204,36 @@ pub async fn upload_archive(bytes: Vec<u8>) -> Result<domain::api::ImportOutcome
         .map_err(|error| error.to_string())
 }
 
+/// Sends a spreadsheet of past fuel-ups for vehicle `asset` (phaseplan-6.md 8d); the server's
+/// answer: its first sheet's columns, or why it can't be read.
+///
+/// # Errors
+///
+/// What went wrong reaching the server.
+pub async fn upload_fuel_ups(
+    asset: domain::asset::AssetId,
+    bytes: Vec<u8>,
+) -> Result<domain::api::FuelImportOutcome, String> {
+    let path = domain::api::FUEL_IMPORT_UPLOAD_PATH;
+    let url = format!("{}{path}?asset={asset}", base_url().await?);
+    let response = reqwest::Client::new()
+        .post(url)
+        .headers(crate::client::current_headers_for("POST", path))
+        .body(bytes)
+        .send()
+        .await
+        .map_err(|error| error.to_string())?;
+    if response.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        return Ok(domain::api::FuelImportOutcome::Refused {
+            problem: domain::api::FuelImportProblem::TooLarge,
+        });
+    }
+    response
+        .json::<domain::api::FuelImportOutcome>()
+        .await
+        .map_err(|error| error.to_string())
+}
+
 /// Sends a household backup to restore (phaseplan-6.md 6e), **streamed from the file** (a
 /// backup can be gigabytes): on a desktop, the file chosen in the Open dialog; in a browser,
 /// the file in the file input `input_id`. While setting up a fresh server, `setup_code` goes

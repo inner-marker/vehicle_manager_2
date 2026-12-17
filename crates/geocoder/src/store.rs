@@ -4,10 +4,14 @@
 //! as `d` degrees of latitude in meters) holds everything within about `d × 111 km` of it. So
 //! once the best candidate in a box is closer than that, nothing outside the box can beat it,
 //! and the search stops; otherwise the box grows. The last box is the whole world.
+//!
+//! **SQL built at run time** (`AssertSqlSafe`) splices in only fixed text from here: a table
+//! name, or a column or `NULL` depending on what the data has ([`Columns`]). What's searched
+//! for is always bound.
 
 use domain::location::Coordinates;
-use sqlx::Row;
 use sqlx::sqlite::{SqlitePool, SqliteRow};
+use sqlx::{AssertSqlSafe, Row};
 
 use crate::geometry::{self, Geometry, Point, Polygon};
 use crate::{DataInfo, FORMAT, FORMAT_VERSION, GeocoderError};
@@ -71,6 +75,8 @@ struct Feature {
     /// Cities only: GeoNames' feature code (e.g. `PPLA2`) and population.
     geonames_code: String,
     population: i64,
+    /// Regions only: the postal code (`MA`), when the data has one.
+    postal: String,
 }
 
 /// A row as a feature, or `None` if its geometry can't be read (logged, then skipped).
@@ -91,6 +97,11 @@ fn feature(row: &SqliteRow) -> Result<Option<Feature>, sqlx::Error> {
         time_zone: row.try_get("time_zone").unwrap_or_default(),
         geonames_code: row.try_get("feature_code").unwrap_or_default(),
         population: row.try_get("population").unwrap_or_default(),
+        postal: row
+            .try_get::<Option<String>, _>("postal")
+            .ok()
+            .flatten()
+            .unwrap_or_default(),
     }))
 }
 
@@ -154,6 +165,41 @@ pub(crate) async fn read_info(pool: &SqlitePool) -> Result<DataInfo, GeocoderErr
         data_version: value("data_version")
             .ok_or_else(|| GeocoderError::WrongFormat("no data_version".to_owned()))?,
         attribution: value("attribution").unwrap_or_default(),
+    })
+}
+
+// --- Columns -------------------------------------------------------------------------------
+
+/// Which of the columns added for finding places by name (8c) the data has: an older file
+/// has none of them, and still finds places by their full names.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Columns {
+    /// `regions.postal`.
+    pub postal: bool,
+    /// `cities.search_name` and `cities.search_ascii`, indexed.
+    pub search_name: bool,
+    /// `countries.iso_a3` and `countries.name_long`.
+    pub country_names: bool,
+}
+
+/// Whether `table` has `column`.
+async fn has_column(pool: &SqlitePool, table: &str, column: &str) -> Result<bool, sqlx::Error> {
+    let rows = sqlx::query(AssertSqlSafe(format!("PRAGMA table_info({table})")))
+        .fetch_all(pool)
+        .await?;
+    Ok(rows.iter().any(|row| {
+        row.try_get::<String, _>("name")
+            .is_ok_and(|name| name == column)
+    }))
+}
+
+/// Which of the newer columns the data has.
+pub(crate) async fn columns(pool: &SqlitePool) -> Result<Columns, sqlx::Error> {
+    Ok(Columns {
+        postal: has_column(pool, "regions", "postal").await?,
+        search_name: has_column(pool, "cities", "search_name").await?
+            && has_column(pool, "cities", "search_ascii").await?,
+        country_names: has_column(pool, "countries", "name_long").await?,
     })
 }
 
@@ -238,27 +284,69 @@ pub(crate) async fn countries(
     Ok(list)
 }
 
+/// Every country code with each name it goes by (its name, and in newer data its
+/// three-letter code and short name), for finding one by what it's called.
+pub(crate) async fn country_names(
+    pool: &SqlitePool,
+    columns: Columns,
+) -> Result<Vec<(String, Vec<String>)>, sqlx::Error> {
+    let extra = if columns.country_names {
+        "iso_a3, name_long"
+    } else {
+        "NULL AS iso_a3, NULL AS name_long"
+    };
+    let rows = sqlx::query(AssertSqlSafe(format!(
+        "SELECT country_code, name, {extra} FROM countries ORDER BY country_code"
+    )))
+    .fetch_all(pool)
+    .await?;
+    let mut by_code: Vec<(String, Vec<String>)> = Vec::new();
+    for row in &rows {
+        let Ok(code) = row.try_get::<String, _>("country_code") else {
+            continue;
+        };
+        let names = ["name", "iso_a3", "name_long"]
+            .into_iter()
+            .filter_map(|column| row.try_get::<Option<String>, _>(column).ok().flatten())
+            .filter(|name| !name.is_empty() && name != "-99");
+        match by_code.last_mut() {
+            Some((previous, known)) if *previous == code => known.extend(names),
+            _ => by_code.push((code, names.collect())),
+        }
+    }
+    Ok(by_code)
+}
+
 // --- Regions -------------------------------------------------------------------------------
 
 async fn regions_in(
     pool: &SqlitePool,
     area: Area,
     country_code: &str,
+    columns: Columns,
 ) -> Result<Vec<Feature>, sqlx::Error> {
-    let rows = sqlx::query(
-        "SELECT c.fid, c.geom, c.country_code, c.name FROM rtree_regions_geom AS r
+    let postal = if columns.postal { "c.postal" } else { "NULL" };
+    let query = format!(
+        "SELECT c.fid, c.geom, c.country_code, c.name, {postal} AS postal FROM rtree_regions_geom AS r
          JOIN regions AS c ON c.fid = r.id
          WHERE r.maxx >= ? AND r.minx <= ? AND r.maxy >= ? AND r.miny <= ?
-           AND c.country_code = ?",
-    )
-    .bind(area.west)
-    .bind(area.east)
-    .bind(area.south)
-    .bind(area.north)
-    .bind(country_code)
-    .fetch_all(pool)
-    .await?;
+           AND c.country_code = ?"
+    );
+    let rows = sqlx::query(AssertSqlSafe(query))
+        .bind(area.west)
+        .bind(area.east)
+        .bind(area.south)
+        .bind(area.north)
+        .bind(country_code)
+        .fetch_all(pool)
+        .await?;
     features(&rows)
+}
+
+/// A state or province: its name, and its postal code (empty when the data has none).
+pub(crate) struct Region {
+    pub name: String,
+    pub postal: String,
 }
 
 /// The state or province of `country_code` that `at` is in, or the nearest one of that
@@ -267,16 +355,22 @@ pub(crate) async fn region(
     pool: &SqlitePool,
     at: Point,
     country_code: &str,
-) -> Result<Option<String>, sqlx::Error> {
-    if let Some(found) = containing(regions_in(pool, Area::at(at), country_code).await?, at) {
-        return Ok(Some(found.name));
+    columns: Columns,
+) -> Result<Option<Region>, sqlx::Error> {
+    let region = |found: Feature| Region {
+        name: found.name,
+        postal: found.postal,
+    };
+    let inside = regions_in(pool, Area::at(at), country_code, columns).await?;
+    if let Some(found) = containing(inside, at) {
+        return Ok(Some(region(found)));
     }
     for degrees in SEARCH_DEGREES {
-        let candidates = regions_in(pool, Area::around(at, degrees), country_code).await?;
+        let candidates = regions_in(pool, Area::around(at, degrees), country_code, columns).await?;
         if let Some((found, distance)) = nearest_boundary(candidates, at)
             && settled(distance, degrees)
         {
-            return Ok(Some(found.name));
+            return Ok(Some(region(found)));
         }
     }
     Ok(None)
@@ -379,6 +473,72 @@ pub(crate) async fn city(
         }
     }
     Ok(None)
+}
+
+/// A city found by its name.
+pub(crate) struct Named {
+    pub name: String,
+    pub country_code: String,
+    pub time_zone: String,
+    pub at: Point,
+    /// A district (GeoNames `PPLX`).
+    pub district: bool,
+    pub population: i64,
+}
+
+/// The cities called `name` (case, accents, and punctuation ignored, by either search name;
+/// in older data, the full name with case ignored), in `country_code` if given, the most populous first and
+/// districts last.
+pub(crate) async fn cities_named(
+    pool: &SqlitePool,
+    name: &str,
+    country_code: Option<&str>,
+    columns: Columns,
+) -> Result<Vec<Named>, sqlx::Error> {
+    let (matching, value) = if columns.search_name {
+        (
+            "(c.search_name = ?1 OR c.search_ascii = ?1)",
+            crate::search_key(name),
+        )
+    } else {
+        ("c.name = ?1 COLLATE NOCASE", name.trim().to_owned())
+    };
+    let country = if country_code.is_some() {
+        " AND c.country_code = ?2"
+    } else {
+        ""
+    };
+    let query = format!(
+        "SELECT c.fid, c.geom, c.country_code, c.name, c.time_zone, c.feature_code, c.population
+         FROM cities AS c WHERE {matching}{country}"
+    );
+    let mut statement = sqlx::query(AssertSqlSafe(query)).bind(value);
+    if let Some(code) = country_code {
+        statement = statement.bind(code);
+    }
+    let rows = statement.fetch_all(pool).await?;
+    let mut named: Vec<Named> = features(&rows)?
+        .into_iter()
+        .filter_map(|feature| {
+            let Geometry::Point(at) = feature.geometry else {
+                return None;
+            };
+            Some(Named {
+                name: feature.name,
+                country_code: feature.code,
+                time_zone: feature.time_zone,
+                at,
+                district: feature.geonames_code == "PPLX",
+                population: feature.population,
+            })
+        })
+        .collect();
+    named.sort_by(|a, b| {
+        a.district
+            .cmp(&b.district)
+            .then(b.population.cmp(&a.population))
+    });
+    Ok(named)
 }
 
 /// A nearby city, with what the picker shows and the city's time zone.

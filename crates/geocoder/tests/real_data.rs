@@ -3,7 +3,7 @@
 //! Ignored by default (the file isn't in the repository). Run it after building the data:
 //!
 //! ```sh
-//! GEODATA_FILE="$PWD/.geodata/out/geodata-2026-11-02.2.gpkg" cargo test -p geocoder --test real_data -- --ignored --nocapture
+//! GEODATA_FILE="$PWD/.geodata/out/geodata-2026-12-15.gpkg" cargo test -p geocoder --test real_data -- --ignored --nocapture
 //! ```
 
 use domain::location::Coordinates;
@@ -127,4 +127,98 @@ async fn real_places() {
     );
     assert_eq!(name_of("FR"), Some("France"));
     assert_eq!(name_of("AU"), Some("Australia"));
+}
+
+/// (city, state or province, country as a spreadsheet writes them; expected city, region,
+/// country).
+type Named = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+);
+const NAMED: &[Named] = &[
+    ("Asheville", "NC", "", "Asheville", "North Carolina", "US"),
+    (
+        "asheville",
+        "north carolina",
+        "USA",
+        "Asheville",
+        "North Carolina",
+        "US",
+    ),
+    (
+        "Springfield",
+        "MA",
+        "",
+        "Springfield",
+        "Massachusetts",
+        "US",
+    ),
+    (
+        "Springfield",
+        "IL",
+        "United States",
+        "Springfield",
+        "Illinois",
+        "US",
+    ),
+    (
+        "Winston Salem",
+        "NC",
+        "",
+        "Winston-Salem",
+        "North Carolina",
+        "US",
+    ),
+    ("Montreal", "QC", "CA", "Montréal", "Québec", "CA"),
+    ("Windsor", "ON", "Canada", "Windsor", "Ontario", "CA"),
+    ("Zurich", "", "CH", "Zürich", "Zürich", "CH"),
+    ("Paris", "", "", "Paris", "Texas", "US"),
+    ("Paris", "", "France", "Paris", "Paris", "FR"),
+];
+
+#[tokio::test]
+#[ignore = "needs the real data file: set GEODATA_FILE"]
+async fn real_places_by_name() {
+    let path = std::env::var("GEODATA_FILE").expect("set GEODATA_FILE to the .gpkg to check");
+    let geocoder = Geocoder::open(path.as_ref()).await.unwrap();
+    let home = domain::location::CountryCode::parse("US").unwrap();
+    let mut wrong = Vec::new();
+    for &(city, region, country, want_city, want_region, want_country) in NAMED {
+        let query = geocoder::PlaceQuery {
+            city,
+            region: Some(region).filter(|text| !text.is_empty()),
+            country: Some(country).filter(|text| !text.is_empty()),
+        };
+        let started = std::time::Instant::now();
+        let found = geocoder.find(query, Some(&home)).await.unwrap();
+        let took = started.elapsed();
+        let got = found.as_ref().map(|found| {
+            (
+                found.place.city.as_str().to_owned(),
+                found.place.region.as_str().to_owned(),
+                found.place.country.as_str().to_owned(),
+            )
+        });
+        println!(
+            "{city}, {region}, {country} → {got:?} {} · {:.1} ms",
+            found
+                .as_ref()
+                .and_then(|found| found.time_zone.as_ref())
+                .map_or("no zone", |zone| zone.as_str()),
+            took.as_secs_f64() * 1000.0
+        );
+        let expected = (
+            want_city.to_owned(),
+            want_region.to_owned(),
+            want_country.to_owned(),
+        );
+        if got.as_ref() != Some(&expected) {
+            wrong.push(city);
+        }
+    }
+    assert!(wrong.is_empty(), "unexpected places: {wrong:?}");
 }

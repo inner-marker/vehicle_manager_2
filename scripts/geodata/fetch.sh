@@ -10,7 +10,7 @@
 # (crates/app/tests/deploy_config.rs checks).
 set -eu
 
-GEODATA_VERSION=2026-11-02.2
+GEODATA_VERSION=2026-12-15
 GEODATA_SOURCES=https://github.com/inner-marker/vehicle_manager_2/releases/download/geodata-sources-2026-11-02
 GDAL_IMAGE=ghcr.io/osgeo/gdal:ubuntu-small-3.13.3@sha256:64250faf833c06d4b21afce4c27190039ba7ab58d70f0eebc87cf77d929c0b40
 

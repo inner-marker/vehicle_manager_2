@@ -81,6 +81,9 @@ lettre = { version = "0.11.24", default-features = false, features = ["builder",
 # Archives (vehicle files and backups) as .zip files (phaseplan-6.md 6c, #093; approved
 # 2026-12-10). Deflate only, through flate2 (already in the tree); no encryption or other codecs.
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+# Reading `.xlsx` spreadsheets of past fuel-ups to import, on the server only (phaseplan-6.md 8d,
+# #095; approved 2026-12-15). Cells are read as values, never formulas run.
+calamine = { version = "0.40.0", default-features = false }
 # The desktop's Save dialog (phaseplan-6.md 6c; approved 2026-12-10). Already in the tree through
 # dioxus-desktop, with the same features.
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }

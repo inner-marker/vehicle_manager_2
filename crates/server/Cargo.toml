@@ -28,6 +28,8 @@ http-body-util = { workspace = true, features = ["channel"] }
 lettre.workspace = true
 # Writing and reading archives (phaseplan-6.md 6c, #093).
 zip.workspace = true
+# Reading `.xlsx` files of past fuel-ups to import (phaseplan-6.md 8d, #095).
+calamine.workspace = true
 # One-time async startup (`OnceCell`), the job scheduler's task and timers, and reading a
 # backup to stream it (`fs`, `io-util`); the runtime itself comes from Dioxus/axum.
 tokio = { version = "1", default-features = false, features = ["rt", "sync", "time", "fs", "io-util"] }

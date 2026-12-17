@@ -312,6 +312,8 @@ fn VehicleScreen(id: AssetId, start: Tab, maintenance_view: MaintenanceView) -> 
         reloads: Signal::new(0),
     });
     let mut tab = use_signal(|| start);
+    // Fuel-ups imported: the Fuel tab's economy and list load again (phaseplan-6.md 8e).
+    let mut imports = use_signal(|| 0_u32);
     let squawks = use_vehicle_squawks(id);
     // What the person may change depends on their mode, so a mode change loads it again.
     let mode = use_memo(move || match auth() {
@@ -346,6 +348,11 @@ fn VehicleScreen(id: AssetId, start: Tab, maintenance_view: MaintenanceView) -> 
     // are anyone's who can see it.
     let may_export =
         mode().is_some_and(|mode| view.may(mode, domain::access::AssetAction::ExportVehicle));
+    // Importing past fuel-ups adds many records at once: a Maintainer's (in that mode or
+    // above), while the vehicle takes new records (phaseplan-6.md 8e).
+    let may_import = mode().is_some_and(|mode| {
+        super::fuel_import::may_import(view.allowed(), mode, view.standing.takes_new_records)
+    });
     let current = if shown.contains(&tab()) {
         tab()
     } else {
@@ -369,8 +376,16 @@ fn VehicleScreen(id: AssetId, start: Tab, maintenance_view: MaintenanceView) -> 
                 Tab::Setup => rsx! { Setup { view } },
                 Tab::Timeline => rsx! { Timeline { view, only: None } },
                 Tab::Fuel => rsx! {
-                    super::fuel_view::FuelEconomy { asset: view.id }
-                    Timeline { view, only: Some(Shown::FuelUps) }
+                    super::fuel_import::FuelImport { view: view.clone(), may_import, on_imported: move |()| imports += 1 }
+                    {
+                        // Its own block, so the key is on its first node.
+                        rsx! {
+                            div { key: "{imports}",
+                                super::fuel_view::FuelEconomy { asset: view.id }
+                                Timeline { view, only: Some(Shown::FuelUps) }
+                            }
+                        }
+                    }
                 },
                 Tab::Maintenance => rsx! { MaintenanceTab { vehicle: view, start: maintenance_view } },
                 Tab::Documents => rsx! { DocumentsTab { vehicle: view } },

@@ -1,6 +1,7 @@
 //! Uploading and downloading photos and PDFs (milestone 8; decisions #036, #037, #065), and
 //! downloading a vehicle's file and uploading one to import (phaseplan-6.md 6c and 6d, #093),
-//! and downloading and restoring a household backup (6e).
+//! and downloading and restoring a household backup (6e), and uploading a spreadsheet of past
+//! fuel-ups to import (8d).
 //!
 //! Plain routes, not server functions: an upload's body is the file itself (up to a 50 MB PDF,
 //! so only this route's limit is raised), and a download's answer is the file. Both are under
@@ -15,8 +16,8 @@ use dioxus::prelude::dioxus_server::axum::response::{IntoResponse, Response};
 use dioxus::prelude::dioxus_server::axum::routing::{get, post};
 use domain::api::{
     ARCHIVE_SETUP_UPLOAD_PATH, ARCHIVE_UPLOAD_PATH, AttachmentPart, AttachmentsOutcome,
-    DownloadTicket, ExportRequest, ImportOutcome, SETUP_CODE_HEADER, UPLOAD_PATH, UploadOutcome,
-    UploadPurpose,
+    DownloadTicket, ExportRequest, FUEL_IMPORT_UPLOAD_PATH, FuelImportOutcome, ImportOutcome,
+    SETUP_CODE_HEADER, UPLOAD_PATH, UploadOutcome, UploadPurpose,
 };
 use domain::asset::AssetId;
 use domain::attachment::{AttachmentId, PDF_MAX_BYTES};
@@ -41,6 +42,7 @@ where
         .route("/api/v1/export/vehicle/{id}", get(export_vehicle))
         .route(ARCHIVE_UPLOAD_PATH, post(upload_archive))
         .route(ARCHIVE_SETUP_UPLOAD_PATH, post(upload_backup_at_setup))
+        .route(FUEL_IMPORT_UPLOAD_PATH, post(upload_fuel_ups))
         .route("/downloads/backup/{ticket}", get(download_backup))
 }
 
@@ -245,6 +247,43 @@ async fn upload_archive(request: Request) -> Response {
         clock: &SystemClock,
     };
     json(&server::archive::import::receive(&context, store, request.into_body()).await)
+}
+
+/// `POST /api/v1/fuel-import/upload?asset=<id>`: a spreadsheet of past fuel-ups for the
+/// vehicle, its body streamed to the server's imports folder (`server::fuel_import`). Answers a
+/// [`FuelImportOutcome`] as JSON.
+async fn upload_fuel_ups(request: Request) -> Response {
+    let asset = request
+        .uri()
+        .query()
+        .and_then(|query| query.strip_prefix("asset="))
+        .and_then(|id| id.parse::<AssetId>().ok());
+    let user = request.extensions().get::<SignedIn>().cloned();
+    let (Some(database), Some(database_id), Some(store), Some(user)) = (
+        server::startup::database(),
+        server::startup::database_id(),
+        server::startup::file_store(),
+        user,
+    ) else {
+        return json(&FuelImportOutcome::Unavailable);
+    };
+    let Some(asset) = asset else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let assets = server::assets::AssetsContext {
+        database,
+        database_id,
+        user: &user,
+        health: server::health::current(),
+        clock: &SystemClock,
+        origin: server::origin::Origin::Online,
+    };
+    let context = server::fuel_import::FuelImportContext {
+        assets: &assets,
+        store,
+        geocoder: server::places::geocoder(),
+    };
+    json(&server::fuel_import::receive(context, asset, request.into_body()).await)
 }
 
 /// `POST /api/v1/archive/setup-upload`: a backup to restore while setting up a fresh server,

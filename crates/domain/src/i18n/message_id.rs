@@ -18,6 +18,31 @@ impl MessageId {
     pub(crate) const fn for_test(id: &'static str) -> Self {
         Self(id)
     }
+
+    /// The declared message with ID `id`, if there's one.
+    #[must_use]
+    pub fn find(id: &str) -> Option<Self> {
+        messages::ALL
+            .iter()
+            .copied()
+            .find(|message| message.0 == id)
+    }
+}
+
+/// Sent as its ID (`"fuel-import-no-date"`), so an answer can name a message (phaseplan-6.md
+/// 8d: each row's problem).
+impl serde::Serialize for MessageId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.0)
+    }
+}
+
+/// Read from its ID; one that isn't declared is refused.
+impl<'de> serde::Deserialize<'de> for MessageId {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let id = String::deserialize(deserializer)?;
+        Self::find(&id).ok_or_else(|| serde::de::Error::custom("not a message ID"))
+    }
 }
 
 /// Declares each message constant and the [`messages::ALL`] list in one place,
@@ -4512,6 +4537,204 @@ define_messages! {
     CSV_DISTANCE => "csv-distance",
     /// A spreadsheet heading. $unit (text): mi, km, or h.
     CSV_COST_PER => "csv-cost-per",
+    /// Importing fuel-ups: no column holds the date.
+    FUEL_IMPORT_NEED_DATE => "fuel-import-need-date",
+    /// Importing fuel-ups: no column holds the amount of fuel.
+    FUEL_IMPORT_NEED_FUEL => "fuel-import-need-fuel",
+    /// Importing fuel-ups: two columns were set to hold the same thing.
+    FUEL_IMPORT_TWICE => "fuel-import-twice",
+    /// Importing fuel-ups, a row's problem: its date is empty.
+    FUEL_IMPORT_NO_DATE => "fuel-import-no-date",
+    /// Importing fuel-ups, a row's problem: the date can't be read.
+    FUEL_IMPORT_BAD_DATE => "fuel-import-bad-date",
+    /// Importing fuel-ups, a row's problem: the time can't be read.
+    FUEL_IMPORT_BAD_TIME => "fuel-import-bad-time",
+    /// Importing fuel-ups, a row's problem: an unknown time zone.
+    FUEL_IMPORT_BAD_ZONE => "fuel-import-bad-zone",
+    /// Importing fuel-ups, a row's problem: an unknown currency.
+    FUEL_IMPORT_BAD_CURRENCY => "fuel-import-bad-currency",
+    /// Importing fuel-ups, a row's problem: the amount of fuel is empty or zero.
+    FUEL_IMPORT_NO_FUEL => "fuel-import-no-fuel",
+    /// Importing fuel-ups, a row's problem: a cell that should be a number isn't.
+    FUEL_IMPORT_BAD_NUMBER => "fuel-import-bad-number",
+    /// Importing fuel-ups, a row's problem: a cell that should be yes or no isn't.
+    FUEL_IMPORT_BAD_YES_NO => "fuel-import-bad-yes-no",
+    /// Importing fuel-ups, a row's problem: a share that isn't 0–100 %.
+    FUEL_IMPORT_BAD_PERCENT => "fuel-import-bad-percent",
+    /// Importing fuel-ups, a row's problem: the coordinates can't be read.
+    FUEL_IMPORT_BAD_COORDINATES => "fuel-import-bad-coordinates",
+    /// Importing fuel-ups, a row's problem: a fuel-up on the same day with the same reading is
+    /// already here.
+    FUEL_IMPORT_ALREADY_HERE => "fuel-import-already-here",
+    /// Importing fuel-ups, a row's problem: no place, and none chosen for rows without one.
+    FUEL_IMPORT_NO_PLACE => "fuel-import-no-place",
+    /// Importing fuel-ups, a row's problem: no town by that name in the place data, and none
+    /// chosen for rows without one.
+    FUEL_IMPORT_PLACE_NOT_FOUND => "fuel-import-place-not-found",
+    /// Importing fuel-ups: the heading of the column saying why a row wasn't imported.
+    FUEL_IMPORT_WHY_HEADING => "fuel-import-why-heading",
+    /// Importing fuel-ups: the file is over the size limit.
+    FUEL_IMPORT_TOO_LARGE => "fuel-import-too-large",
+    /// Importing fuel-ups: the file has more rows than may be imported at once.
+    FUEL_IMPORT_TOO_MANY_ROWS => "fuel-import-too-many-rows",
+    /// Importing fuel-ups: the file isn't CSV or a spreadsheet that can be read.
+    FUEL_IMPORT_UNREADABLE => "fuel-import-unreadable",
+    /// Importing fuel-ups: the sheet has headings but no rows.
+    FUEL_IMPORT_EMPTY => "fuel-import-empty",
+    /// Importing fuel-ups: the vehicle's columns don't hold everything needed yet.
+    FUEL_IMPORT_COLUMNS_MISSING => "fuel-import-columns-missing",
+    /// Importing fuel-ups: the Fuel tab's button.
+    FUEL_IMPORT_BUTTON => "fuel-import-button",
+    /// Importing fuel-ups: the panel's heading.
+    FUEL_IMPORT_HEADING => "fuel-import-heading",
+    /// Importing fuel-ups: what it takes.
+    FUEL_IMPORT_INTRO => "fuel-import-intro",
+    /// Importing fuel-ups: choosing the file.
+    FUEL_IMPORT_PICK => "fuel-import-pick",
+    /// Importing fuel-ups: what file.
+    FUEL_IMPORT_PICK_HINT => "fuel-import-pick-hint",
+    /// Importing fuel-ups: while the file is sent and read.
+    FUEL_IMPORT_READING => "fuel-import-reading",
+    /// Importing fuel-ups: which step; takes `step` (number).
+    FUEL_IMPORT_STEP => "fuel-import-step",
+    /// Importing fuel-ups: how many rows the sheet has; takes `count` (number).
+    FUEL_IMPORT_ROWS_IN_FILE => "fuel-import-rows-in-file",
+    /// Importing fuel-ups: the workbook's sheet to read.
+    FUEL_IMPORT_SHEET => "fuel-import-sheet",
+    /// Importing fuel-ups: the columns table's heading for the file's column.
+    FUEL_IMPORT_COLUMN => "fuel-import-column",
+    /// Importing fuel-ups: the columns table's heading for the first values.
+    FUEL_IMPORT_FIRST_VALUES => "fuel-import-first-values",
+    /// Importing fuel-ups: the columns table's heading for what each column is.
+    FUEL_IMPORT_AS => "fuel-import-as",
+    /// Importing fuel-ups: the columns table's heading for the column's unit.
+    FUEL_IMPORT_UNIT => "fuel-import-unit",
+    /// Importing fuel-ups: a unit left as the person's own.
+    FUEL_IMPORT_UNIT_MINE => "fuel-import-unit-mine",
+    /// Importing fuel-ups: the settings for every row.
+    FUEL_IMPORT_EVERY_ROW => "fuel-import-every-row",
+    /// Importing fuel-ups: the order the dates are written in.
+    FUEL_IMPORT_DATES => "fuel-import-dates",
+    /// Importing fuel-ups: the date order is the only one the dates read in.
+    FUEL_IMPORT_ORDER_FOUND => "fuel-import-order-found",
+    /// Importing fuel-ups: the dates read in more than one order.
+    FUEL_IMPORT_ORDER_ASK => "fuel-import-order-ask",
+    /// Importing fuel-ups: a date order.
+    FUEL_IMPORT_ORDER_MDY => "fuel-import-order-mdy",
+    /// Importing fuel-ups: a date order.
+    FUEL_IMPORT_ORDER_DMY => "fuel-import-order-dmy",
+    /// Importing fuel-ups: a date order.
+    FUEL_IMPORT_ORDER_YMD => "fuel-import-order-ymd",
+    /// Importing fuel-ups: the currency for rows without one.
+    FUEL_IMPORT_CURRENCY => "fuel-import-currency",
+    /// Importing fuel-ups: whether fill-ups are to full unless a column says.
+    FUEL_IMPORT_FULL => "fuel-import-full",
+    /// Importing fuel-ups: the time for rows with only a date.
+    FUEL_IMPORT_TIME => "fuel-import-time",
+    /// Importing fuel-ups: which time zone the times are in.
+    FUEL_IMPORT_TIME_NOTE => "fuel-import-time-note",
+    /// Importing fuel-ups: the place for rows with none.
+    FUEL_IMPORT_PLACE => "fuel-import-place",
+    /// Importing fuel-ups: no place for those rows (they're not imported).
+    FUEL_IMPORT_PLACE_NONE => "fuel-import-place-none",
+    /// Importing fuel-ups: typing a town for those rows.
+    FUEL_IMPORT_PLACE_TYPED => "fuel-import-place-typed",
+    /// Importing fuel-ups, what a column is: nothing.
+    FUEL_IMPORT_KIND_IGNORE => "fuel-import-kind-ignore",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_DATE => "fuel-import-kind-date",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_TIME => "fuel-import-kind-time",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_DATE_TIME => "fuel-import-kind-date-time",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_ZONE => "fuel-import-kind-zone",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_FUEL => "fuel-import-kind-fuel",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_COST => "fuel-import-kind-cost",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_PRICE => "fuel-import-kind-price",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_CURRENCY => "fuel-import-kind-currency",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_FULL => "fuel-import-kind-full",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_MISSED => "fuel-import-kind-missed",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_HIGHWAY => "fuel-import-kind-highway",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_TOWING => "fuel-import-kind-towing",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_HAULING => "fuel-import-kind-hauling",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_NOTES => "fuel-import-kind-notes",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_PLACE_NAME => "fuel-import-kind-place-name",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_CITY => "fuel-import-kind-city",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_REGION => "fuel-import-kind-region",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_COUNTRY => "fuel-import-kind-country",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_CITY_REGION => "fuel-import-kind-city-region",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_LATITUDE => "fuel-import-kind-latitude",
+    /// Importing fuel-ups, what a column is.
+    FUEL_IMPORT_KIND_LONGITUDE => "fuel-import-kind-longitude",
+    /// Importing fuel-ups: while the rows are checked.
+    FUEL_IMPORT_CHECKING => "fuel-import-checking",
+    /// Importing fuel-ups: how many are ready; takes `count` (number).
+    FUEL_IMPORT_READY => "fuel-import-ready",
+    /// Importing fuel-ups: the dates the ready ones span; takes `first` and `last`.
+    FUEL_IMPORT_SPAN => "fuel-import-span",
+    /// Importing fuel-ups: places matched; takes `found` and `count` (numbers).
+    FUEL_IMPORT_PLACES_FOUND => "fuel-import-places-found",
+    /// Importing fuel-ups: a place as written and what it matched; takes `text`, `place`, and `count` (number).
+    FUEL_IMPORT_PLACE_ROWS => "fuel-import-place-rows",
+    /// Importing fuel-ups: a place as written that wasn't found.
+    FUEL_IMPORT_PLACE_MISSING => "fuel-import-place-missing",
+    /// Importing fuel-ups: how many rows won't go in; takes `count` (number).
+    FUEL_IMPORT_WONT => "fuel-import-wont",
+    /// Importing fuel-ups: a row that won't go in; takes `row` (number) and `why`.
+    FUEL_IMPORT_ROW => "fuel-import-row",
+    /// Importing fuel-ups: rows in a run that won't go in; takes `first`, `last` (numbers), and `why`.
+    FUEL_IMPORT_ROWS => "fuel-import-rows",
+    /// Importing fuel-ups: the column at fault; takes `column`.
+    FUEL_IMPORT_IN_COLUMN => "fuel-import-in-column",
+    /// Importing fuel-ups: correcting a row by hand.
+    FUEL_IMPORT_FIX => "fuel-import-fix",
+    /// Importing fuel-ups: the row being corrected; takes `row` (number).
+    FUEL_IMPORT_FIX_HEADING => "fuel-import-fix-heading",
+    /// Importing fuel-ups: checking a corrected row.
+    FUEL_IMPORT_CHECK_AGAIN => "fuel-import-check-again",
+    /// Importing fuel-ups: how many rows were corrected by hand; takes `count` (number).
+    FUEL_IMPORT_FIXED => "fuel-import-fixed",
+    /// Importing fuel-ups: the import button; takes `count` (number).
+    FUEL_IMPORT_ACTION => "fuel-import-action",
+    /// Importing fuel-ups: while they're written.
+    FUEL_IMPORT_IMPORTING => "fuel-import-importing",
+    /// Importing fuel-ups: done; takes `count` (number).
+    FUEL_IMPORT_DONE => "fuel-import-done",
+    /// Importing fuel-ups: where they are now.
+    FUEL_IMPORT_DONE_NOTE => "fuel-import-done-note",
+    /// Importing fuel-ups: saving the rows not imported; takes `count` (number).
+    FUEL_IMPORT_DOWNLOAD => "fuel-import-download",
+    /// Importing fuel-ups: what the rows-not-imported file holds.
+    FUEL_IMPORT_DOWNLOAD_NOTE => "fuel-import-download-note",
+    /// Importing fuel-ups: the rows-not-imported file's name, without `.csv`; takes `vehicle`.
+    FUEL_IMPORT_FILE_NAME => "fuel-import-file-name",
+    /// Importing fuel-ups: the rows-not-imported file was saved.
+    FUEL_IMPORT_SAVED => "fuel-import-saved",
+    /// Importing fuel-ups: the rows-not-imported file couldn't be saved.
+    FUEL_IMPORT_SAVE_FAILED => "fuel-import-save-failed",
+    /// Importing fuel-ups: closing the panel, back to the Fuel tab.
+    FUEL_IMPORT_OPEN_FUEL => "fuel-import-open-fuel",
+    /// Importing fuel-ups: refused.
+    FUEL_IMPORT_NOT_ALLOWED => "fuel-import-not-allowed",
+    /// Importing fuel-ups: the vehicle isn't there.
+    FUEL_IMPORT_NO_SUCH_VEHICLE => "fuel-import-no-such-vehicle",
     /// Navigation: backing up and importing (the household's Admin).
     NAV_BACKUP => "nav-backup",
     /// Backup and import: importing a vehicle's file.
