@@ -4396,7 +4396,9 @@ button.sheet-choice {
     display: none;
 }
 
-.attachment-sheet .sheet-choice {
+/* A choice row: the photo sheet's choices, and every file picker (import, restore, scan,
+   fuel-ups), so the browser's own file control never shows. */
+.sheet-choice {
     position: relative;
     display: flex;
     align-items: baseline;
@@ -4410,7 +4412,7 @@ button.sheet-choice {
 }
 
 /* The file input covers its row, invisible, so tapping anywhere opens the picker. */
-.attachment-sheet .sheet-choice input {
+.sheet-choice input {
     position: absolute;
     inset: 0;
     opacity: 0;
