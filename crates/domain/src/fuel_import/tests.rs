@@ -554,6 +554,34 @@ fn the_date_order_comes_from_the_dates() {
 }
 
 #[test]
+fn dates_that_read_the_same_in_every_order_need_no_choice() {
+    let columns = [ColumnKind::Fuel { unit: None }, ColumnKind::Date];
+    let rows = |dates: &[&str]| -> Vec<Vec<String>> {
+        dates.iter().map(|date| row(&["10", date])).collect()
+    };
+    // A workbook's dates arrive written out, which every order reads alike.
+    assert_eq!(
+        date_orders(&rows(&["2025-03-14 12:00", "2025-04-02"]), &columns),
+        vec![DateOrder::YearMonthDay]
+    );
+    // Days that are their own month read alike either way round.
+    assert_eq!(
+        date_orders(&rows(&["3/3/2025", "11/11/2025", ""]), &columns),
+        vec![DateOrder::MonthDayYear]
+    );
+    // Only Excel's date numbers: nothing to choose.
+    assert_eq!(
+        date_orders(&rows(&["45730", "45745"]), &columns).len(),
+        1
+    );
+    // One date that reads two ways still asks.
+    assert_eq!(
+        date_orders(&rows(&["3/3/2025", "3/4/2025"]), &columns),
+        vec![DateOrder::MonthDayYear, DateOrder::DayMonthYear]
+    );
+}
+
+#[test]
 fn a_place_s_parts_come_from_its_columns_or_city_comma_state() {
     let parts = |city: &str, region: Option<&str>, country: Option<&str>| {
         Some(PlaceParts {

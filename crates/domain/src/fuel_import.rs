@@ -386,7 +386,10 @@ pub fn missing_columns(columns: &[ColumnKind]) -> Vec<MessageId> {
     missing
 }
 
-/// The date orders every date in `rows` reads in (see [`possible_orders`]).
+/// The date orders every date in `rows` reads in (see [`possible_orders`]), narrowed to one
+/// when each of them gives every date the same day, so there's nothing to ask: dates written
+/// out year first (as a workbook's arrive), days that are their own month (`3/3/2025`), or no
+/// dates but Excel's numbers.
 #[must_use]
 pub fn date_orders(rows: &[Vec<String>], columns: &[ColumnKind]) -> Vec<DateOrder> {
     let Some(at) = columns
@@ -400,7 +403,28 @@ pub fn date_orders(rows: &[Vec<String>], columns: &[ColumnKind]) -> Vec<DateOrde
         .filter_map(|row| row.get(at).map(String::as_str))
         .filter(|value| !excel_serial(value))
         .collect();
-    possible_orders(&values)
+    let orders = possible_orders(&values);
+    if orders.len() > 1 && read_alike(&values, &orders) {
+        // Year first when it's one of them: that's how such dates are written.
+        let one = if orders.contains(&DateOrder::YearMonthDay) {
+            DateOrder::YearMonthDay
+        } else {
+            orders.first().copied().unwrap_or(DateOrder::YearMonthDay)
+        };
+        return vec![one];
+    }
+    orders
+}
+
+/// Whether every one of `orders` reads each of `values` as the same date.
+fn read_alike(values: &[&str], orders: &[DateOrder]) -> bool {
+    values.iter().all(|value| {
+        let mut dates = orders
+            .iter()
+            .map(|order| read_date(value, *order).map(|(date, _)| date));
+        let first = dates.next().flatten();
+        dates.all(|date| date == first)
+    })
 }
 
 /// Where a fuel-up was, as the file gave it (matched to a place by the server).
