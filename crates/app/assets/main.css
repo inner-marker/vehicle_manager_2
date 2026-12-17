@@ -1775,7 +1775,13 @@ body:has(.dialog-scrim) {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    align-items: baseline;
+    align-items: center;
+}
+
+/* Fix… keeps .link-button's 44px touch target, centred on its row's text: .link-button's own
+   align-self: flex-start would sit its text below the row's. */
+.fuel-import-troubles .link-button {
+    align-self: center;
 }
 
 .fuel-import-fix {
