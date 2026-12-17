@@ -1864,9 +1864,8 @@ Each phase has open questions in section 10 that must be resolved before work on
 - **Phase 6: Polish.** Import/export, reports (pairing moved to Phase 3, #072)
 - **multi-page document capture in the web UI**
 - **standalone mode** (single device, no server, local backups, upgrade path to a server).
-- Built-in Help Documents
-  - What format do we store the documents?
-- Info pop-ups (circled question marks that pops up a small help window with summary, with links to the full Help Documents)
+- Built-in Help Documents: Markdown per topic and language, built into the app, shown by our own renderer; formulas, fuel economy, due soon and warnings, roles and modes, importing and backups (#096)
+- Info pop-ups (circled question marks that pops up a small help window with summary, with links to the full Help Documents): popovers with **More in Help →** (#096)
 - **Photos, after milestone 8's test** (the human, 2026-11-04):
   - **Pinch to zoom a photo on a phone** zooms and pans just the photo in the viewer, not the whole page (iOS Safari ignores the page's own "don't zoom" setting, so the viewer handles the gestures itself).
   - **Add photos and documents while logging,** before the first save: a new fuel-up, reading, maintenance, or repair (today they can be added once the draft is saved).
