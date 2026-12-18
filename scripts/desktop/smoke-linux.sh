@@ -22,9 +22,18 @@ case "$package" in
         ;;
 esac
 
-test -x /usr/bin/vehiclemanager
-test -x /usr/bin/vehiclemanager-server
-ls -l /usr/lib/Vehiclemanager/geodata-*.gpkg
+# Each check says what it found, so a failed run shows which one it was.
+ls -l /usr/bin/vehiclemanager /usr/bin/vehiclemanager-server /usr/lib/Vehiclemanager/ || true
+for program in /usr/bin/vehiclemanager /usr/bin/vehiclemanager-server; do
+    if [ ! -x "$program" ]; then
+        echo "error: $program is missing or can't be run" >&2
+        exit 1
+    fi
+done
+if ! ls /usr/lib/Vehiclemanager/geodata-*.gpkg >/dev/null 2>&1; then
+    echo "error: no place data in /usr/lib/Vehiclemanager/" >&2
+    exit 1
+fi
 
 Xvfb :99 &
 export DISPLAY=:99

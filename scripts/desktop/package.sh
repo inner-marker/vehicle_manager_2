@@ -33,6 +33,12 @@ cargo build -p app --no-default-features --features server --release --locked
 suffix=""
 [ "$platform" = windows ] && suffix=".exe"
 cp "target/release/vehiclemanager$suffix" "$stage/vehiclemanager-server$suffix"
+# On Linux it goes in as dx's `external_bin`, which dx finds by this computer's target triple
+# (Dioxus.toml says why).
+if [ "$platform" = linux ]; then
+    triple=$(rustc -vV | sed -n 's/^host: //p')
+    mv "$stage/vehiclemanager-server" "$stage/vehiclemanager-server-$triple"
+fi
 
 # 2. The place data, under a name `server::places` looks for (`geodata-*.gpkg`).
 geodata="${GEODATA_FILE:-}"

@@ -26,6 +26,12 @@ resources = [
     "../../target/package/geodata-bundled.gpkg",
     "../../target/package/vehiclemanager-server.exe",
 ]
+# - **The external program**, for Linux only: dx 0.7.10 takes it as `<path>-<target triple>`,
+#   which the script stages on Linux alone, and installs it in `/usr/bin` beside the app, runnable,
+#   in both the `.deb` and the `.rpm`. (Its `[bundle.deb] files` go into the `.rpm` as not
+#   runnable, so the server program can't go there.) On macOS and Windows there is no such file,
+#   and dx skips it.
+external_bin = ["../../target/package/vehiclemanager-server"]
 
 # The macOS app's name (its `.app` folder, Finder, the Dock, and the menu bar); without it, dx
 # 0.7.10 names it after the crate, "App". Windows and Linux have no such setting in this dx.
@@ -34,11 +40,10 @@ resources = [
 bundle_name = "Vehicle Manager"
 files = { "MacOS/vehiclemanager-server" = "../../target/package/vehiclemanager-server" }
 
-# Linux (`.deb`, and `.rpm`, which reads this section too): the server program beside the app in
-# `/usr/bin`; what the app needs installed, by Debian's and Ubuntu's names (the script swaps in
-# Fedora's for the `.rpm`); and the menu entry, named as people see the app.
+# Linux (`.deb`, and `.rpm`, which reads this section too): what the app needs installed, by
+# Debian's and Ubuntu's names (the script swaps in Fedora's for the `.rpm`); and the menu entry,
+# named as people see the app.
 [bundle.deb]
-files = { "/usr/bin/vehiclemanager-server" = "../../target/package/vehiclemanager-server" }
 depends = ["libwebkit2gtk-4.1-0", "libgtk-3-0", "libssl3", "libxdo3"]
 desktop_template = "packaging/vehiclemanager.desktop"
 
