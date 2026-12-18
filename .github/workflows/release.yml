@@ -3,12 +3,14 @@
 # 1. Guards: the tag matches the Cargo.toml version, the tagged commit is on `main`,
 #    and CHANGELOG.md has notes for this version.
 # 2. Re-runs the full PR-to-main gate on the tagged commit.
-# 3. Creates the GitHub Release, with this version's CHANGELOG.md section as its notes.
-#
-# 4. Publishes the server image to GHCR as ghcr.io/inner-marker/vehicle_manager_2:<version>
+# 3. Publishes the server image to GHCR as ghcr.io/inner-marker/vehicle_manager_2:<version>
 #    and :latest (linux/amd64, decisions.md #025).
+# 4. Makes the desktop packages (desktop-packages.yml, decision #097): the Mac one signed and
+#    notarized, which waits for the human to approve the `release` environment.
+# 5. Creates the GitHub Release, with this version's CHANGELOG.md section as its notes and the
+#    desktop packages and their SHA256SUMS attached. It waits for the image and the packages,
+#    so a release never exists without them.
 #
-# Desktop packages arrive with Phase 1 milestone 4, with checksums.
 # The human pushes the tag (docs/releasing.md); agents never do.
 name: Release
 
@@ -70,9 +72,22 @@ jobs:
         type=semver,pattern={{version}}
         type=raw,value=latest
 
+  # The desktop packages for this version, after the gate passed, with the Mac one signed.
+  # The signing secrets are the `release` environment's, which only that workflow's macOS job
+  # uses; `inherit` keeps them reachable however GitHub hands secrets to a called workflow.
+  desktop:
+    name: Desktop packages
+    needs: gate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/desktop-packages.yml
+    with:
+      sign: true
+    secrets: inherit
+
   release:
     name: Create GitHub Release
-    needs: [gate, image]
+    needs: [gate, image, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write # the only job that may create releases
@@ -80,6 +95,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Release notes from CHANGELOG.md
         run: scripts/release/changelog-section.sh "${GITHUB_REF_NAME#v}" > release-notes.md
+      # The packages and SHA256SUMS from the desktop job, in this same run (GitHub's own
+      # action, pinned).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-packages
+          path: desktop-packages
+      # Never a release with some packages missing: the four packages and the checksums.
+      - name: Check the packages
+        run: |
+          cd desktop-packages
+          ls -l
+          for pattern in '*-macos-arm64.dmg' '*-windows-x64-setup.exe' '*-linux-amd64.deb' \
+            '*-linux-x86_64.rpm' 'SHA256SUMS'; do
+            if ! ls $pattern >/dev/null 2>&1; then
+              echo "::error::The desktop packages have no $pattern"
+              exit 1
+            fi
+          done
+          sha256sum --check SHA256SUMS
       # The preinstalled GitHub CLI, so no third-party action gets write access.
       - name: Create the release
         env:
@@ -88,4 +122,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             --title "$GITHUB_REF_NAME" \
             --notes-file release-notes.md \
-            --verify-tag
+            --verify-tag \
+            desktop-packages/*

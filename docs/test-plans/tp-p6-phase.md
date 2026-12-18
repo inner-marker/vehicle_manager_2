@@ -9,15 +9,7 @@
 > **Milestones 4 and 5 run together first (2026-12-05):** the NAS is back. Once milestone 5 is merged, update the test server to `:dev` (`docs/deploying-nas.md`, "Updating"), set up email on it, and run the Setup and the milestone 4 and milestone 5 sections. The whole plan still runs at the end of the phase.
 
 - **The image:** the test server on `:dev` (or the release PR's merge into `dev`), once every milestone is in. On the NAS over SSH, in `/volume1/docker/vehicle_manager_test`: `.env` has `VEHICLEMANAGER_IMAGE_TAG=dev` and `VEHICLEMANAGER_TEST_MINUTES=` empty.
-- **The desktop app, bundled from `dev`:**
-
-  ```sh
-  git switch dev
-  git pull
-  scripts/desktop/package.sh macos
-  ```
-
-  Open the `.dmg` from `target/package/packages/`, drag the app to Applications, open it and sign in to the **test server** as `admin`.
+- **The desktop app, packaged from `dev`:** in GitHub → Actions → **Desktop packages** → Run workflow, choose `dev` and tick **Sign and notarize the Mac package**, then approve the `release` environment when asked (its one-time setup is in `docs/releasing.md`). When the run passes, download its **`desktop-packages`** artifact. Open the `.dmg`, drag the app to Applications, open it and sign in to the **test server** as `admin`. Until signing is set up, run it without signing, or make the package on the Mac (`git switch dev`, `git pull`, `scripts/desktop/package.sh macos`; it ends in `target/package/packages/`), and open the app the first time with a right-click → **Open**.
 - **People:** `admin` (the household's Admin, also a Maintainer) and Sam (Driver).
 - **Devices:** the Mac (the desktop app, and a browser) and the phone's browser. **Offline** means **Tailscale off on the Mac**; the phone stays on Tailscale. Milestone 1 also turns the Mac's **Wi-Fi** off once, and needs a **second monitor** for one step.
 - **The vehicle:** `Test truck`, with its odometer.

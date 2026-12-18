@@ -120,7 +120,14 @@ Semantic versioning: `MAJOR.MINOR.PATCH`.
 7. **Watch the Release workflow** (Actions → Release). It should:
    - pass the guards (tag = `Cargo.toml` version, commit on `main`, changelog section present);
    - pass the Main gate again;
-   - create the GitHub Release `vX.Y.Z` with the changelog section as its notes.
+   - publish the server image;
+   - make the desktop packages. The Mac one **waits for you to approve the `release` environment** (the run's page shows "Review deployments"; GitHub also emails you). It is then signed, notarized, and checked, which takes a few extra minutes;
+   - create the GitHub Release `vX.Y.Z` with the changelog section as its notes, and the four packages (`.dmg`, Windows setup `.exe`, `.deb`, `.rpm`) and `SHA256SUMS` attached.
+
+8. **Check a package before announcing the release:**
+   1. Download the `.dmg` from the release page and open it on the Mac. It should open with **no warning**, and the app should start.
+   2. In Terminal, in the download folder: `shasum -a 256 -c SHA256SUMS --ignore-missing` should print `OK` for it.
+   3. If either fails, mark the release as a pre-release on GitHub until it's fixed.
 
 ## If the release workflow fails
 
@@ -130,6 +137,11 @@ Semantic versioning: `MAJOR.MINOR.PATCH`.
 | Tagged commit is on main | Tagged a commit on `dev` or a branch | Delete the tag; tag the merge commit on `main` |
 | CHANGELOG.md has notes | Step 3 was skipped or used a different version | Redo steps 3–5, then re-tag |
 | Main gate | A real failure on the tagged commit | Fix on `dev`, release a new PATCH version |
+| Desktop packages, waiting | The `release` environment hasn't been approved | Approve it on the run's page ("Review deployments") |
+| Desktop packages, App Store Connect key | The `release` environment or its secrets aren't set up | Do "Signing the Mac package" above, then re-run the failed jobs |
+| Desktop packages, Package (macos) | Signing failed (an expired certificate, a wrong password), or Apple refused notarization | The log names which. For a refusal, run `xcrun notarytool log <submission id> --key AuthKey_KEYID.p8 --key-id KEYID --issuer ISSUER` on the Mac to read why; fix on `dev` and release a new PATCH version |
+| Desktop packages, other jobs | A packaging or smoke-test failure on Windows or Linux | Fix on `dev`, release a new PATCH version |
+| Check the packages | A package is missing or doesn't match `SHA256SUMS` | Re-run the failed jobs; if it fails again, fix on `dev` |
 | Create the release | A release with that name already exists | Delete the draft or duplicate release in GitHub, then re-run the job |
 
 ## First release checklist (v0.1.0, end of Phase 1)
