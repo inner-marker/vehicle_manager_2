@@ -182,10 +182,11 @@ jobs:
         shell: bash
     steps:
       # What the build needs on Fedora (as the Linux libraries step above, by Fedora's names),
-      # and rustup, which GitHub's own runners have built in.
+      # and jq (for scripts/release/workspace-version.sh) and rustup, which GitHub's own runners
+      # have built in.
       - name: Fedora packages and rustup
         run: |
-          dnf install -y gcc gcc-c++ make perl pkgconf-pkg-config findutils which tar gzip xz \
+          dnf install -y gcc gcc-c++ make perl pkgconf-pkg-config findutils which tar gzip xz jq \
             openssl-devel webkit2gtk4.1-devel gtk3-devel libxdo-devel librsvg2-devel rustup
           rustup-init -y --no-modify-path --default-toolchain none
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
