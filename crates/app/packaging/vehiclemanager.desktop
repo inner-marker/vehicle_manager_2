@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vehicle Manager
+Comment=Your household's vehicles, fuel-ups, and maintenance
+Exec=vehiclemanager
+Icon=vehiclemanager
+Terminal=false
+Categories=Utility;

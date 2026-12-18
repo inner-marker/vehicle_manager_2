@@ -10,6 +10,50 @@ A release is a **version tag `vX.Y.Z` on `main`**. Pushing the tag starts `.gith
 - The changelog format lives in `cliff.toml` at the repo root.
 - Install cargo-about (MIT/Apache) for the third-party notices: `cargo install cargo-about --locked --features cli --version 0.9.3`. The `cli` feature is needed; without it, nothing is installed. The version is pinned so the notices come out the same everywhere (decision #079).
 
+### Signing the Mac package (decision #097)
+
+The Desktop packages workflow signs the Mac `.dmg` with a **Developer ID** certificate and has Apple **notarize** it, so a Mac opens it with no warning. Its five secrets live only in a GitHub **`release` environment** that waits for your approval. Nothing else in the project can read them. Windows packages stay unsigned until there's a certificate.
+
+Never paste these secrets anywhere but GitHub's secret settings: not into an issue, a chat, a log, or a file in the repo.
+
+1. **Apple Developer Program:** this needs the paid membership; the Account Holder makes the certificate.
+2. **The Developer ID Application certificate:**
+   1. In Xcode → Settings → Accounts, choose the team, then Manage Certificates → **+** → **Developer ID Application**.
+   2. In Keychain Access, find "Developer ID Application: …" under My Certificates, and export it with its private key as a `.p12` file, with a new strong password.
+   3. The certificate lasts five years. When it's renewed, repeat this step and replace the two certificate secrets.
+3. **The App Store Connect API key**, for notarization:
+   1. In App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys, generate a key with the **Developer** role.
+   2. Note its **Key ID** and the **Issuer ID** shown above the list.
+   3. Download the `AuthKey_….p8` file. Apple offers it only once.
+4. **The `release` environment:**
+   1. On GitHub → Settings → Environments, choose New environment, named `release`.
+   2. Tick **Required reviewers** and add yourself.
+   3. Under **Deployment branches and tags**, choose Selected, and add the branch `dev` (for trial packages) and the tag pattern `v*.*.*` (releases).
+5. **Its secrets** (Add environment secret, or the commands below, run from the folder holding the files):
+
+   | Secret | What it holds |
+   |---|---|
+   | `APPLE_CERTIFICATE` | the `.p12` file, base64 |
+   | `APPLE_CERTIFICATE_PASSWORD` | the password you exported it with |
+   | `APPLE_API_KEY` | the key's Key ID |
+   | `APPLE_API_ISSUER` | the Issuer ID |
+   | `APPLE_API_KEY_P8` | the text of the `.p8` file |
+
+   ```sh
+   base64 -i developer-id.p12 | gh secret set APPLE_CERTIFICATE --env release
+   gh secret set APPLE_CERTIFICATE_PASSWORD --env release
+   gh secret set APPLE_API_KEY --env release
+   gh secret set APPLE_API_ISSUER --env release
+   gh secret set APPLE_API_KEY_P8 --env release < AuthKey_KEYID.p8
+   ```
+
+   `gh secret set` without a file asks for the value, so it never appears in your shell's history.
+6. **Keep the `.p12`, its password and the `.p8` in your password manager**, then delete the loose files.
+7. **Try it before a release:**
+   1. In Actions → Desktop packages → Run workflow, choose `dev` and tick **Sign and notarize the Mac package**, then approve the `release` environment when asked.
+   2. The run checks the package itself (`scripts/desktop/verify-macos.sh`).
+   3. Download the `desktop-packages` artifact and open the `.dmg` on a Mac. It should open with no warning. `scripts/desktop/verify-macos.sh <file>.dmg` runs the same checks there.
+
 ## Choosing the version
 
 Semantic versioning: `MAJOR.MINOR.PATCH`.
@@ -76,7 +120,14 @@ Semantic versioning: `MAJOR.MINOR.PATCH`.
 7. **Watch the Release workflow** (Actions → Release). It should:
    - pass the guards (tag = `Cargo.toml` version, commit on `main`, changelog section present);
    - pass the Main gate again;
-   - create the GitHub Release `vX.Y.Z` with the changelog section as its notes.
+   - publish the server image;
+   - make the desktop packages. The Mac one **waits for you to approve the `release` environment** (the run's page shows "Review deployments"; GitHub also emails you). It is then signed, notarized, and checked, which takes a few extra minutes;
+   - create the GitHub Release `vX.Y.Z` with the changelog section as its notes, and the four packages (`.dmg`, Windows setup `.exe`, `.deb`, `.rpm`) and `SHA256SUMS` attached.
+
+8. **Check a package before announcing the release:**
+   1. Download the `.dmg` from the release page and open it on the Mac. It should open with **no warning**, and the app should start.
+   2. In Terminal, in the download folder: `shasum -a 256 -c SHA256SUMS --ignore-missing` should print `OK` for it.
+   3. If either fails, mark the release as a pre-release on GitHub until it's fixed.
 
 ## If the release workflow fails
 
@@ -86,6 +137,11 @@ Semantic versioning: `MAJOR.MINOR.PATCH`.
 | Tagged commit is on main | Tagged a commit on `dev` or a branch | Delete the tag; tag the merge commit on `main` |
 | CHANGELOG.md has notes | Step 3 was skipped or used a different version | Redo steps 3–5, then re-tag |
 | Main gate | A real failure on the tagged commit | Fix on `dev`, release a new PATCH version |
+| Desktop packages, waiting | The `release` environment hasn't been approved | Approve it on the run's page ("Review deployments") |
+| Desktop packages, App Store Connect key | The `release` environment or its secrets aren't set up | Do "Signing the Mac package" above, then re-run the failed jobs |
+| Desktop packages, Package (macos) | Signing failed (an expired certificate, a wrong password), or Apple refused notarization | The log names which. For a refusal, run `xcrun notarytool log <submission id> --key AuthKey_KEYID.p8 --key-id KEYID --issuer ISSUER` on the Mac to read why; fix on `dev` and release a new PATCH version |
+| Desktop packages, other jobs | A packaging or smoke-test failure on Windows or Linux | Fix on `dev`, release a new PATCH version |
+| Check the packages | A package is missing or doesn't match `SHA256SUMS` | Re-run the failed jobs; if it fails again, fix on `dev` |
 | Create the release | A release with that name already exists | Delete the draft or duplicate release in GitHub, then re-run the job |
 
 ## First release checklist (v0.1.0, end of Phase 1)

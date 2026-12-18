@@ -97,9 +97,13 @@ fn the_bundle_uses_the_app_id_and_existing_icons() {
         DIOXUS_TOML.contains(&format!("identifier = \"{}\"", domain::identity::BUNDLE_ID)),
         "Dioxus.toml's bundle identifier must be domain::identity::BUNDLE_ID"
     );
+    // The quoted lines of the `icon = [ … ]` list only (`resources` is a list too).
     let icons: Vec<&str> = DIOXUS_TOML
         .lines()
         .map(str::trim)
+        .skip_while(|line| *line != "icon = [")
+        .skip(1)
+        .take_while(|line| *line != "]")
         .filter_map(|line| line.strip_prefix('"')?.strip_suffix("\","))
         .collect();
     assert!(!icons.is_empty(), "Dioxus.toml lists the bundle's icons");

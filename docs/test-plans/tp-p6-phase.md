@@ -9,16 +9,7 @@
 > **Milestones 4 and 5 run together first (2026-12-05):** the NAS is back. Once milestone 5 is merged, update the test server to `:dev` (`docs/deploying-nas.md`, "Updating"), set up email on it, and run the Setup and the milestone 4 and milestone 5 sections. The whole plan still runs at the end of the phase.
 
 - **The image:** the test server on `:dev` (or the release PR's merge into `dev`), once every milestone is in. On the NAS over SSH, in `/volume1/docker/vehicle_manager_test`: `.env` has `VEHICLEMANAGER_IMAGE_TAG=dev` and `VEHICLEMANAGER_TEST_MINUTES=` empty.
-- **The desktop app, bundled from `dev`:**
-
-  ```sh
-  git switch dev
-  git pull
-  cd crates/app
-  dx bundle --macos
-  ```
-
-  Open the `.app` from `target/dx/app/bundle/macos/macos/` and sign in to the **test server** as `admin`.
+- **The desktop app, packaged from `dev`:** in GitHub → Actions → **Desktop packages** → Run workflow, choose `dev` and tick **Sign and notarize the Mac package**, then approve the `release` environment when asked (its one-time setup is in `docs/releasing.md`). When the run passes, download its **`desktop-packages`** artifact. Open the `.dmg`, drag the app to Applications, open it and sign in to the **test server** as `admin`. Until signing is set up, run it without signing, or make the package on the Mac (`git switch dev`, `git pull`, `scripts/desktop/package.sh macos`; it ends in `target/package/packages/`), and open the app the first time with a right-click → **Open**.
 - **People:** `admin` (the household's Admin, also a Maintainer) and Sam (Driver).
 - **Devices:** the Mac (the desktop app, and a browser) and the phone's browser. **Offline** means **Tailscale off on the Mac**; the phone stays on Tailscale. Milestone 1 also turns the Mac's **Wi-Fi** off once, and needs a **second monitor** for one step.
 - **The vehicle:** `Test truck`, with its odometer.
@@ -364,7 +355,7 @@ scripts/desktop/standalone-server.sh --test-timers
 **"Start it standalone"** below means, in that Terminal, from the repository's folder:
 
 ```sh
-VEHICLEMANAGER_STANDALONE_SERVER="$PWD/target/standalone/vehiclemanager-server" VEHICLEMANAGER_TEST_MINUTES=2 "$PWD/target/dx/app/bundle/macos/macos/Vehicle Manager.app/Contents/MacOS/app"
+VEHICLEMANAGER_STANDALONE_SERVER="$PWD/target/standalone/vehiclemanager-server" VEHICLEMANAGER_TEST_MINUTES=2 "$PWD/target/dx/app/bundle/macos/macos/Vehicle Manager.app/Contents/MacOS/vehiclemanager"
 ```
 
 Its records live in `~/Library/Application Support/vehiclemanager/standalone/` (Finder: Go → Go to Folder…).
@@ -501,6 +492,77 @@ The bad rows: **5** (odometer lower than row 4's), **6** (gallons not a number),
 **Milestone 9 also checks, in the automated tests:** the Markdown reader (headings, paragraphs, nested lists, tables, bold, code, links, escapes, unclosed marks as text; any text reads without panicking and keeps its words); every topic's page starts with its title, links only to topics or `https://`, and has whole table rows; every topic's title and every ⓘ's summary exist in English; every topic but Formulas has an ⓘ leading to it; a language without a page shows English; where links go (`javascript:`, `http:`, and unknown topics are only text); the Help routes and the sidebar (15 items, Help last, for everyone); dates that read alike in every order need no choice.
 
 **Not by hand:** a translated page (only English exists); a page with HTML or a script in it (the reader never makes HTML, and the tests cover such text).
+
+## Milestone 10: Desktop packages and signing
+
+**Before this section:** about 40 minutes.
+- **What you need:**
+  - **The Mac.**
+  - **A Windows PC** for 10.10–10.13.
+  - **A Linux computer** for 10.14–10.17: Ubuntu 24.04 or newer, or a current Fedora; a virtual machine is fine.
+
+  Each must reach the test server over Tailscale. Without a Windows or Linux computer, mark its steps skipped and say so in the notes; the workflow's own smoke test still installs and starts the Linux packages.
+- **Signing set up** (`docs/releasing.md`, "Signing the Mac package"), and **the signed run on `dev` from the Setup**, with its `desktop-packages` artifact downloaded and unzipped in Downloads.
+- **10.3 and 10.4 are the app's first opening.** If the Setup already installed it, drag Vehicle Manager from Applications to the Trash, and download the artifact again: a fresh download is checked by the Mac again.
+- **The desktop app signs out of the test server in 10.7**, so its copy of the test server's records is deleted (it downloads again when you sign back in).
+
+**Intended behavior:**
+- **One artifact, `desktop-packages`:**
+  - four packages named `vehicle-manager-<version>-…`: `macos-arm64.dmg`, `windows-x64-setup.exe`, `linux-amd64.deb`, and `linux-x86_64.rpm`;
+  - a `SHA256SUMS` file that matches them.
+
+  A release attaches the same files.
+- **Inside every package:** the app (named Vehicle Manager, with its icon), the server program for standalone mode, and the place data. With no Terminal and no setup, **This computer only** works, and places are suggested offline.
+- **The Mac package** (Apple Silicon) is signed with the Developer ID and notarized. It opens with only the Mac's usual "downloaded from the Internet" question: never "can't be opened" or "unidentified developer".
+- **The Windows setup** is unsigned until its certificate is bought, so Windows warns first: **More info → Run anyway**.
+- **The Linux packages** install their dependencies with the system's own tool, and add a menu entry.
+
+| Done | # | Step | Expected result |
+|---|---|---|---|
+| [ ] | 10.1 | GitHub → Actions → the Setup's **Desktop packages** run | Every job passed: Place data, Package (macos, windows, linux, fedora), the two smoke tests, and Packages and checksums. Package (macos) asked for the `release` environment's approval, and its log ends "the package is signed and notarized". |
+| [ ] | 10.2 | Terminal, in the unzipped artifact's folder: `ls`, then `shasum -a 256 -c SHA256SUMS` | The four packages and `SHA256SUMS`, named with the version; each package `OK`. |
+| [ ] | 10.3 | Double-click the `.dmg` | It opens with no warning: a window with **Vehicle Manager** (its icon) and **Applications**. Drag the app to Applications; eject the disk. |
+| [ ] | 10.4 | Open **Vehicle Manager** from Applications | At most: "Vehicle Manager is an app downloaded from the Internet. Are you sure you want to open it?" → **Open**. Never "can't be opened", "Apple could not verify…", or "unidentified developer". The app opens; the Dock and the menu bar say **Vehicle Manager**. |
+| [ ] | 10.5 | Terminal, in the repository on `dev`: `scripts/desktop/verify-macos.sh ~/Downloads/<the artifact's folder>/vehicle-manager-<version>-macos-arm64.dmg` | Each check passes. Both programs (`vehiclemanager`, `vehiclemanager-server`) are listed as "signed, hardened runtime, timestamped", then "the package is signed and notarized". |
+| [ ] | 10.6 | Sign in to the **test server** as `admin` (with the PIN); **Diagnostics** → About | App: this version, its build naming the run's commit on `dev`. Server: the test server's. |
+| [ ] | 10.7 | Account menu → **Sign out**; **This computer only**; quit; Tailscale **off**; open the app from **Applications** (no Terminal) | "Set up this computer": the server program inside the app started. If milestone 7's household is still here, it opens instead (unlock with its PIN). Otherwise set up `Jordan`, username `jordan`, with a password and a PIN. |
+| [ ] | 10.8 | **Diagnostics** → About | **Place data**: a version (a date), not "Not available". |
+| [ ] | 10.9 | A vehicle (add `Home car`, a car, miles, if there's none) → **+ Log** → Fuel-up → Where → **Type coordinates** `35.5951, -82.5515` → **Use these** | "Suggested: Asheville, North Carolina, US" (or as the place data names it), with "Time zone America/New_York · from place data <the version in 10.8>". Offline, so this came from the package's own place data. Cancel the fuel-up. |
+| [ ] | 10.10 | Tailscale **on**. Settings → **This computer's records** → **Remove this computer's records…** → `REMOVE` → **Remove them**; then choose the test server and sign in as `admin` | "Removed."; the app back on the test server, its records downloading again. (Skip the removal if milestone 7's household is still wanted.) |
+| [ ] | 10.11 | **Windows:** run `vehicle-manager-<version>-windows-x64-setup.exe` | "Windows protected your PC" (unsigned, as expected) → **More info** → **Run anyway**. The setup installs; **Vehicle Manager** is in the Start menu, with its icon. |
+| [ ] | 10.12 | Open it; sign in to the test server as `admin`; then the Start menu entry → right-click → **Open file location** (twice, to the install folder) | Signed in; your vehicles shown. The install folder holds `vehiclemanager.exe`, `vehiclemanager-server.exe`, and `geodata-bundled.gpkg`. |
+| [ ] | 10.13 | Sign out → **This computer only** → quit and reopen → set up `jordan`; Diagnostics → About; then 10.9's coordinates on a fuel-up; then 10.10's removal, back to the test server | "Set up this computer" appears; About shows the place data's version; Asheville is suggested; then removed, and signed in to the test server again. |
+| [ ] | 10.14 | **Windows:** Settings → Apps → Vehicle Manager → **Uninstall** | It's removed; the Start menu entry is gone. |
+| [ ] | 10.15 | **Linux:** in the package's folder, `sudo apt install ./vehicle-manager-<version>-linux-amd64.deb` (Ubuntu), or `sudo dnf install ./vehicle-manager-<version>-linux-x86_64.rpm` (Fedora) | It installs, with WebKitGTK and the rest it needs. **Vehicle Manager** is in the app menu, with its icon. `ls -l /usr/bin/vehiclemanager-server /usr/lib/Vehiclemanager/` shows the program runnable (`-rwxr-xr-x`) and a `geodata-*.gpkg`. |
+| [ ] | 10.16 | Open it from the app menu; sign in to the test server as `admin`; then 10.13's standalone checks | As on Windows: signed in; then "Set up this computer", the place data's version, Asheville suggested, removed, and back on the test server. |
+| [ ] | 10.17 | `sudo apt remove vehiclemanager` (or `sudo dnf remove vehiclemanager`) | Removed; the menu entry gone. |
+
+**If a step here fails, also capture:**
+- **CI:** the failed job's log, from the job's page (⋯ → View raw logs).
+- **macOS warnings:**
+  - a screenshot of the warning;
+  - the output of `spctl --assess --type execute --verbose=2 /Applications/Vehicle\ Manager.app`;
+  - the output of `xcrun stapler validate` on the app and on the `.dmg`.
+- **Notarization refused:** the submission id from the Package (macos) log, then `xcrun notarytool log <id>` with the key, as `docs/releasing.md` says.
+- **A package that won't start:** start the app from a terminal and copy what it prints:
+  - Mac: `/Applications/Vehicle\ Manager.app/Contents/MacOS/vehiclemanager`;
+  - Linux: `vehiclemanager`;
+  - Windows: run `vehiclemanager.exe` from the install folder in PowerShell.
+
+**Milestone 10 also checks, in the automated tests and CI:**
+- **Tests:** where each package keeps the place data, found on each system, with the server image's own folder first; the bundle's ID and icons.
+- **On every pull request that changes packaging, and at each release:**
+  - all four packages are built;
+  - the `.deb` and the `.rpm` are installed on current Ubuntu and Fedora, the server program is runnable, the place data is there, and the app keeps running for 15 seconds;
+  - the checksums are made.
+- **On a signed run:** the `.dmg` and every program in it are checked (`scripts/desktop/verify-macos.sh`).
+- **At a release:** all four packages must be there and match their checksums before the release is created.
+
+**Not by hand:**
+- **Intel Macs:** not supported (#097).
+- **A signed Windows package:** there's no certificate yet.
+- **The release itself:** it runs at the next release, and `docs/releasing.md` step 8 checks a package then.
+- **Older Linux systems:** the `.deb` is built on Ubuntu 22.04 and the `.rpm` on Fedora 45, so systems older than those aren't tried (Fedora 44 can't run the `.rpm`; decision #097).
 
 ## Human notes
 
