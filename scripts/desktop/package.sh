@@ -10,7 +10,22 @@
 # place data is the file in $GEODATA_FILE, else the newest in .geodata/out
 # (scripts/geodata/fetch.sh). Needs dx 0.7.10. The packages end in target/package/packages/,
 # named with the version and the system.
+#
+# **Signing (macOS, phaseplan-6.md 10d):** dx signs and notarizes the package when these are set
+# (docs/releasing.md says how to make them): APPLE_CERTIFICATE and APPLE_CERTIFICATE_PASSWORD
+# (the Developer ID certificate), and APPLE_API_KEY, APPLE_API_ISSUER and APPLE_API_KEY_PATH (the
+# App Store Connect key). Without them the package is unsigned. Never run dx here with
+# `--verbose`: it would log its commands, which carry the certificate's password.
 set -eu
+
+# dx counts a variable that's set but empty as given, and fails on it; GitHub sets a secret that
+# doesn't exist (a pull request, a run without the `release` environment) to empty.
+for variable in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_API_KEY APPLE_API_ISSUER \
+    APPLE_API_KEY_PATH; do
+    eval "value=\${$variable:-}"
+    [ -n "$value" ] || unset "$variable"
+done
+unset value
 
 cd "$(dirname "$0")/../.."
 root="$PWD"

@@ -7,13 +7,28 @@
 # - **Called by the Release workflow** (10e), which attaches them to the GitHub Release.
 #
 # The Linux packages are installed and started on current Ubuntu and Fedora (the smoke test).
-# Everything ends in one artifact, `desktop-packages`, with a SHA256SUMS file. Unsigned: signing
-# comes with the `release` environment (10d).
+# Everything ends in one artifact, `desktop-packages`, with a SHA256SUMS file.
+#
+# **Signing (10d):** with `sign`, the Mac package is signed with the Developer ID, notarized,
+# and checked (scripts/desktop/verify-macos.sh). Its secrets live only in the `release`
+# environment, which waits for the human's approval (docs/releasing.md). Without `sign` (pull
+# requests, and by hand unless chosen), every package is unsigned. Windows stays unsigned until
+# there's a certificate (#097).
 name: Desktop packages
 
 on:
   workflow_dispatch:
+    inputs:
+      sign:
+        description: "Sign and notarize the Mac package (asks for approval of the release environment)"
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      sign:
+        description: "Sign and notarize the Mac package"
+        type: boolean
+        default: false
   pull_request:
     branches: [dev]
     paths:
@@ -65,6 +80,9 @@ jobs:
           - platform: linux
             os: ubuntu-22.04 # an older base, so the packages run on newer systems (plan)
     runs-on: ${{ matrix.os }}
+    # Only the Mac leg of a signed run uses the environment, so only it waits for approval and
+    # sees the secrets. An empty name means no environment.
+    environment: ${{ inputs.sign && matrix.platform == 'macos' && 'release' || '' }}
     defaults:
       run:
         shell: bash
@@ -105,14 +123,44 @@ jobs:
         id: date
         run: echo "value=$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
 
+      # notarytool reads the App Store Connect key from a file; it lives in the runner's
+      # temporary folder only for this job, and is removed at the end however the job ends.
+      - name: App Store Connect key
+        if: inputs.sign && matrix.platform == 'macos'
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          if [ -z "$APPLE_API_KEY_P8" ]; then
+            echo "error: no APPLE_API_KEY_P8 secret; is the release environment set up?" >&2
+            exit 1
+          fi
+          key="$RUNNER_TEMP/app-store-connect.p8"
+          umask 077
+          printf '%s\n' "$APPLE_API_KEY_P8" > "$key"
+          echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
+
       # The commit, the ref, and the date name this build on Diagnostics (#37), as the
-      # images do.
+      # images do. The Apple secrets are empty outside a signed Mac run, and the script then
+      # makes an unsigned package; dx signs and notarizes when they're there.
       - name: Package
         env:
           VEHICLEMANAGER_BUILD_COMMIT: ${{ github.sha }}
           VEHICLEMANAGER_BUILD_TAG: ${{ github.ref_name }}
           VEHICLEMANAGER_BUILD_DATE: ${{ steps.date.outputs.value }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: scripts/desktop/package.sh ${{ matrix.platform }}
+
+      # A signed run fails here rather than ship a package a Mac would warn about.
+      - name: Check the signature and notarization
+        if: inputs.sign && matrix.platform == 'macos'
+        run: scripts/desktop/verify-macos.sh target/package/packages/*.dmg
+
+      - name: Remove the App Store Connect key
+        if: always() && inputs.sign && matrix.platform == 'macos'
+        run: rm -f "$RUNNER_TEMP/app-store-connect.p8"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
