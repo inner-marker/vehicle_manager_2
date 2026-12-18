@@ -95,10 +95,13 @@ case "$platform" in
         dx bundle --linux --release --package-types deb --out-dir "$stage/out"
         collect "*.deb" "$name-linux-amd64.deb"
         # The .rpm reads [bundle.deb]'s dependencies, so they're swapped for Fedora's names for
-        # this run, and Dioxus.toml put back however it ends.
+        # this run, and Dioxus.toml put back however it ends. OpenSSL is asked for by its
+        # libraries, as rpm's own automatic dependencies do: the app needs OpenSSL 3, which is
+        # `openssl-libs` up to Fedora 44 and `openssl3-libs` from Fedora 45 (whose
+        # `openssl-libs` is OpenSSL 4), and dnf picks whichever provides them.
         cp Dioxus.toml "$stage/Dioxus.toml.saved"
         trap 'cp "$stage/Dioxus.toml.saved" Dioxus.toml' EXIT
-        sed 's/^depends = .*/depends = ["webkit2gtk4.1", "gtk3", "openssl-libs", "libxdo"]/' \
+        sed 's/^depends = .*/depends = ["webkit2gtk4.1", "gtk3", "libcrypto.so.3()(64bit)", "libssl.so.3()(64bit)", "libxdo"]/' \
             "$stage/Dioxus.toml.saved" > Dioxus.toml
         rm -rf "$stage/out"
         mkdir -p "$stage/out"
