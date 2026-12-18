@@ -519,7 +519,7 @@ The bad rows: **5** (odometer lower than row 4's), **6** (gallons not a number),
 
 | Done | # | Step | Expected result |
 |---|---|---|---|
-| [ ] | 10.1 | GitHub → Actions → the Setup's **Desktop packages** run | Every job passed: Place data, Package (macos, windows, linux), the two smoke tests, and Packages and checksums. Package (macos) asked for the `release` environment's approval, and its log ends "the package is signed and notarized". |
+| [ ] | 10.1 | GitHub → Actions → the Setup's **Desktop packages** run | Every job passed: Place data, Package (macos, windows, linux, fedora), the two smoke tests, and Packages and checksums. Package (macos) asked for the `release` environment's approval, and its log ends "the package is signed and notarized". |
 | [ ] | 10.2 | Terminal, in the unzipped artifact's folder: `ls`, then `shasum -a 256 -c SHA256SUMS` | The four packages and `SHA256SUMS`, named with the version; each package `OK`. |
 | [ ] | 10.3 | Double-click the `.dmg` | It opens with no warning: a window with **Vehicle Manager** (its icon) and **Applications**. Drag the app to Applications; eject the disk. |
 | [ ] | 10.4 | Open **Vehicle Manager** from Applications | At most: "Vehicle Manager is an app downloaded from the Internet. Are you sure you want to open it?" → **Open**. Never "can't be opened", "Apple could not verify…", or "unidentified developer". The app opens; the Dock and the menu bar say **Vehicle Manager**. |
@@ -562,7 +562,7 @@ The bad rows: **5** (odometer lower than row 4's), **6** (gallons not a number),
 - **Intel Macs:** not supported (#097).
 - **A signed Windows package:** there's no certificate yet.
 - **The release itself:** it runs at the next release, and `docs/releasing.md` step 8 checks a package then.
-- **Older Linux systems than Ubuntu 22.04:** the packages are built on it.
+- **Older Linux systems:** the `.deb` is built on Ubuntu 22.04 and the `.rpm` on Fedora 45, so systems older than those aren't tried (Fedora 44 can't run the `.rpm`; decision #097).
 
 ## Human notes
 

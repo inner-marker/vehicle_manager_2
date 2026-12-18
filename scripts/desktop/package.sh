@@ -4,7 +4,11 @@
 #
 #   scripts/desktop/package.sh macos     a .dmg (Apple Silicon)
 #   scripts/desktop/package.sh windows   an NSIS setup .exe
-#   scripts/desktop/package.sh linux     a .deb and an .rpm
+#   scripts/desktop/package.sh linux     a .deb (built on Ubuntu 22.04 in the workflow)
+#   scripts/desktop/package.sh fedora    an .rpm (built on Fedora 45 in the workflow)
+#
+# The .rpm is built on Fedora itself: built on Ubuntu, it asked for libraries Fedora 45 no longer
+# has (libxdo 3, which the Dioxus desktop library needs; Fedora 45 has only libxdo 4).
 #
 # Each holds the app, the server program for standalone mode (#094), and the place data. The
 # place data is the file in $GEODATA_FILE, else the newest in .geodata/out
@@ -32,9 +36,9 @@ root="$PWD"
 platform="${1:-}"
 stage="$root/target/package"
 case "$platform" in
-    macos | windows | linux) ;;
+    macos | windows | linux | fedora) ;;
     *)
-        echo "usage: $0 macos|windows|linux" >&2
+        echo "usage: $0 macos|windows|linux|fedora" >&2
         exit 2
         ;;
 esac
@@ -50,7 +54,7 @@ suffix=""
 cp "target/release/vehiclemanager$suffix" "$stage/vehiclemanager-server$suffix"
 # On Linux it goes in as dx's `external_bin`, which dx finds by this computer's target triple
 # (Dioxus.toml says why).
-if [ "$platform" = linux ]; then
+if [ "$platform" = linux ] || [ "$platform" = fedora ]; then
     triple=$(rustc -vV | sed -n 's/^host: //p')
     mv "$stage/vehiclemanager-server" "$stage/vehiclemanager-server-$triple"
 fi
@@ -94,17 +98,15 @@ case "$platform" in
     linux)
         dx bundle --linux --release --package-types deb --out-dir "$stage/out"
         collect "*.deb" "$name-linux-amd64.deb"
+        ;;
+    fedora)
         # The .rpm reads [bundle.deb]'s dependencies, so they're swapped for Fedora's names for
-        # this run, and Dioxus.toml put back however it ends. OpenSSL is asked for by its
-        # libraries, as rpm's own automatic dependencies do: the app needs OpenSSL 3, which is
-        # `openssl-libs` up to Fedora 44 and `openssl3-libs` from Fedora 45 (whose
-        # `openssl-libs` is OpenSSL 4), and dnf picks whichever provides them.
+        # this run, and Dioxus.toml put back however it ends. Built on Fedora, the app uses the
+        # same libraries these packages hold.
         cp Dioxus.toml "$stage/Dioxus.toml.saved"
         trap 'cp "$stage/Dioxus.toml.saved" Dioxus.toml' EXIT
-        sed 's/^depends = .*/depends = ["webkit2gtk4.1", "gtk3", "libcrypto.so.3()(64bit)", "libssl.so.3()(64bit)", "libxdo"]/' \
+        sed 's/^depends = .*/depends = ["webkit2gtk4.1", "gtk3", "openssl-libs", "libxdo"]/' \
             "$stage/Dioxus.toml.saved" > Dioxus.toml
-        rm -rf "$stage/out"
-        mkdir -p "$stage/out"
         dx bundle --linux --release --package-types rpm --out-dir "$stage/out"
         collect "*.rpm" "$name-linux-x86_64.rpm"
         ;;
