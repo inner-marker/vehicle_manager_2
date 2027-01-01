@@ -6,7 +6,7 @@
 //! sends links, a link is made and emailed: `<base URL>/#reset=<token>` (after `#`, so the
 //! token never reaches a proxy's log). The answer is the same whatever happens. The server
 //! keeps only the token's SHA-256; the link works **once**, for **30 minutes**; a new one
-//! replaces the old, and at most one is sent a minute. Following it ([`complete_reset`]) sets
+//! replaces the old, and at most one is sent a minute. Following it (`app::api::complete_reset`) sets
 //! the new password, ends every session of the person's, and signs them in on that browser.
 //! Wrong links count toward the sign-in limit for the client.
 //!

@@ -58,6 +58,7 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 
 - **Decision:** quantities are stored as integers in a fixed unit (meters, seconds, milliliters) and are `uom` types in the domain. Conversion and rounding happen only in `storage`'s row ↔ domain `TryFrom`. Sync payloads carry the integer form.
 - **Why:** exact, deterministic values on every device, with clean SQL comparisons, plus type safety in app logic.
+- **Partly superseded by #098:** the domain holds integers too, and conversion and rounding happen in `domain`. Integer storage and sync payloads stand.
 
 ### 008. Time: UTC epoch ms plus IANA zone; dates are date-only
 *Decided: before 2026-10-19 · Plan: §4 Time storage*
@@ -1165,3 +1166,21 @@ Settled decisions. **Don't re-open a recorded decision.** If one seems wrong, ra
 - **Why:** the human, 2026-12-17, choosing the recommended options. For Linux the human first chose AppImage and `.deb`, then, shown the plan's section on AppImage's WebKitGTK problem, kept the plan's `.deb` and `.rpm`. An API key is revocable on its own and isn't the human's Apple ID; the environment keeps the signing secrets away from other workflows.
 - **Limits, accepted:** no Intel Mac package; packages grow by the place data (about 30 to 40 MB compressed); SmartScreen warns on Windows until it's signed; `dx` 0.7.10's bundler has known gaps (an extra program on Windows needs `.exe` in its name, issue #5578; folders can't be resources, so the place data goes in as one file), worked around in the build.
 
+### 098. Integers in the domain too; `uom` only for conversions, which live in `domain`
+*Decided: 2027-01-01 · Plan: §4 Units of measure, Storing quantities · Amends #007*
+
+- **Decision:**
+  - **Quantities are whole numbers** in a fixed unit (meters, seconds, milliliters) in the database, in the domain types, and in sync payloads. Only formula calculations use `f64`.
+  - **Unit conversion and rounding happen only in `domain`:** `domain::quantity` and `domain::spec`, through `uom`, and `domain::formula::units`, with its own factors. `storage` maps rows to domain types and converts no units.
+- **Why:** the human, 2027-01-01, choosing to match the code, which was already built this way, over moving it to #007's `uom` domain types. The reasons for integers in #007 still hold.
+- **Not there yet:** `report::cost_per` (in `domain`) and the nearby-place distance in `app`'s `ui/location.rs` have conversion factors of their own.
+
+### 099. `AGENTS.md` holds only this project's rules; the human's global rules cover the rest, with two deliberate differences
+*Decided: 2027-01-01 · Plan: §8 Agent instructions · Refines #015*
+
+- **Decision:**
+  - **Rules every project shares** live in the human's global agent rules, and aren't repeated in `AGENTS.md`, which wins where they conflict. `CLAUDE.md` imports `AGENTS.md`.
+  - **Checks run without `--all-features`** (the global Rust rule uses it). The server, desktop, and web builds are checked with their own commands instead, listed in `AGENTS.md` §9.
+  - **Setup and recovery codes are logged,** to the server's console only (the global rule: never a password, PIN, token, or key). This is as #028 and #047 decided; nothing changes.
+- **Why:** each rule is written in one place, and the human is the only developer, on computers that all have the global rules. `--all-features` would combine the web, desktop, mobile, and server builds, which are meant to be separate. A person needs the codes to get in, and they never reach the log files or the in-app viewer.
+- **Limit, accepted:** anyone else working on the project, and cloud agents, wouldn't have the global rules; if that changes, `AGENTS.md` needs them back.

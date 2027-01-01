@@ -40,7 +40,7 @@ A self-hosted app for tracking vehicles, everything that happens to them, and th
 | Local database | SQLite (per device) | Embedded, works on desktop and mobile. |
 | Master database | **SQLite** on the NAS | Same engine as the devices: one migration set and shared SQL. WAL mode, `STRICT` tables, file on a local volume. See section 6. |
 | Backend service | **Dioxus fullstack** (built on Axum) | Runs on the NAS, owns the master DB, exposes the sync API via server functions, and serves the web UI. Shares data types with the clients. |
-| Units of measure | **`uom` crate** | Type-safe physical quantities (distance, volume, time) in the app's domain types. See section 4. |
+| Units of measure | **`uom` crate** | Type-safe conversions between people's units and the stored whole numbers (#098). See section 4. |
 | Remote access | **Tailscale** | The only path to the server, including from inside the home network. |
 | Deployment | **Docker** (docker-compose) on the NAS | App container with the SQLite database on a persistent volume. See section 7. |
 | License | **MIT OR Apache-2.0** (dual) | The Rust ecosystem standard; users may choose either. `LICENSE-MIT` and `LICENSE-APACHE` files in the repo root. |
@@ -144,19 +144,21 @@ Devices don't send database rows or SQL. They send a log of **typed domain comma
 
 ### Workspace layout
 
-A Cargo workspace with four crates. Dependencies flow **one way only**, which prevents tangled code structurally.
+A Cargo workspace with five crates. Dependencies flow **one way only**, which prevents tangled code structurally.
 
 | Crate | Contents | Targets |
 |---|---|---|
-| **`domain`** | Pure logic: domain types (`uom` quantities), validation (readings, permissions, squawks), sync commands and upcasters, HLC. **No I/O, no database.** | All, including WASM (web) |
+| **`domain`** | Pure logic: domain types, unit conversion (`uom`), validation (readings, permissions, squawks), sync commands and upcasters, HLC. **No I/O, no database.** | All, including WASM (web) |
 | **`storage`** | SQLite via sqlx: migrations, row structs, row ↔ domain `TryFrom`, queries, snapshots (`VACUUM INTO`). | Native only: devices and server, **never the web build** |
+| **`geocoder`** | Offline place lookup (reverse geocoding) from a GeoPackage file (#038, #059). | Native only |
 | **`server`** | Library: sync engine (apply commands, serve pulls), auth and permission enforcement, integrity checks, nightly snapshots, admin operations. | Native only |
 | **`app`** | Dioxus UI for web, desktop, and mobile; thin server functions; the server's entry point, which wires in the `server` library. | All |
 
 **Dependency direction**
 - `domain` depends on no internal crate.
 - `storage` → `domain`.
-- `server` → `storage`, `domain`.
+- `geocoder` → `domain`.
+- `server` → `storage`, `geocoder`, `domain`.
 - `app` → `domain` always; `storage` and `server` only behind **native-only features**, so the web (WASM) build never pulls in sqlx.
 
 **Why this split**
@@ -261,7 +263,7 @@ Assets track usage on **any number of user-defined meters**, not just an odomete
 
 Each meter has:
 - **Name:** user-defined, e.g. "Odometer," "Key-on hours," "Engine hours," "Idle hours."
-- **Dimension:** `Distance`, `Duration`, or `Percentage` (Phase 5). The first two map to `uom` `Length` / `Time` and to an integer storage unit (meters / seconds); a percentage is stored in hundredths of a percent.
+- **Dimension:** `Distance`, `Duration`, or `Percentage` (Phase 5). The first two are held in an integer storage unit (meters / seconds); a percentage is stored in hundredths of a percent.
 - **Direction** (Phase 5): **counts up** (an odometer, an hour meter) or **counts down** (e.g. a car's **Oil life remaining**, from 100% toward 0%).
 - **Resettable** (Phase 5): a meter can be **reset** to its starting value, e.g. Oil life back to 100% after an oil change, or a counting-up "hours since service" back to 0. The job that does it can reset it as part of signing off. Never a distance meter used for fuel economy.
 - **Display unit and precision:** e.g. whole miles, whole km, tenths of hours.
@@ -298,14 +300,14 @@ The app doesn't need to know *how* a meter accumulates (key-on, oil pressure, re
 
 ### Units of measure (`uom`)
 
-- App domain types use **`uom` quantities**: `Length` for distance meters, `Volume` for fuel and fluids, `Time` for hour meters and time intervals.
-- **Type safety:** quantities of different dimensions can't be mixed, and derived values are type-checked (e.g. distance ÷ volume for fuel economy).
-- **Canonical values:** `uom` stores everything internally in SI base units; conversion to miles, km, gallons, liters, hours, etc. happens only for display and input.
+- **Domain types hold whole numbers** in the storage units below; `uom` is used only to **convert** them to and from people's units (#098, which amends #007).
+- **Where:** conversions live in `domain`: `domain::quantity` (typed and shown values) and `domain::spec` (a vehicle's specs) use `uom`; `domain::formula::units` has its own factors for formula calculations, which use `f64`.
+- **When:** conversion to miles, km, gallons, liters, hours, etc. happens only for display and input, and inside calculations.
 - **Display rounding is mandatory,** since unit conversion goes through `f64` (e.g. 123,456 mi may round-trip as 123,455.9999).
-- **Crate features trimmed** to `std`, `si`, `f64`, `serde` to keep compile times down.
+- **Crate features trimmed** to `std`, `si`, `f64` to keep compile times down.
 - **Arrives with the first values** (meter readings, Phase 2 milestone 6); milestone 4 only defines meters (distance or duration, display unit).
 
-### Storing quantities: integers in the DB, `uom` in the app
+### Storing quantities: integers in the DB and the domain
 
 Quantities are stored as **integers in a fixed small unit**, with the unit named in the column:
 
@@ -327,24 +329,24 @@ Quantities are stored as **integers in a fixed small unit**, with the unit named
 - `i64` milliseconds has no year-2038 problem and handles dates before 1970.
 - **The time zone is stored separately** (an epoch value has none), so events display in the local time where they happened, even after travel.
 - **Calendar dates are not instants:** "due on October 31" is stored as a date only, so it's the same day for every viewer.
-- Conversion happens only at the storage boundary, like units.
+- Conversion to local time happens only for display and input, like units.
 
-**Why integers, not `uom`'s `f64`:**
+**Why integers, not `f64`:**
 - Exact and deterministic: the same value is bit-identical on every device, which keeps sync and change detection reliable.
 - Clean sorting and comparisons in SQL for interval math and "what's due" queries.
 - Behaves identically in SQLite and the server database.
 
 **Three-layer boundary:**
 1. **Row structs** (`storage` crate): plain integers mirroring the tables exactly (`sqlx::FromRow`).
-2. **Domain structs** (`domain` crate): `uom` quantities, used by all app logic.
-3. **`TryFrom` both ways** between them (`storage` crate). This is the only place conversion and validation happen:
-   - Reject negative, NaN, and infinite values.
-   - A single rounding point (to the nearest storage unit) when converting domain → row.
+2. **Domain structs** (`domain` crate): the same integers, in domain types, used by all app logic. `storage` maps rows to them and back, with no unit conversion.
+3. **Typed and shown values** (`domain::quantity`, `domain::spec`), converted only on input and display:
+   - Text that isn't a number, and negative values, are refused.
+   - A typed value is rounded once, to the nearest storage unit.
    - Unit-tested in isolation.
 
 A meter reading's integer value is interpreted through its meter's dimension (meters for Distance, seconds for Duration).
 
-**Sync payloads carry the integer form,** not serialized `uom` values, so sync stays exact. The row struct (or a close copy) doubles as the wire format.
+**Sync payloads carry the integer form** too, so sync stays exact. The row struct (or a close copy) doubles as the wire format.
 
 ### Event (anything that happens to a vehicle)
 
@@ -734,7 +736,7 @@ Asset                # tracked thing; the UI calls it a "vehicle" (static identi
 Meter                # user-defined, per asset
  ├─ id, asset_id
  ├─ name             # "Odometer", "Engine hours", "Idle hours", ...
- ├─ dimension        # Distance | Duration -> uom Length | Time
+ ├─ dimension        # Distance | Duration -> meters | seconds
  ├─ display_unit     # mi | km | h
  ├─ precision        # e.g. whole miles, tenths of hours
  └─ description?     # what drives this meter
@@ -1591,21 +1593,19 @@ Most code will be written by AI agents (Claude Code, GitHub Copilot, and others)
 
 ### Agent instructions: `AGENTS.md`
 
-- **`AGENTS.md`** at the repo root is the single instruction file, chosen because multiple agent tools read it (e.g. GitHub Copilot). For tools that look for their own file (e.g. Claude Code's `CLAUDE.md`), that file just points to `AGENTS.md`.
+- **`AGENTS.md`** at the repo root is the single instruction file, chosen because multiple agent tools read it (e.g. GitHub Copilot). For tools that look for their own file (e.g. Claude Code's `CLAUDE.md`), that file just imports `AGENTS.md`.
+- **Global rules** (#099): the human's own agent rules, on each of their computers, cover what every project shares (workflow, access, git, code quality, testing, privacy and logging, planning, and each language). `AGENTS.md` holds what is specific to this project, and wins where the two conflict.
 - Per-crate `AGENTS.md` files can add local rules.
 - The plan lives in the repo (`docs/plan.md`) alongside a **decision log** (`docs/decisions.md`), so agents don't re-open settled choices.
 
 `AGENTS.md` covers:
-- **Plan reviews:** every new phase or milestone plan starts by reviewing the ideas list, the sub-plans, the open GitHub issues, and the phase's open questions, and says what it proposes, what needs a decision, and what had no effect (proposals only; nothing undecided is built);
-- **Architecture map:** what lives in each crate (`domain`, `storage`, `server`, `app`); all writes go through commands; the UI never touches the database; row ↔ domain conversion happens only in `TryFrom`; every server function goes through auth middleware.
-- **Reuse before writing:** search for an existing helper first; duplicated functions are treated as a bug. Shared helpers live in topic **`*_utils.rs` modules**, listed in a table that agents keep updated.
-- **Documentation:** rustdoc conventions: `//!` module docs; `///` on every public item with `# Errors`, `# Panics`, and `# Examples` sections where they apply.
-- **In-code comments explain intent, not syntax.** Intricate patterns such as stacked iterator chains get a comment saying what they produce and why, plus per-step comments where non-obvious. Chains that need a paragraph get split into named steps or a helper.
-- **Style:** small functions; `thiserror` errors; `tracing` for logging; no `unwrap`/`expect`/`panic` outside tests; lint overrides (`#[allow]` / `#[expect]`) used sparingly, only when strictly necessary or well justified, each with a justifying comment and a `reason = "..."`, on the smallest item; `#[expect]` preferred.
-- **Pinned versions:** agents must use the documented APIs of the exact versions in use (notably **Dioxus 0.7**), not older APIs from training data.
-- **Scope discipline:** one focused task per change; no drive-by refactors; no new dependencies without approval; never edit released migrations; larger tasks start with a written plan for approval.
-- **Tests with every change;** domain logic test-first; deterministic tests; shared test data builders; a manual test plan whenever the human must verify something (see Testing strategy and Manual testing).
-- **Self-review checklist** before finishing: format, lint, test, and doc commands pass; docs added; no duplicated helpers; no unrelated changes.
+- **Architecture map:** what lives in each crate; all writes go through commands; the UI never touches the database; `storage` only maps rows to domain types; every server function goes through auth middleware.
+- **Shared helpers:** a table of the helper modules, which agents keep updated.
+- **Pinned versions** that need extra care (notably **Dioxus 0.7**).
+- **Logging and secrets:** log areas, the `Secret` type, and the codes logged on purpose.
+- **Tests:** what each crate's tests look like, the shared test data builders, and when the phase's manual test plan is run.
+- **Branches and commits:** one PR per milestone, and the commit types.
+- **The check commands** to pass before finishing.
 
 ### Lints: workspace `Cargo.toml` + `clippy.toml`
 
@@ -1616,8 +1616,8 @@ A **`[workspace.lints]`** section in the root `Cargo.toml` applies one strict li
 - **No crashing:** `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented` denied.
 - **No stray output:** `dbg_macro` denied; `print_stdout`/`print_stderr` warned (use `tracing`).
 - **Docs:** `missing_errors_doc`, `missing_panics_doc`, `doc_markdown`.
-- **Justified suppressions:** `allow_attributes_without_reason`, so every `#[allow]` or `#[expect]` must carry a `reason`. Overrides are allowed but used sparingly; `AGENTS.md` also requires a justifying comment above each one, checked in review.
-- **Numeric safety** at the integer ↔ `uom` boundary: pedantic cast lints plus float-comparison lints.
+- **Justified suppressions:** `allow_attributes_without_reason`, so every `#[allow]` or `#[expect]` must carry a `reason`. Overrides are allowed but used sparingly; the global rules also require a justifying comment above each one, checked in review.
+- **Numeric safety** where integers are converted through `f64`: pedantic cast lints plus float-comparison lints.
 - **Anti-spaghetti:** `cognitive_complexity`, `too_many_lines`, `wildcard_enum_match_arm` (a `_ =>` arm would hide new command variants), plus clone and allocation lints.
 
 **`clippy.toml`** sets thresholds (function length, cognitive complexity) and allows `unwrap`/`expect`/`panic`/`dbg`/printing inside tests only.
@@ -1726,7 +1726,7 @@ Three main workflows, plus scheduled and maintenance jobs. Workflow files live i
 | `domain` | Validation, intervals and "what's due," fuel economy, permissions, HLC, commands and upcasters, unit conversion | Pure unit tests (no database, no UI); **test-first** |
 | `storage` | Migrations, queries, row ↔ domain conversion, snapshots | Tests against a **fresh temporary SQLite database** per test (in-memory or temp file) |
 | `server` | Sync engine, auth and permission enforcement, integrity checks | **Integration tests** running real push/pull round-trips against a test server |
-| `app` | Component logic; key user flows | Rust tests for component logic, plus a few **end-to-end tests** against the web build with a headless browser (e.g. log a fuel-up, sign off a squawk) |
+| `app` | Component logic; key user flows | Rust tests for component logic; the UI is checked through the manual test plan. Goal, not built yet: a few **end-to-end tests** against the web build with a headless browser (e.g. log a fuel-up, sign off a squawk) |
 
 **Where tests live**
 - **Unit tests** in the same file as the code, in a `#[cfg(test)] mod tests` block.
