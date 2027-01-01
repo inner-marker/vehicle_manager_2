@@ -126,7 +126,7 @@ cargo clippy -p app --all-targets --no-default-features --features server -- -D 
 cargo test -p app --no-default-features --features server                                 # the server build's tests
 cargo clippy -p app --features desktop --all-targets -- -D warnings                       # the desktop build
 cargo check -p app --target wasm32-unknown-unknown                                        # the web build
-cargo doc --workspace --no-deps                       # docs build cleanly
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps  # docs build cleanly (warnings as errors, as in CI)
 cargo deny check                                      # advisories, licenses, sources (when dependencies change)
 scripts/release/test.sh                               # release scripts (when scripts/release/ changes)
 ```
