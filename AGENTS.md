@@ -45,7 +45,7 @@ Crate rules:
 Hard rules:
 - **All writes go through commands.** No direct database writes from UI or server handlers.
 - **Every server function goes through the auth middleware.** No exceptions. Concretely: every server function lives under `/api/` (the auth layer in `server::auth` guards that whole prefix, and a test enforces it), and **server functions are never called during server-side rendering**: on the server such a call runs in-process and skips the auth layer. Call them from event handlers or effects.
-- **Quantities are stored and passed around as integers** (meters, seconds, milliliters); only formula calculations use `f64`. `uom` is used only for conversions, in `domain::quantity` and `domain::spec`.
+- **Quantities are stored and passed around as integers** (meters, seconds, milliliters; decision #098); only formula calculations use `f64`. `uom` is used only for conversions, in `domain::quantity` and `domain::spec`.
 - **Money is integer minor units plus an ISO currency code.** Never assume dollars or two decimal places.
 - **Times are a UTC instant plus the IANA time zone where the event happened.** Never store local times without a zone.
 - **Terminology:** the tracked thing is an **`Asset`** in code, tables, commands, and APIs (`asset_id`); the UI says "vehicle" (or the kind's own word). Never introduce `Vehicle` types or `vehicle_id` fields.
@@ -131,7 +131,7 @@ cargo deny check                                      # advisories, licenses, so
 scripts/release/test.sh                               # release scripts (when scripts/release/ changes)
 ```
 
-No `--all-features` (differs from the global rule: it would combine builds that are meant to be separate: web, desktop, mobile, and server).
+No `--all-features` (differs from the global rule, decision #099: it would combine builds that are meant to be separate: web, desktop, mobile, and server).
 
 If you added a shared helper module, update the table in section 4.
 

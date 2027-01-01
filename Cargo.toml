@@ -99,7 +99,7 @@ unic-langid = "0.9.6"           # language identifiers (e.g. en-US) for fluent-b
 web-time = "1.1.0"              # SystemTime that also works on wasm32 (std's panics there)
 
 # Dev-only
-proptest = "1"                    # property-based tests (AGENTS.md §7)
+proptest = "1"                    # property-based tests (docs/plan.md, Testing strategy)
 http-body-util = "0.1.5"        # body size limits; reading response bodies in middleware tests
 tempfile = "3.27.0"
 # Draws the app icon's PNGs from its SVG, in an ignored test (phaseplan-3.md 1a); no text or
@@ -148,7 +148,7 @@ doc_markdown = "warn"               # backticks around code identifiers in docs
 
 # --- Lint suppression must be justified ---
 # #[allow] is permitted sparingly, but every #[allow] and #[expect] must carry `reason = "..."`.
-# (AGENTS.md also requires a justifying comment; reviewers check that part.)
+# (The global agent rules also require a justifying comment; reviewers check that part.)
 allow_attributes_without_reason = "warn"
 
 # --- Numeric safety: important for the integer <-> uom f64 boundary ---

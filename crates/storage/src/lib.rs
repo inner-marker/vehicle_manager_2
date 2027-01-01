@@ -2,8 +2,8 @@
 //! row ↔ domain `TryFrom` conversions, queries, and snapshots; and the desktop's encrypted
 //! copy (`local`, with the `sqlcipher` feature).
 //!
-//! This is the **only** place unit conversion and rounding happen between the
-//! integer database representation and the `uom` domain types.
+//! Quantities are whole numbers in the database and in the domain types alike, so **no unit
+//! conversion happens here**: that's `domain`'s (`domain::quantity`; decision #098).
 //!
 //! Native only: the web (WASM) build must never depend on this crate.
 

@@ -6,7 +6,7 @@
 //! odometer) or **down** (a car's Oil life, 100% toward 0%), and may be **resettable** to a
 //! value (Oil life back to 100%); a reading can then be marked as a reset (`event::Reading`). Each meter says which kinds of events **require** a reading of
 //! it (e.g. a fuel-up requires the odometer). Readings themselves are recorded on events
-//! (milestone 6); their values arrive with `uom` then.
+//! as whole numbers in storage units (`event::Reading`; decision #098).
 //!
 //! **Keys and derived meters** (Phase 5 milestone 7, #087): every meter has a stable key from
 //! its name (`odometer`), which formulas use, and a **derived** meter has a formula over the
